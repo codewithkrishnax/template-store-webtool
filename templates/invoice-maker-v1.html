@@ -341,9 +341,9 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.5); cur
 .hist-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
 .hist-amt { font-size: 15px; font-weight: 800; color: var(--primary); font-variant-numeric: tabular-nums; }
 
-/* ── Preview Modal ── */
+/* ── True A4 Preview Modal ── */
 .preview-modal {
-  position: fixed; inset: 0; background: #18181b; z-index: 60;
+  position: fixed; inset: 0; background: #1e2026; z-index: 60;
   display: flex; flex-direction: column;
   transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
 }
@@ -355,88 +355,144 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.5); cur
   color: #fff; flex-shrink: 0;
 }
 .preview-scroll {
-  flex: 1; overflow-y: auto; padding: 16px;
-  display: flex; justify-content: center; align-items: flex-start;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 18px 12px calc(28px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.a4-badge {
+  font-size: 11px;
+  font-weight: 700;
+  color: #a1a1aa;
+  letter-spacing: 0.4px;
+}
+.a4-frame {
+  position: relative;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  background: #ffffff;
+  flex-shrink: 0;
+}
+.a4-scaler {
+  width: 794px;
+  transform-origin: top left;
 }
 
-/* ── A4 Invoice Paper Styles (Shared by Preview & Print) ── */
+/* ── Exact A4 Invoice Paper Styles (794px x 1123px = 210mm x 297mm @ 96dpi) ── */
 .inv-paper {
-  width: 100%;
-  max-width: 760px;
+  width: 794px;
+  min-height: 1123px;
   background: #ffffff;
   color: #111827;
-  border-radius: 10px;
-  padding: 28px 26px;
-  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.45);
+  padding: 52px 54px;
   font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-  line-height: 1.45;
+  line-height: 1.48;
+  display: flex;
+  flex-direction: column;
 }
 .inv-top {
   display: flex; justify-content: space-between; align-items: flex-start;
-  gap: 16px; padding-bottom: 18px; border-bottom: 2px solid #e5e7eb;
+  gap: 24px; padding-bottom: 22px; border-bottom: 2px solid #e5e7eb;
 }
-.inv-brand { display: flex; gap: 12px; align-items: flex-start; }
-.inv-logo { width: 52px; height: 52px; object-fit: contain; border-radius: 8px; }
-.inv-biz-name { font-size: 20px; font-weight: 800; color: #111827; }
-.inv-biz-sub { font-size: 12px; color: #4b5563; white-space: pre-line; margin-top: 2px; }
-.inv-title-box { text-align: right; }
-.inv-word { font-size: 24px; font-weight: 800; letter-spacing: 1px; color: #2563eb; }
-.inv-meta { font-size: 12px; color: #4b5563; margin-top: 4px; }
+.inv-brand { display: flex; gap: 16px; align-items: flex-start; min-width: 0; flex: 1; }
+.inv-logo { width: 64px; height: 64px; object-fit: contain; border-radius: 8px; flex-shrink: 0; }
+.inv-biz-name { font-size: 24px; font-weight: 800; color: #111827; word-break: break-word; }
+.inv-biz-sub { font-size: 13px; color: #4b5563; white-space: pre-line; margin-top: 4px; }
+.inv-title-box { text-align: right; flex-shrink: 0; }
+.inv-word { font-size: 30px; font-weight: 800; letter-spacing: 1.5px; color: #2563eb; line-height: 1; }
+.inv-meta { font-size: 13px; color: #4b5563; margin-top: 8px; line-height: 1.55; }
 .inv-meta strong { color: #111827; }
 
 .inv-parties {
-  display: flex; justify-content: space-between; gap: 16px;
-  padding: 16px 0;
+  display: flex; justify-content: space-between; gap: 24px;
+  padding: 22px 0;
 }
-.inv-label { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.6px; color: #6b7280; margin-bottom: 4px; }
-.inv-client-name { font-size: 15px; font-weight: 800; color: #111827; }
-.inv-client-sub { font-size: 12px; color: #4b5563; white-space: pre-line; }
+.inv-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px; color: #6b7280; margin-bottom: 5px; }
+.inv-client-name { font-size: 17px; font-weight: 800; color: #111827; }
+.inv-client-sub { font-size: 13px; color: #4b5563; white-space: pre-line; margin-top: 2px; }
 
-.inv-table { width: 100%; border-collapse: collapse; margin-top: 6px; }
+.inv-table { width: 100%; border-collapse: collapse; margin-top: 6px; table-layout: fixed; }
 .inv-table th {
-  background: #f3f4f6; color: #374151; font-size: 11px; font-weight: 800;
-  text-transform: uppercase; letter-spacing: 0.4px; padding: 9px 10px;
-  text-align: left; border-bottom: 1px solid #d1d5db;
+  background: #f3f4f6; color: #374151; font-size: 11.5px; font-weight: 800;
+  text-transform: uppercase; letter-spacing: 0.5px; padding: 11px 12px;
+  text-align: left; border-bottom: 1.5px solid #d1d5db;
 }
 .inv-table td {
-  padding: 10px; font-size: 13px; color: #111827;
-  border-bottom: 1px solid #e5e7eb; vertical-align: top;
+  padding: 12px; font-size: 13.5px; color: #111827;
+  border-bottom: 1px solid #e5e7eb; vertical-align: top; word-wrap: break-word;
 }
 .inv-table th.num, .inv-table td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-.inv-totals-wrap { display: flex; justify-content: flex-end; margin-top: 16px; }
-.inv-totals { width: 100%; max-width: 260px; display: flex; flex-direction: column; gap: 6px; }
-.inv-t-row { display: flex; justify-content: space-between; font-size: 13px; color: #374151; }
+.inv-totals-wrap { display: flex; justify-content: flex-end; margin-top: 22px; }
+.inv-totals { width: 290px; display: flex; flex-direction: column; gap: 8px; }
+.inv-t-row { display: flex; justify-content: space-between; font-size: 14px; color: #374151; }
 .inv-t-row.grand {
-  margin-top: 6px; padding-top: 8px; border-top: 2px solid #111827;
-  font-size: 16px; font-weight: 800; color: #111827;
+  margin-top: 6px; padding-top: 10px; border-top: 2px solid #111827;
+  font-size: 18px; font-weight: 800; color: #111827;
 }
 
 .inv-notes {
-  margin-top: 22px; padding-top: 14px; border-top: 1px solid #e5e7eb;
-  font-size: 12px; color: #4b5563; white-space: pre-line;
+  margin-top: auto;
+  padding-top: 24px;
+}
+.inv-notes-box {
+  padding-top: 14px;
+  border-top: 1px solid #e5e7eb;
+  font-size: 12.5px;
+  color: #4b5563;
+  white-space: pre-line;
 }
 
-/* Dedicated Print Root (Hidden on screen, visible only in PDF/Print) */
+/* Dedicated Print Root */
 #print-root { display: none; }
 
 @media print {
-  @page { size: A4; margin: 12mm; }
-  html, body {
+  @page {
+    size: auto;
+    margin: 0;
+    background: #ffffff;
+  }
+  :root, [data-theme="dark"], html, body {
+    --bg: #ffffff !important;
+    --surface: #ffffff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 100% !important;
     height: auto !important;
+    min-height: 100% !important;
     overflow: visible !important;
     background: #ffffff !important;
+    background-color: #ffffff !important;
     color: #111827 !important;
-    -webkit-print-color-adjust: exact;
-    print-color-adjust: exact;
+    transition: none !important;
+    color-scheme: light !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
   }
-  .app, .overlay, .sheet, .preview-modal, .toast { display: none !important; }
-  #print-root { display: block !important; }
+  .app, .overlay, .sheet, .preview-modal, .toast {
+    display: none !important;
+  }
+  #print-root {
+    display: block !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #ffffff !important;
+  }
   #print-root .inv-paper {
+    width: 100% !important;
+    min-height: auto !important;
     max-width: none !important;
+    margin: 0 !important;
+    padding: 12mm !important;
+    background: #ffffff !important;
     box-shadow: none !important;
     border-radius: 0 !important;
-    padding: 0 !important;
   }
 }
 
@@ -621,7 +677,7 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.5); cur
   <div class="sheet-list" id="hist-list"></div>
 </div>
 
-<!-- Live A4 Preview Modal -->
+<!-- Live True-A4 Preview Modal -->
 <div class="preview-modal" id="preview-modal">
   <div class="preview-bar">
     <button class="mini-btn" style="background:#27272a;color:#fff;border-color:#3f3f46" onclick="closePreview()">Back</button>
@@ -631,7 +687,12 @@ input[type="date"]::-webkit-calendar-picker-indicator { filter: invert(0.5); cur
       Export PDF
     </button>
   </div>
-  <div class="preview-scroll" id="preview-container"></div>
+  <div class="preview-scroll" id="preview-scroll">
+    <div class="a4-badge">A4 · 210 × 297 mm</div>
+    <div class="a4-frame" id="a4-frame">
+      <div class="a4-scaler" id="preview-container"></div>
+    </div>
+  </div>
 </div>
 
 <!-- Dedicated Clean A4 Print Root -->
@@ -731,7 +792,6 @@ function handleLogoUpload(e) {
   reader.onload = ev => {
     const img = new Image();
     img.onload = () => {
-      // Compress logo to lightweight 200px max PNG for fast offline storage
       const max = 200;
       const scale = Math.min(1, max / Math.max(img.width, img.height));
       const c = document.createElement('canvas');
@@ -935,11 +995,11 @@ function buildInvoiceHTML(d) {
       <table class="inv-table">
         <thead>
           <tr>
-            <th style="width:36px">#</th>
-            <th>Description</th>
-            <th class="num" style="width:60px">Qty</th>
-            <th class="num" style="width:105px">Rate</th>
-            <th class="num" style="width:115px">Amount</th>
+            <th style="width:7%">#</th>
+            <th style="width:45%">Description</th>
+            <th class="num" style="width:12%">Qty</th>
+            <th class="num" style="width:18%">Rate</th>
+            <th class="num" style="width:18%">Amount</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -954,37 +1014,58 @@ function buildInvoiceHTML(d) {
         </div>
       </div>
 
-      ${d.notes ? `<div class="inv-notes"><div class="inv-label">Notes / Payment Info</div>${esc(d.notes)}</div>` : ''}
+      ${d.notes ? `<div class="inv-notes"><div class="inv-notes-box"><div class="inv-label">Notes / Payment Info</div>${esc(d.notes)}</div></div>` : ''}
     </div>
   `;
 }
 
-// --- Preview & Crisp Vector PDF Export ---
+// --- True Scaled A4 Preview ---
+function fitA4Preview() {
+  const modal = document.getElementById('preview-modal');
+  if (!modal.classList.contains('active')) return;
+  const scroll = document.getElementById('preview-scroll');
+  const frame = document.getElementById('a4-frame');
+  const scaler = document.getElementById('preview-container');
+  const paper = scaler.querySelector('.inv-paper');
+  if (!paper) return;
+
+  const availW = Math.max(260, scroll.clientWidth - 24);
+  const scale = Math.min(1, availW / 794);
+  scaler.style.transform = `scale(${scale})`;
+  frame.style.width = `${Math.round(794 * scale)}px`;
+  frame.style.height = `${Math.round(paper.scrollHeight * scale)}px`;
+}
+
+window.addEventListener('resize', fitA4Preview);
+
 function openPreview() {
   const data = collectInvoice();
   const html = buildInvoiceHTML(data);
   document.getElementById('preview-container').innerHTML = html;
   document.getElementById('print-root').innerHTML = html;
   document.getElementById('preview-modal').classList.add('active');
+  requestAnimationFrame(fitA4Preview);
 }
 
 function closePreview() {
   document.getElementById('preview-modal').classList.remove('active');
 }
 
+// --- Clean White-Margin Android PDF Export ---
 function exportPDF() {
   const data = collectInvoice();
   const prevTitle = document.title;
   document.title = `${data.invNo}_${(data.cliName || 'Invoice').replace(/\s+/g, '_')}`;
   document.getElementById('print-root').innerHTML = buildInvoiceHTML(data);
+
   window.print();
-  setTimeout(() => { document.title = prevTitle; }, 500);
+  setTimeout(() => { document.title = prevTitle; }, 1000);
 }
 
 // --- History Bottom Sheet ---
 async function openHistory() {
   document.getElementById('overlay').classList.add('active');
-  document.getElementById('hist-sheet').classList.add('active');
+  document.getElementById('hist-sheet').classList.add('active');  
   await renderHistory();
 }
 
