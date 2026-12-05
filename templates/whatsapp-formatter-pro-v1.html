@@ -1,389 +1,672 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta
-      name="viewport"
-      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
-    />
-    <title>WhatsApp Formatter Pro</title>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#075e54">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>WA Formatter Pro</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
-    <style>
-      body {
-        overscroll-behavior-y: none;
-        -webkit-tap-highlight-color: transparent;
-        background-color: #f3f4f6;
-      }
-      .app-container {
-        height: 100dvh;
-      }
-      .hide-scrollbar::-webkit-scrollbar {
-        display: none;
-      }
-      .hide-scrollbar {
-        -ms-overflow-style: none;
-        scrollbar-width: none;
-      }
+:root {
+  --bg: #f4f6f5;
+  --surface: #ffffff;
+  --surface-2: #edf1ef;
+  --border: rgba(0, 0, 0, 0.08);
+  --text: #111b21;
+  --sub: #667781;
+  --muted: #8696a0;
+  --primary: #00a884;
+  --primary-dark: #008f6f;
+  --primary-soft: rgba(0, 168, 132, 0.13);
+  --wa-bg: #efeae2;
+  --wa-bubble: #d9fdd3;
+  --wa-text: #111b21;
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.12);
+  --sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --safe-t: env(safe-area-inset-top, 10px);
+  --safe-b: env(safe-area-inset-bottom, 10px);
+}
 
-      .wa-bg {
-        background-color: #efeae2;
-        background-image: radial-gradient(
-          rgba(0, 0, 0, 0.035) 1px,
-          transparent 1.4px
-        );
-        background-size: 18px 18px;
-      }
-      .msg-tail:before {
-        content: "";
-        position: absolute;
-        right: -7px;
-        top: 0;
-        border-width: 0 9px 9px 0;
-        border-style: solid;
-        border-color: transparent #d9fdd3 transparent transparent;
-      }
-      blockquote {
-        border-left: 3px solid #9ca3af;
-        padding-left: 10px;
-        margin: 4px 0;
-        color: #555;
-      }
-      pre {
-        background: #111827;
-        color: #f9fafb;
-        padding: 10px 12px;
-        border-radius: 10px;
-        overflow: auto;
-        font-size: 12.5px;
-      }
-      code {
-        background: #e5e7eb;
-        color: #111827;
-        padding: 2px 6px;
-        border-radius: 5px;
-        font-size: 0.9em;
-      }
+[data-theme="dark"] {
+  --bg: #0b141a;
+  --surface: #111b21;
+  --surface-2: #202c33;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #e9edef;
+  --sub: #8696a0;
+  --muted: #667781;
+  --primary: #00a884;
+  --primary-dark: #06cf9c;
+  --primary-soft: rgba(0, 168, 132, 0.18);
+  --wa-bg: #0b141a;
+  --wa-bubble: #005c4b;
+  --wa-text: #e9edef;
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+}
 
-      .animate-fade-in-up {
-        animation: fadeInUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-      }
-      @keyframes fadeInUp {
-        from {
-          opacity: 0;
-          transform: translateY(20px);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0);
-        }
-      }
-    </style>
-  </head>
-  <body
-    class="font-sans antialiased overflow-hidden flex justify-center text-gray-900"
-  >
-    <div
-      class="app-container flex flex-col w-full max-w-md bg-white border-x border-gray-200 shadow-2xl relative"
-    >
-      <header
-        class="flex items-center justify-between px-5 py-4 border-b border-gray-100 shrink-0 bg-white z-10 shadow-sm"
-      >
-        <div class="flex items-center gap-2">
-          <i class="ph-fill ph-whatsapp-logo text-2xl text-gray-900"></i>
-          <div>
-            <h1
-              class="text-base font-bold tracking-tight text-gray-900 leading-none"
-            >
-              Formatter Pro
-            </h1>
-            <p
-              class="text-[10px] text-gray-500 font-bold uppercase tracking-wider mt-0.5"
-            >
-              Rich Text for WhatsApp
-            </p>
-          </div>
-        </div>
-        <div
-          class="flex items-center gap-1.5 px-2 py-1 bg-gray-100 rounded-full"
-        >
-          <div class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></div>
-          <span
-            class="text-[9px] font-bold text-gray-500 uppercase tracking-widest"
-            >Ready</span
-          >
-        </div>
-      </header>
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  overscroll-behavior-y: none;
+  -webkit-font-smoothing: antialiased;
+}
 
-      <div
-        class="px-3 py-2.5 border-b border-gray-100 hide-scrollbar overflow-x-auto flex gap-1.5 bg-white shrink-0"
-      >
-        <button
-          class="w-12 h-12 rounded-xl border border-gray-200 bg-white active:bg-gray-100 flex items-center justify-center shrink-0 transition-colors"
-          onclick="wrap('*', '*')"
-        >
-          <i class="ph-bold ph-text-b text-lg"></i>
-        </button>
-        <button
-          class="w-12 h-12 rounded-xl border border-gray-200 bg-white active:bg-gray-100 flex items-center justify-center shrink-0 transition-colors"
-          onclick="wrap('_', '_')"
-        >
-          <i class="ph ph-text-italic text-lg"></i>
-        </button>
-        <button
-          class="w-12 h-12 rounded-xl border border-gray-200 bg-white active:bg-gray-100 flex items-center justify-center shrink-0 transition-colors"
-          onclick="wrap('~', '~')"
-        >
-          <i class="ph ph-text-strikethrough text-lg"></i>
-        </button>
-        <button
-          class="w-12 h-12 rounded-xl border border-gray-200 bg-white active:bg-gray-100 flex items-center justify-center shrink-0 transition-colors"
-          onclick="wrap('\`\`\`', '\`\`\`')"
-        >
-          <i class="ph ph-code-block text-lg"></i>
-        </button>
-        <button
-          class="w-12 h-12 rounded-xl border border-gray-200 bg-white active:bg-gray-100 flex items-center justify-center shrink-0 transition-colors"
-          onclick="wrap('\`', '\`')"
-        >
-          <i class="ph ph-code text-lg"></i>
-        </button>
-        <button
-          class="w-12 h-12 rounded-xl border border-gray-200 bg-white active:bg-gray-100 flex items-center justify-center shrink-0 transition-colors"
-          onclick="prefix('&gt; ')"
-        >
-          <i class="ph ph-quotes text-lg"></i>
-        </button>
-        <button
-          class="w-12 h-12 rounded-xl border border-gray-200 bg-white active:bg-gray-100 flex items-center justify-center shrink-0 transition-colors"
-          onclick="bullet()"
-        >
-          <i class="ph ph-list-bullets text-lg"></i>
-        </button>
-        <button
-          class="w-12 h-12 rounded-xl border border-gray-200 bg-white active:bg-gray-100 flex items-center justify-center shrink-0 transition-colors"
-          onclick="numbered()"
-        >
-          <i class="ph ph-list-numbers text-lg"></i>
-        </button>
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 520px;
+  margin: 0 auto;
+  background: var(--bg);
+  position: relative;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-t) + 6px) 16px 10px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+  gap: 8px;
+}
+
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.brand-icon {
+  width: 36px; height: 36px; border-radius: 11px;
+  background: var(--primary); color: #fff;
+  display: grid; place-items: center; flex-shrink: 0;
+}
+.brand-icon svg { width: 20px; height: 20px; fill: currentColor; }
+.brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.1; }
+.brand-sub { font-size: 11px; font-weight: 600; color: var(--sub); }
+
+.header-actions { display: flex; align-items: center; gap: 6px; }
+.icon-btn {
+  width: 36px; height: 36px; border-radius: 10px;
+  background: var(--surface-2); border: none; color: var(--text);
+  display: grid; place-items: center; cursor: pointer;
+  transition: transform 0.1s, opacity 0.15s;
+}
+.icon-btn:active { transform: scale(0.9); }
+.icon-btn:disabled { opacity: 0.35; pointer-events: none; }
+.icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.icon-moon { display: none; }
+[data-theme="dark"] .icon-sun { display: none; }
+[data-theme="dark"] .icon-moon { display: block; }
+
+/* ── Mode Switcher (Write / Preview) ── */
+.mode-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 16px;
+  background: var(--bg);
+  flex-shrink: 0;
+}
+
+.segmented {
+  display: flex;
+  background: var(--surface-2);
+  padding: 3px;
+  border-radius: 12px;
+  flex: 1;
+  max-width: 240px;
+}
+.seg-btn {
+  flex: 1;
+  height: 34px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--sub);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.seg-btn.active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+.char-count {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ── Main Stage ── */
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0 16px 10px;
+  overflow: hidden;
+}
+
+.editor-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+}
+.editor-wrap.hidden { display: none; }
+
+textarea#editor {
+  flex: 1;
+  width: 100%;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15.5px;
+  line-height: 1.6;
+  padding: 16px;
+}
+textarea#editor::placeholder { color: var(--muted); }
+
+/* Preview View */
+.preview-wrap {
+  flex: 1;
+  display: none;
+  flex-direction: column;
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+  background-color: var(--wa-bg);
+  background-image: radial-gradient(rgba(128, 128, 128, 0.14) 1px, transparent 1.2px);
+  background-size: 18px 18px;
+}
+.preview-wrap.active { display: flex; }
+
+.preview-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.wa-bubble {
+  position: relative;
+  max-width: 90%;
+  min-width: 110px;
+  background: var(--wa-bubble);
+  color: var(--wa-text);
+  border-radius: 14px 2px 14px 14px;
+  padding: 10px 13px 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+  font-size: 14.5px;
+  line-height: 1.5;
+  word-break: break-word;
+}
+.wa-bubble::before {
+  content: "";
+  position: absolute;
+  right: -7px;
+  top: 0;
+  border-width: 0 8px 8px 0;
+  border-style: solid;
+  border-color: transparent var(--wa-bubble) transparent transparent;
+}
+.wa-bubble blockquote {
+  border-left: 3px solid var(--primary);
+  padding: 3px 0 3px 9px;
+  margin: 4px 0;
+  opacity: 0.85;
+}
+.wa-bubble pre {
+  background: rgba(0, 0, 0, 0.12);
+  padding: 8px 10px;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12.5px;
+  margin: 4px 0;
+}
+.wa-bubble code {
+  background: rgba(0, 0, 0, 0.1);
+  padding: 1px 5px;
+  border-radius: 5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.9em;
+}
+.wa-time {
+  text-align: right;
+  font-size: 10.5px;
+  opacity: 0.65;
+  margin-top: 4px;
+}
+.wa-ticks { color: #53bdeb; font-weight: 700; margin-left: 3px; }
+
+/* ── Bottom Formatting Toolbar (Thumb Zone) ── */
+.format-bar {
+  display: flex;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.format-bar::-webkit-scrollbar { display: none; }
+
+.fmt-btn {
+  height: 40px;
+  min-width: 44px;
+  padding: 0 11px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.08s, background 0.12s;
+}
+.fmt-btn:active { transform: scale(0.92); background: var(--primary-soft); color: var(--primary); }
+.fmt-btn svg { width: 17px; height: 17px; fill: currentColor; }
+
+/* ── Bottom Action Bar ── */
+.action-bar {
+  display: flex;
+  gap: 8px;
+  padding: 8px 16px calc(12px + var(--safe-b));
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.act-btn {
+  height: 46px;
+  border-radius: 13px;
+  border: none;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.act-btn:active { transform: scale(0.95); }
+.act-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
+.btn-clear { width: 46px; background: var(--danger-soft); color: var(--danger); flex-shrink: 0; }
+.btn-copy { flex: 1; background: var(--surface-2); color: var(--text); }
+.btn-wa { flex: 1.25; background: var(--primary); color: #ffffff; }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-t) + 12px);
+  left: 50%;
+  transform: translate(-50%, -24px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s;
+  z-index: 100;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  white-space: nowrap;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="brand">
+      <div class="brand-icon">
+        <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-3 9H7V9h10v2zm-4 4H7v-2h6v2zm4-8H7V5h10v2z"/></svg>
       </div>
-
-      <main
-        class="flex-1 overflow-y-auto hide-scrollbar p-5 bg-gray-50/50 flex flex-col gap-4"
-      >
-        <div
-          class="bg-white border border-gray-200 rounded-2xl p-5 shadow-[0_10px_30px_rgba(0,0,0,0.05)]"
-        >
-          <div class="flex items-center justify-between mb-2">
-            <span
-              class="text-[10px] font-bold text-gray-400 uppercase tracking-widest"
-              >Compose</span
-            >
-            <span
-              id="count"
-              class="text-[10px] font-bold text-gray-400 uppercase tracking-widest"
-              >0 Characters</span
-            >
-          </div>
-          <textarea
-            id="editor"
-            class="w-full h-40 outline-none resize-none text-sm leading-relaxed placeholder:text-gray-400"
-            placeholder="Type your WhatsApp message..."
-          ></textarea>
-          <div
-            class="flex items-center justify-between mt-3 pt-3 border-t border-gray-100"
-          >
-            <div class="flex gap-1.5 overflow-x-auto hide-scrollbar">
-              <span
-                class="text-[10px] font-semibold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full whitespace-nowrap"
-                >*bold*</span
-              >
-              <span
-                class="text-[10px] font-semibold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full whitespace-nowrap"
-                >_italic_</span
-              >
-              <span
-                class="text-[10px] font-semibold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full whitespace-nowrap"
-                >~strike~</span
-              >
-              <span
-                class="text-[10px] font-semibold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-full whitespace-nowrap"
-                >&gt; quote</span
-              >
-            </div>
-            <button
-              onclick="clearText()"
-              class="text-[11px] font-bold text-gray-400 active:text-gray-600 flex items-center gap-1 pl-3 shrink-0 transition-colors"
-            >
-              <i class="ph ph-x-circle text-sm"></i> Clear
-            </button>
-          </div>
-        </div>
-
-        <div
-          class="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-[0_10px_30px_rgba(0,0,0,0.05)]"
-        >
-          <div
-            class="px-4 py-3 border-b border-gray-100 flex items-center gap-2"
-          >
-            <i class="ph-fill ph-eye text-gray-900"></i>
-            <span
-              class="text-[10px] font-bold text-gray-400 uppercase tracking-widest"
-              >Live Preview</span
-            >
-          </div>
-          <div class="wa-bg p-4">
-            <div
-              class="relative msg-tail bg-[#d9fdd3] rounded-xl p-3.5 ml-8 shadow-sm"
-            >
-              <div
-                id="preview"
-                class="text-[14px] leading-relaxed text-gray-900"
-              >
-                Start typing...
-              </div>
-              <div class="text-right text-[10px] text-gray-500 mt-2">
-                12:00 <span class="text-sky-500">✓✓</span>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-2">
-          <button
-            onclick="copyText()"
-            class="py-3 bg-gray-100 hover:bg-gray-200 active:bg-gray-300 text-gray-900 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5"
-          >
-            <i class="ph ph-copy text-lg"></i> Copy
-          </button>
-          <button
-            onclick="shareText()"
-            class="py-3 bg-gray-900 hover:bg-gray-800 active:bg-gray-700 text-white rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 shadow-md"
-          >
-            <i class="ph ph-share-network text-lg"></i> Share
-          </button>
-        </div>
-      </main>
-
-      <div
-        id="toast"
-        class="absolute bottom-8 left-1/2 -translate-x-1/2 bg-gray-900 text-white text-xs font-bold px-4 py-3 rounded-full opacity-0 pointer-events-none transition-opacity duration-300 z-50 shadow-lg flex items-center gap-2 whitespace-nowrap"
-      >
-        <i class="ph-fill ph-check-circle text-sm text-green-400"></i>
-        <span id="toast-msg">Copied to clipboard</span>
+      <div>
+        <div class="brand-title">WA Formatter Pro</div>
+        <div class="brand-sub">Rich Text · Offline</div>
       </div>
-
-      <div class="pb-safe bg-white shrink-0"></div>
     </div>
 
-    <script>
-      const e = document.getElementById("editor"),
-        p = document.getElementById("preview"),
-        c = document.getElementById("count");
-      const toast = document.getElementById("toast"),
-        toastMsg = document.getElementById("toast-msg");
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-undo" onmousedown="event.preventDefault()" onclick="undo()" title="Undo" disabled>
+        <svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-redo" onmousedown="event.preventDefault()" onclick="redo()" title="Redo" disabled>
+        <svg viewBox="0 0 24 24"><path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg>
+      </button>
+      <button class="icon-btn" onclick="toggleTheme()" aria-label="Toggle Theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-3.03 0-5.5-2.47-5.5-5.5 0-1.82.89-3.42 2.26-4.4C12.92 3.04 12.46 3 12 3z"/></svg>
+      </button>
+    </div>
+  </header>
 
-      function showToast(msg) {
-        toastMsg.textContent = msg;
-        toast.classList.remove("opacity-0");
-        clearTimeout(window._t);
-        window._t = setTimeout(() => toast.classList.add("opacity-0"), 2500);
-      }
+  <!-- Write / Preview Tabs -->
+  <div class="mode-bar">
+    <div class="segmented">
+      <button class="seg-btn active" id="tab-write" onclick="setView('write')">Write</button>
+      <button class="seg-btn" id="tab-preview" onclick="setView('preview')">Preview</button>
+    </div>
+    <span class="char-count" id="count">0 chars</span>
+  </div>
 
-      function wrap(a, b) {
-        let s = e.selectionStart,
-          t = e.selectionEnd,
-          v = e.value,
-          m = v.slice(s, t) || "text";
-        e.value = v.slice(0, s) + a + m + b + v.slice(t);
-        e.focus();
-        update();
-      }
-      function prefix(x) {
-        let s = e.selectionStart,
-          t = e.selectionEnd,
-          v = e.value,
-          m = v.slice(s, t) || "text";
-        e.value = v.slice(0, s) + x + m + v.slice(t);
-        e.focus();
-        update();
-      }
-      function bullet() {
-        transform((l) => "* " + l);
-      }
-      function numbered() {
-        let s = e.selectionStart,
-          t = e.selectionEnd,
-          v = e.value,
-          m = (v.slice(s, t) || "item")
-            .split("\n")
-            .map((x, i) => i + 1 + ". " + x)
-            .join("\n");
-        e.setRangeText(m, s, t, "end");
-        update();
-      }
-      function transform(fn) {
-        let s = e.selectionStart,
-          t = e.selectionEnd,
-          v = e.value,
-          m = (v.slice(s, t) || "item").split("\n").map(fn).join("\n");
-        e.setRangeText(m, s, t, "end");
-        update();
-      }
-      function esc(x) {
-        return x
-          .replace(/&/g, "&amp;")
-          .replace(/</g, "&lt;")
-          .replace(/>/g, "&gt;");
-      }
-      function parse(t) {
-        t = esc(t);
-        t = t.replace(/```([\s\S]*?)```/g, "<pre>$1</pre>");
-        t = t.replace(/`([^`]+)`/g, "<code>$1</code>");
-        t = t.replace(/^>\s?(.*)$/gm, "<blockquote>$1</blockquote>");
-        t = t.replace(/^\*\s(.*)$/gm, "• $1");
-        t = t.replace(/^-\s(.*)$/gm, "• $1");
-        t = t.replace(/\*(.*?)\*/g, "<b>$1</b>");
-        t = t.replace(/_(.*?)_/g, "<i>$1</i>");
-        t = t.replace(/~(.*?)~/g, "<s>$1</s>");
-        return t.replace(/\n/g, "<br>");
-      }
-      function update() {
-        c.textContent = e.value.length + " Characters";
-        p.innerHTML = e.value ? parse(e.value) : "Start typing...";
-      }
-      e.oninput = update;
+  <!-- Stage -->
+  <main class="stage">
+    <div class="editor-wrap" id="editor-wrap">
+      <textarea id="editor" placeholder="Type your WhatsApp message here...&#10;&#10;Tip: Tap any format button below to type directly inside it, or highlight text first."></textarea>
+    </div>
 
-      function copyText() {
-        navigator.clipboard
-          .writeText(e.value)
-          .then(() => showToast("Copied to clipboard"))
-          .catch(() => {
-            const tempInput = document.createElement("textarea");
-            tempInput.value = e.value;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand("copy");
-            document.body.removeChild(tempInput);
-            showToast("Copied to clipboard");
-          });
-      }
-      function shareText() {
-        if (navigator.share) {
-          navigator.share({ text: e.value });
-        } else {
-          copyText();
-        }
-      }
-      function clearText() {
-        e.value = "";
-        update();
-        e.focus();
-      }
+    <div class="preview-wrap" id="preview-wrap">
+      <div class="preview-scroll">
+        <div class="wa-bubble">
+          <div id="preview">Start typing to see your WhatsApp preview...</div>
+          <div class="wa-time"><span id="wa-clock">12:00</span><span class="wa-ticks">✓✓</span></div>
+        </div>
+      </div>
+    </div>
+  </main>
 
-      update();
-    </script>
-  </body>
+  <!-- Thumb-Friendly Formatting Bar (stays above keyboard) -->
+  <div class="format-bar" id="format-bar">
+    <button class="fmt-btn" onmousedown="event.preventDefault()" onclick="toggleWrap('*')" title="Bold"><strong>B</strong></button>
+    <button class="fmt-btn" onmousedown="event.preventDefault()" onclick="toggleWrap('_')" title="Italic"><em>I</em></button>
+    <button class="fmt-btn" onmousedown="event.preventDefault()" onclick="toggleWrap('~')" title="Strikethrough"><s>S</s></button>
+    <button class="fmt-btn" onmousedown="event.preventDefault()" onclick="toggleWrap('`')" title="Inline Code">&lt;/&gt;</button>
+    <button class="fmt-btn" onmousedown="event.preventDefault()" onclick="toggleWrap('```')" title="Monospace Block">Mono</button>
+    <button class="fmt-btn" onmousedown="event.preventDefault()" onclick="applyLinePrefix('> ')" title="Quote">“ Quote</button>
+    <button class="fmt-btn" onmousedown="event.preventDefault()" onclick="applyLinePrefix('- ')" title="Bullet List">• List</button>
+    <button class="fmt-btn" onmousedown="event.preventDefault()" onclick="applyNumbered()" title="Numbered List">1. List</button>
+  </div>
+
+  <!-- Bottom Action Bar -->
+  <div class="action-bar">
+    <button class="act-btn btn-clear" onclick="clearText()" title="Clear">
+      <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+    </button>
+    <button class="act-btn btn-copy" onclick="copyText()">
+      <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+      Copy
+    </button>
+    <button class="act-btn btn-wa" onclick="sendWhatsApp()">
+      <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      WhatsApp
+    </button>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const editor = document.getElementById('editor');
+const preview = document.getElementById('preview');
+const countEl = document.getElementById('count');
+const btnUndo = document.getElementById('btn-undo');
+const btnRedo = document.getElementById('btn-redo');
+
+// --- Theme ---
+function initTheme() {
+  const saved = localStorage.getItem('waf_theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+}
+initTheme();
+
+function toggleTheme() {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('waf_theme', next);
+}
+
+// --- Toast ---
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// --- Undo / Redo History ---
+const history = [];
+let histIdx = -1;
+
+function pushHistory(val) {
+  if (history[histIdx] === val) return;
+  history.splice(histIdx + 1);
+  history.push(val);
+  if (history.length > 35) history.shift();
+  histIdx = history.length - 1;
+  syncHistoryBtns();
+}
+
+function syncHistoryBtns() {
+  btnUndo.disabled = histIdx <= 0;
+  btnRedo.disabled = histIdx >= history.length - 1;
+}
+
+function undo() {
+  if (histIdx <= 0) return;
+  histIdx--;
+  editor.value = history[histIdx];
+  syncHistoryBtns();
+  update(false);
+}
+
+function redo() {
+  if (histIdx >= history.length - 1) return;
+  histIdx++;
+  editor.value = history[histIdx];
+  syncHistoryBtns();
+  update(false);
+}
+
+// --- View Switcher ---
+function setView(mode) {
+  const isWrite = mode === 'write';
+  document.getElementById('tab-write').classList.toggle('active', isWrite);
+  document.getElementById('tab-preview').classList.toggle('active', !isWrite);
+  document.getElementById('editor-wrap').classList.toggle('hidden', !isWrite);
+  document.getElementById('preview-wrap').classList.toggle('active', !isWrite);
+  document.getElementById('format-bar').style.display = isWrite ? 'flex' : 'none';
+  if (!isWrite) {
+    const now = new Date();
+    document.getElementById('wa-clock').textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  } else {
+    editor.focus();
+  }
+}
+
+// --- Smart Formatting Helpers ---
+function toggleWrap(sym) {
+  if (document.getElementById('editor-wrap').classList.contains('hidden')) setView('write');
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const val = editor.value;
+  const len = sym.length;
+
+  // No selection: insert pair and place cursor right inside
+  if (start === end) {
+    editor.value = val.slice(0, start) + sym + sym + val.slice(end);
+    editor.setSelectionRange(start + len, start + len);
+    editor.focus();
+    update(true);
+    return;
+  }
+
+  const selected = val.slice(start, end);
+  // If already wrapped inside or around selection, unwrap it
+  if (val.slice(start - len, start) === sym && val.slice(end, end + len) === sym) {
+    editor.value = val.slice(0, start - len) + selected + val.slice(end + len);
+    editor.setSelectionRange(start - len, end - len);
+  } else if (selected.startsWith(sym) && selected.endsWith(sym) && selected.length >= len * 2) {
+    const inner = selected.slice(len, -len);
+    editor.value = val.slice(0, start) + inner + val.slice(end);
+    editor.setSelectionRange(start, start + inner.length);
+  } else {
+    editor.value = val.slice(0, start) + sym + selected + sym + val.slice(end);
+    editor.setSelectionRange(start + len, end + len);
+  }
+
+  editor.focus();
+  update(true);
+}
+
+function applyLinePrefix(prefix) {
+  if (document.getElementById('editor-wrap').classList.contains('hidden')) setView('write');
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const val = editor.value;
+
+  const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+  const lineEndIdx = val.indexOf('\n', end);
+  const lineEnd = lineEndIdx === -1 ? val.length : lineEndIdx;
+  const block = val.slice(lineStart, lineEnd);
+
+  const lines = block.split('\n');
+  const allHave = lines.every(l => l.startsWith(prefix));
+  const updated = lines.map(l => allHave ? l.slice(prefix.length) : prefix + l).join('\n');
+
+  editor.value = val.slice(0, lineStart) + updated + val.slice(lineEnd);
+  editor.setSelectionRange(lineStart, lineStart + updated.length);
+  editor.focus();
+  update(true);
+}
+
+function applyNumbered() {
+  if (document.getElementById('editor-wrap').classList.contains('hidden')) setView('write');
+  const start = editor.selectionStart;
+  const end = editor.selectionEnd;
+  const val = editor.value;
+
+  const lineStart = val.lastIndexOf('\n', start - 1) + 1;
+  const lineEndIdx = val.indexOf('\n', end);
+  const lineEnd = lineEndIdx === -1 ? val.length : lineEndIdx;
+  const block = val.slice(lineStart, lineEnd);
+
+  const updated = block.split('\n').map((l, i) => `${i + 1}. ${l.replace(/^\d+\.\s/, '')}`).join('\n');
+  editor.value = val.slice(0, lineStart) + updated + val.slice(lineEnd);
+  editor.setSelectionRange(lineStart, lineStart + updated.length);
+  editor.focus();
+  update(true);
+}
+
+// --- WhatsApp Markdown Parser ---
+function esc(x) {
+  return x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function parseWA(text) {
+  let t = esc(text);
+  t = t.replace(/```([\s\S]*?)```/g, '<pre>$1</pre>');
+  t = t.replace(/`([^`\n]+)`/g, '<code>$1</code>');
+  t = t.replace(/^&gt;\s?(.*)$/gm, '<blockquote>$1</blockquote>');
+  t = t.replace(/^[-*]\s+(.*)$/gm, '• $1');
+  t = t.replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
+  t = t.replace(/_([^_\n]+)_/g, '<i>$1</i>');
+  t = t.replace(/~([^~\n]+)~/g, '<s>$1</s>');
+  return t.replace(/\n/g, '<br>');
+}
+
+function update(recordHistory = true) {
+  const val = editor.value;
+  countEl.textContent = `${val.length} ${val.length === 1 ? 'char' : 'chars'}`;
+  preview.innerHTML = val.trim() ? parseWA(val) : 'Start typing to see your WhatsApp preview...';
+  localStorage.setItem('waf_draft', val);
+  if (recordHistory) pushHistory(val);
+}
+
+let inputTimer;
+editor.addEventListener('input', () => {
+  update(false);
+  clearTimeout(inputTimer);
+  inputTimer = setTimeout(() => pushHistory(editor.value), 350);
+});
+
+// --- Actions ---
+async function copyText() {
+  if (!editor.value.trim()) { showToast('Nothing to copy'); return; }
+  try {
+    await navigator.clipboard.writeText(editor.value);
+    showToast('Copied to clipboard');
+  } catch {
+    editor.select();
+    document.execCommand('copy');
+    showToast('Copied to clipboard');
+  }
+}
+
+function sendWhatsApp() {
+  const text = editor.value.trim();
+  if (!text) { showToast('Type a message first'); return; }
+  const q = 'text=' + encodeURIComponent(text);
+  const appUrl = 'whatsapp://send?' + q;
+  const webUrl = '[https://wa.me/](https://wa.me/)?' + q;
+  let left = false;
+  const onVis = () => { if (document.hidden) left = true; };
+  document.addEventListener('visibilitychange', onVis);
+  window.location.href = appUrl;
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', onVis);
+    if (!left && !document.hidden) window.open(webUrl, '_blank');
+  }, 1500);
+}
+
+function clearText() {
+  if (!editor.value) return;
+  editor.value = '';
+  update(true);
+  editor.focus();
+  showToast('Cleared');
+}
+
+// --- Boot ---
+const savedDraft = localStorage.getItem('waf_draft') || '';
+editor.value = savedDraft;
+pushHistory(savedDraft);
+update(false);
+</script>
+</body>
 </html>

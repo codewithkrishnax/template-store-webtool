@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#f4f4f8">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -13,32 +14,35 @@
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
 
 :root {
-  --bg: #f4f4f8;
+  --bg: #f4f5f9;
+  --header-bg: rgba(244, 245, 249, 0.88);
   --surface: #ffffff;
-  --surface-variant: #f1f5f9;
-  --border: rgba(0,0,0,0.06);
-  --text: #18181b;
-  --sub: #71717a;
-  --muted: #a1a1aa;
+  --surface-variant: #eceef4;
+  --border: rgba(0, 0, 0, 0.07);
+  --text: #141418;
+  --sub: #64748b;
+  --muted: #94a3b8;
   --primary: #0ea5e9;
-  --primary-soft: #e0f2fe;
+  --primary-soft: rgba(14, 165, 233, 0.14);
   --on-primary: #ffffff;
   --danger: #ef4444;
-  --danger-soft: #fee2e2;
+  --danger-soft: rgba(239, 68, 68, 0.12);
   --warn: #f59e0b;
-  --warn-soft: #fef3c7;
-  --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --warn-soft: rgba(245, 158, 11, 0.14);
+  --sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --radius: 20px;
-  --shadow: 0 4px 16px rgba(0,0,0,0.05);
-  --sheet-shadow: 0 -8px 24px rgba(0,0,0,0.1);
+  --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+  --sheet-shadow: 0 -10px 30px rgba(0, 0, 0, 0.14);
+  --safe-t: env(safe-area-inset-top, 12px);
   --safe-b: env(safe-area-inset-bottom, 0px);
 }
 
 [data-theme="dark"] {
   --bg: #09090b;
-  --surface: #18181b;
-  --surface-variant: #27272a;
-  --border: rgba(255,255,255,0.08);
+  --header-bg: rgba(9, 9, 11, 0.88);
+  --surface: #151519;
+  --surface-variant: #222229;
+  --border: rgba(255, 255, 255, 0.08);
   --text: #fafafa;
   --sub: #a1a1aa;
   --muted: #71717a;
@@ -49,236 +53,408 @@
   --danger-soft: rgba(248, 113, 113, 0.15);
   --warn: #fbbf24;
   --warn-soft: rgba(251, 191, 36, 0.15);
-  --shadow: 0 4px 20px rgba(0,0,0,0.4);
-  --sheet-shadow: 0 -8px 30px rgba(0,0,0,0.7);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  --sheet-shadow: 0 -10px 34px rgba(0, 0, 0, 0.75);
 }
 
-html, body { 
-  height: 100dvh; overflow: hidden; 
-  background: var(--bg); font-family: var(--sans); color: var(--text); 
-  transition: background 0.3s, color 0.3s;
+html, body {
+  height: 100dvh; overflow: hidden;
+  background: var(--bg); font-family: var(--sans); color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.25s ease, color 0.25s ease;
 }
 
 .app {
   display: flex; flex-direction: column; height: 100dvh;
   max-width: 600px; margin: 0 auto; position: relative;
+  overflow: hidden;
 }
 
 /* ── Header ── */
-.header { 
-  display: flex; align-items: center; justify-content: space-between; 
-  flex-shrink: 0; padding: 16px 20px; background: var(--bg); z-index: 10;
+.header {
+  flex-shrink: 0;
+  padding: calc(var(--safe-t) + 8px) 18px 10px;
+  background: var(--header-bg);
+  backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  border-bottom: 1px solid var(--border);
+  z-index: 10;
+  display: flex; flex-direction: column; gap: 10px;
 }
-.header-left { display: flex; align-items: center; gap: 12px; }
-.header-icon {
-  width: 42px; height: 42px; border-radius: 14px; background: var(--primary);
-  display: flex; align-items: center; justify-content: center; color: var(--on-primary);
-  box-shadow: 0 4px 12px var(--primary-soft);
-}
-.header-icon svg { width: 22px; height: 22px; fill: currentColor; }
-.header-text h1 { font-size: 20px; font-weight: 800; letter-spacing: -0.4px; }
-.header-text p { font-size: 13px; color: var(--sub); font-weight: 600; margin-top: 1px; }
 
-.theme-toggle {
-  width: 42px; height: 42px; border-radius: 50%; background: var(--surface); border: 1px solid var(--border);
-  display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--text); transition: transform 0.2s;
+.header-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+
+.header-left { display: flex; align-items: center; gap: 11px; min-width: 0; }
+.header-icon {
+  width: 40px; height: 40px; border-radius: 13px;
+  background: linear-gradient(135deg, #0ea5e9, #2563eb);
+  display: flex; align-items: center; justify-content: center; color: #fff;
+  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.3);
+  flex-shrink: 0;
+}
+.header-icon svg { width: 20px; height: 20px; fill: currentColor; }
+.header-text h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.15; }
+.header-text p { font-size: 12px; color: var(--sub); font-weight: 600; margin-top: 2px; }
+
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  width: 38px; height: 38px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; color: var(--text); transition: transform 0.15s, background 0.15s;
   box-shadow: var(--shadow);
 }
-.theme-toggle:active { transform: scale(0.9); }
-.theme-toggle svg { width: 20px; height: 20px; fill: currentColor; }
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn.active { background: var(--primary-soft); color: var(--primary); border-color: transparent; }
+.icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+
 .icon-moon { display: none; }
 [data-theme="dark"] .icon-sun { display: none; }
 [data-theme="dark"] .icon-moon { display: block; }
 
+/* Search Bar */
+.search-wrap {
+  display: none; align-items: center; gap: 8px;
+  background: var(--surface); border: 1.5px solid var(--border);
+  border-radius: 14px; padding: 0 12px; height: 42px;
+  transition: border-color 0.2s;
+}
+.search-wrap.open { display: flex; }
+.search-wrap:focus-within { border-color: var(--primary); }
+.search-wrap svg { width: 17px; height: 17px; fill: var(--muted); flex-shrink: 0; }
+.search-input {
+  flex: 1; min-width: 0; border: none; outline: none; background: transparent;
+  font-family: var(--sans); font-size: 14px; font-weight: 500; color: var(--text);
+}
+.search-input::placeholder { color: var(--muted); }
+.search-clear {
+  border: none; background: none; color: var(--muted); font-size: 18px;
+  cursor: pointer; padding: 0 2px; display: none; line-height: 1;
+}
+.search-clear.show { display: block; }
+
+/* Filter Chips */
+.filter-bar {
+  display: flex; gap: 8px; padding: 10px 18px 4px;
+  flex-shrink: 0; overflow-x: auto; scrollbar-width: none;
+}
+.filter-bar::-webkit-scrollbar { display: none; }
+.chip {
+  padding: 6px 14px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border);
+  font-family: var(--sans); font-size: 12.5px; font-weight: 700; color: var(--sub);
+  cursor: pointer; transition: all 0.16s; white-space: nowrap;
+}
+.chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+.chip:active { transform: scale(0.95); }
+
 /* ── Workspace ── */
 .workspace {
-  flex: 1; overflow-y: auto; scrollbar-width: none; 
-  padding: 8px 20px calc(100px + var(--safe-b));
+  flex: 1; overflow-y: auto; scrollbar-width: none;
+  padding: 10px 18px calc(104px + var(--safe-b));
 }
 .workspace::-webkit-scrollbar { display: none; }
 
 /* ── Empty State ── */
 .empty-state {
   display: flex; flex-direction: column; align-items: center; justify-content: center;
-  height: 60vh; gap: 16px; transition: opacity 0.3s;
+  height: 55vh; gap: 12px; text-align: center;
 }
 .empty-state.hidden { display: none; }
-.empty-icon { width: 80px; height: 80px; background: var(--surface); border-radius: 24px; display: flex; align-items: center; justify-content: center; color: var(--primary); box-shadow: var(--shadow); }
-.empty-icon svg { width: 36px; height: 36px; fill: currentColor; }
-.empty-title { font-size: 18px; font-weight: 800; color: var(--text); }
-.empty-sub { font-size: 14px; color: var(--sub); text-align: center; max-width: 260px; line-height: 1.5; font-weight: 500; }
+.empty-icon {
+  width: 72px; height: 72px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 22px; display: flex; align-items: center; justify-content: center;
+  color: var(--primary); box-shadow: var(--shadow);
+}
+.empty-icon svg { width: 34px; height: 34px; fill: currentColor; }
+.empty-title { font-size: 17px; font-weight: 800; color: var(--text); }
+.empty-sub { font-size: 13.5px; color: var(--sub); max-width: 250px; line-height: 1.5; font-weight: 500; }
 
 /* ── Notes Grid (Masonry) ── */
 .notes-grid {
   column-count: 2; column-gap: 12px;
 }
-@media (min-width: 500px) { .notes-grid { column-count: 3; } }
+@media (min-width: 520px) { .notes-grid { column-count: 3; } }
 
 .note-card {
-  background: var(--surface); border-radius: 18px; padding: 16px;
+  background: var(--surface); border-radius: 18px; padding: 15px;
   box-shadow: var(--shadow); border: 1px solid var(--border);
   margin-bottom: 12px; break-inside: avoid; cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s; position: relative; overflow: hidden;
-  animation: fadeUp 0.3s ease forwards;
+  transition: transform 0.16s ease, border-color 0.2s;
+  position: relative; overflow: hidden;
+  animation: fadeUp 0.25s ease both;
 }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
-.note-card:active { transform: scale(0.96); }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.note-card:active { transform: scale(0.97); }
 
-.note-title { font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.note-excerpt { font-size: 13px; color: var(--sub); line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
-.note-date { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 12px; }
+.note-accent {
+  position: absolute; top: 0; left: 0; right: 0; height: 4px;
+}
 
-/* Locked Note Overlay */
+.note-title {
+  font-size: 15px; font-weight: 700; color: var(--text); margin-bottom: 6px;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  word-break: break-word;
+}
+.note-excerpt {
+  font-size: 13px; color: var(--sub); line-height: 1.5;
+  display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical;
+  overflow: hidden; word-break: break-word; white-space: pre-wrap;
+}
+.note-date { font-size: 11px; font-weight: 600; color: var(--muted); margin-top: 10px; }
+
+/* Locked Note Card */
 .note-card.locked {
   background: var(--surface-variant); border: 1px dashed var(--border);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 120px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  min-height: 126px; text-align: center; gap: 6px;
 }
-.locked-icon { width: 32px; height: 32px; border-radius: 10px; background: var(--warn-soft); color: var(--warn); display: flex; align-items: center; justify-content: center; margin-bottom: 8px; }
-.locked-icon svg { width: 16px; height: 16px; fill: currentColor; }
-.locked-text { font-size: 13px; font-weight: 700; color: var(--sub); }
+.locked-icon {
+  width: 36px; height: 36px; border-radius: 12px;
+  background: var(--warn-soft); color: var(--warn);
+  display: flex; align-items: center; justify-content: center;
+}
+.locked-icon svg { width: 18px; height: 18px; fill: currentColor; }
+.locked-text { font-size: 13px; font-weight: 700; color: var(--text); }
+.locked-sub { font-size: 11px; font-weight: 600; color: var(--muted); }
 
 /* ── FAB ── */
 .fab {
-  position: absolute; bottom: calc(24px + var(--safe-b)); right: 24px;
-  width: 58px; height: 58px; border-radius: 20px;
+  position: absolute; bottom: calc(22px + var(--safe-b)); right: 20px;
+  height: 54px; padding: 0 20px 0 16px; border-radius: 18px;
   background: var(--primary); color: var(--on-primary);
-  display: flex; justify-content: center; align-items: center; box-shadow: 0 8px 24px var(--primary-soft);
-  border: none; cursor: pointer; transition: transform 0.2s; z-index: 20;
+  display: flex; align-items: center; gap: 8px;
+  font-family: var(--sans); font-size: 14.5px; font-weight: 800;
+  box-shadow: 0 8px 24px rgba(14, 165, 233, 0.35);
+  border: none; cursor: pointer; transition: transform 0.16s; z-index: 20;
 }
-.fab:active { transform: scale(0.92); }
-.fab svg { width: 24px; height: 24px; fill: currentColor; }
+.fab:active { transform: scale(0.94); }
+.fab svg { width: 22px; height: 22px; fill: currentColor; }
 
-/* ── Bottom Sheets ── */
+/* ── Bottom Sheets & Overlays ── */
 .overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.5); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
-  opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 30;
+  position: fixed; inset: 0; background: rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
+  opacity: 0; pointer-events: none; transition: opacity 0.25s; z-index: 30;
 }
 .overlay.active { opacity: 1; pointer-events: auto; }
+.overlay.pin-top { z-index: 45; }
 
 .bottom-sheet {
-  position: fixed; bottom: 0; left: 0; width: 100%; max-height: 90dvh;
-  background: var(--bg); border-radius: 28px 28px 0 0; box-shadow: var(--sheet-shadow);
-  z-index: 40; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: fixed; bottom: 0; left: 0; right: 0;
+  max-width: 600px; margin: 0 auto; max-height: 92dvh;
+  background: var(--bg); border-radius: 26px 26px 0 0;
+  box-shadow: var(--sheet-shadow);
+  z-index: 40; transform: translateY(105%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
   display: flex; flex-direction: column;
 }
 .bottom-sheet.active { transform: translateY(0); }
 
-.sheet-handle { width: 44px; height: 5px; background: var(--border); border-radius: 3px; margin: 12px auto 0; }
+.sheet-handle {
+  width: 42px; height: 5px; background: var(--border);
+  border-radius: 3px; margin: 10px auto 0; flex-shrink: 0;
+}
 
 /* Editor Sheet */
 #editor-sheet { height: 90dvh; }
 .editor-header {
   display: flex; align-items: center; justify-content: space-between;
-  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  padding: 12px 16px; border-bottom: 1px solid var(--border); gap: 8px;
+  flex-shrink: 0;
 }
+.editor-actions { display: flex; align-items: center; gap: 8px; }
 .editor-btn {
-  width: 40px; height: 40px; border-radius: 12px; background: transparent; border: none;
-  display: flex; align-items: center; justify-content: center; color: var(--text); cursor: pointer; transition: background 0.2s;
+  width: 38px; height: 38px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center;
+  color: var(--text); cursor: pointer; transition: transform 0.14s, background 0.15s;
 }
-.editor-btn:active { background: var(--surface-variant); }
-.editor-btn svg { width: 20px; height: 20px; fill: currentColor; }
+.editor-btn:active { transform: scale(0.92); }
+.editor-btn svg { width: 18px; height: 18px; fill: currentColor; }
 
-.editor-actions { display: flex; gap: 8px; }
-.btn-lock { color: var(--warn); background: var(--warn-soft); }
-.btn-lock.locked { color: var(--surface); background: var(--warn); }
-.btn-del { color: var(--danger); background: var(--danger-soft); }
+.btn-lock { color: var(--warn); background: var(--warn-soft); border-color: transparent; }
+.btn-lock.locked { color: #18181b; background: var(--warn); }
+.btn-del { color: var(--danger); background: var(--danger-soft); border-color: transparent; }
+
+.btn-save {
+  height: 38px; padding: 0 16px; border-radius: 12px; border: none;
+  background: var(--primary); color: var(--on-primary);
+  font-family: var(--sans); font-size: 13.5px; font-weight: 800;
+  cursor: pointer; transition: transform 0.14s;
+}
+.btn-save:active { transform: scale(0.94); }
 
 .editor-body {
-  flex: 1; display: flex; flex-direction: column; padding: 20px; gap: 12px; overflow-y: auto;
+  flex: 1; display: flex; flex-direction: column;
+  padding: 18px 20px; gap: 12px; overflow-y: auto;
 }
 .edit-title {
-  width: 100%; font-size: 22px; font-weight: 800; font-family: var(--sans); color: var(--text);
-  background: transparent; border: none; outline: none; padding: 0;
+  width: 100%; font-size: 21px; font-weight: 800; font-family: var(--sans); color: var(--text);
+  background: transparent; border: none; outline: none;
 }
 .edit-title::placeholder { color: var(--muted); }
 
 .edit-content {
-  flex: 1; width: 100%; font-size: 16px; font-family: var(--sans); font-weight: 500; color: var(--sub); line-height: 1.6;
-  background: transparent; border: none; outline: none; padding: 0; resize: none; min-height: 150px;
+  flex: 1; width: 100%; font-size: 15.5px; font-family: var(--sans); font-weight: 500;
+  color: var(--sub); line-height: 1.65;
+  background: transparent; border: none; outline: none; resize: none; min-height: 180px;
 }
 .edit-content::placeholder { color: var(--muted); }
 
-/* PIN Sheet */
-#pin-sheet { padding: 0 24px calc(24px + var(--safe-b)); }
-.pin-header { text-align: center; padding: 24px 0 16px; }
-.pin-title { font-size: 20px; font-weight: 800; color: var(--text); margin-bottom: 6px; }
-.pin-sub { font-size: 14px; font-weight: 500; color: var(--sub); }
+.editor-footer {
+  padding: 12px 18px calc(14px + var(--safe-b));
+  border-top: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--surface); flex-shrink: 0;
+}
+.color-dots { display: flex; align-items: center; gap: 10px; }
+.color-dot {
+  width: 24px; height: 24px; border-radius: 50%; cursor: pointer;
+  border: 2px solid transparent; transition: transform 0.15s;
+}
+.color-dot:active { transform: scale(0.88); }
+.color-dot.active { border-color: var(--text); transform: scale(1.12); }
+.char-count { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+/* PIN Sheet (Always above Editor) */
+#pin-sheet {
+  z-index: 55;
+  padding: 0 22px calc(24px + var(--safe-b));
+}
+.pin-header { text-align: center; padding: 20px 0 16px; }
+.pin-title { font-size: 19px; font-weight: 800; color: var(--text); margin-bottom: 5px; }
+.pin-sub { font-size: 13.5px; font-weight: 500; color: var(--sub); }
 
 .pin-input-wrap {
   background: var(--surface); border: 2px solid var(--border); border-radius: 16px;
-  height: 64px; display: flex; align-items: center; justify-content: center; margin-bottom: 24px; transition: border 0.2s;
+  height: 60px; display: flex; align-items: center; justify-content: center;
+  margin-bottom: 18px; transition: border-color 0.2s;
 }
 .pin-input-wrap:focus-within { border-color: var(--primary); }
 .pin-input {
   width: 100%; background: transparent; border: none; outline: none; text-align: center;
-  font-size: 28px; font-weight: 800; color: var(--text); letter-spacing: 8px; font-family: monospace;
+  font-size: 28px; font-weight: 800; color: var(--text); letter-spacing: 10px; font-family: monospace;
 }
 
-.pin-actions { display: flex; gap: 12px; }
+.pin-actions { display: flex; gap: 10px; }
 .btn-pin {
-  flex: 1; height: 54px; border-radius: 14px; font-family: var(--sans); font-size: 16px; font-weight: 700;
-  border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: transform 0.2s;
+  flex: 1; height: 50px; border-radius: 14px; font-family: var(--sans);
+  font-size: 15px; font-weight: 700; border: none; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; transition: transform 0.15s;
 }
 .btn-pin:active { transform: scale(0.96); }
 .btn-pin-cancel { background: var(--surface-variant); color: var(--text); }
-.btn-pin-submit { background: var(--primary); color: var(--on-primary); box-shadow: 0 4px 14px var(--primary-soft); }
+.btn-pin-submit { background: var(--primary); color: var(--on-primary); }
 
 /* Toast */
 .toast {
-  position: fixed; top: 20px; left: 50%; transform: translate(-50%, -20px);
-  background-color: var(--text); color: var(--bg); padding: 12px 24px; border-radius: 30px; font-size: 14px; font-weight: 700;
-  opacity: 0; transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 100; pointer-events: none; box-shadow: 0 4px 16px rgba(0,0,0,0.4);
+  position: fixed; top: 18px; left: 50%; transform: translate(-50%, -24px);
+  background: var(--text); color: var(--bg); padding: 10px 20px; border-radius: 999px;
+  font-size: 13px; font-weight: 700; opacity: 0; pointer-events: none;
+  transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); z-index: 100;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
 }
-.toast.show { transform: translate(-50%, 20px); opacity: 1; }
+.toast.show { transform: translate(-50%, 10px); opacity: 1; }
 </style>
 </head>
 <body>
 <div class="app">
 
- 
+  <!-- Header -->
+  <header class="header">
+    <div class="header-row">
+      <div class="header-left">
+        <div class="header-icon">
+          <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+        </div>
+        <div class="header-text">
+          <h1>Vault Notes</h1>
+          <p id="note-count">0 notes · Offline</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="icon-btn" id="btn-search-toggle" onclick="toggleSearch()" aria-label="Search Notes">
+          <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        </button>
+        <button class="icon-btn" onclick="toggleTheme()" aria-label="Toggle Theme">
+          <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-3.03 0-5.5-2.47-5.5-5.5 0-1.82.89-3.42 2.26-4.4C12.92 3.04 12.46 3 12 3z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="search-wrap" id="search-wrap">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <input type="text" id="search-input" class="search-input" placeholder="Search unlocked notes..." autocomplete="off">
+      <button class="search-clear" id="search-clear" onclick="clearSearch()" aria-label="Clear search">&times;</button>
+    </div>
+  </header>
+
+  <!-- Filter Chips -->
+  <div class="filter-bar">
+    <button class="chip active" onclick="setFilter('all', this)">All</button>
+    <button class="chip" onclick="setFilter('unlocked', this)">Unlocked</button>
+    <button class="chip" onclick="setFilter('locked', this)">Locked</button>
+  </div>
+
   <div class="workspace">
     <!-- Empty State -->
     <div class="empty-state" id="empty-state">
-      <div class="empty-icon"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></div>
-      <div class="empty-title">Your Vault is Empty</div>
-      <div class="empty-sub">Tap the + button to create a new secure note.</div>
+      <div class="empty-icon">
+        <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+      </div>
+      <div class="empty-title" id="empty-title">Your Vault is Empty</div>
+      <div class="empty-sub" id="empty-sub">Tap "+ New Note" to write a note or lock it with a 4-digit PIN.</div>
     </div>
 
     <!-- Notes Grid -->
-    <div class="notes-grid" id="notes-grid">
-      <!-- Generated by JS -->
-    </div>
+    <div class="notes-grid" id="notes-grid"></div>
   </div>
 
   <!-- FAB -->
   <button class="fab" onclick="openEditor()">
     <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    New Note
   </button>
 </div>
 
-<!-- Overlay -->
-<div class="overlay" id="overlay" onclick="closeSheets()"></div>
+<!-- Backdrop Overlays -->
+<div class="overlay" id="overlay" onclick="handleBackdropClick()"></div>
+<div class="overlay pin-top" id="pin-overlay" onclick="closePinSheet()"></div>
 
 <!-- Editor Sheet -->
 <div class="bottom-sheet" id="editor-sheet">
   <div class="sheet-handle"></div>
   <div class="editor-header">
-    <button class="editor-btn" onclick="saveAndCloseEditor()">
-      <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>
+    <button class="editor-btn" onclick="saveAndCloseEditor()" aria-label="Close">
+      <svg viewBox="0 0 24 24"><path d="M15.41 16.59L10.83 12l4.58-4.59L14 6l-6 6 6 6 1.41-1.41z"/></svg>
     </button>
     <div class="editor-actions">
-      <button class="editor-btn btn-del" id="btn-delete" onclick="deleteCurrentNote()">
-        <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+      <button class="editor-btn" onclick="copyCurrentNote()" title="Copy Note" aria-label="Copy Note">
+        <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
       </button>
-      <button class="editor-btn btn-lock" id="btn-lock" onclick="handleLockAction()">
+      <button class="editor-btn btn-lock" id="btn-lock" onclick="handleLockAction()" title="PIN Lock" aria-label="PIN Lock">
         <svg id="icon-unlocked" viewBox="0 0 24 24"><path d="M12 17c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm6-9h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6h1.9c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm0 12H6V10h12v10z"/></svg>
         <svg id="icon-locked" style="display:none" viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
       </button>
+      <button class="editor-btn btn-del" id="btn-delete" onclick="deleteCurrentNote()" title="Delete" aria-label="Delete">
+        <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+      </button>
+      <button class="btn-save" onclick="saveAndCloseEditor()">Save</button>
     </div>
   </div>
+
   <div class="editor-body">
-    <input type="text" id="note-title" class="edit-title" placeholder="Title" autocomplete="off">
+    <input type="text" id="note-title" class="edit-title" placeholder="Note title" autocomplete="off">
     <textarea id="note-content" class="edit-content" placeholder="Write something private..."></textarea>
+  </div>
+
+  <div class="editor-footer">
+    <div class="color-dots" id="color-dots"></div>
+    <span class="char-count" id="char-count">0 chars</span>
   </div>
 </div>
 
@@ -302,34 +478,41 @@ html, body {
 
 <script>
 // --- Theme Logic ---
+function applyThemeMeta(isDark) {
+  document.querySelector('meta[name="theme-color"]').setAttribute('content', isDark ? '#09090b' : '#f4f5f9');
+}
+
 function initTheme() {
   const savedTheme = localStorage.getItem('theme');
-  if (savedTheme) {
-    document.documentElement.setAttribute('data-theme', savedTheme);
-  } else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    document.documentElement.setAttribute('data-theme', 'dark');
-  }
+  const isDark = savedTheme ? savedTheme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
+  applyThemeMeta(isDark);
 }
 initTheme();
 
 function toggleTheme() {
-  const current = document.documentElement.getAttribute('data-theme');
-  const target = current === 'dark' ? 'light' : 'dark';
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  const target = isDark ? 'light' : 'dark';
   document.documentElement.setAttribute('data-theme', target);
   localStorage.setItem('theme', target);
+  applyThemeMeta(target === 'dark');
 }
 
-// --- Toast ---
+// --- Helpers ---
+function escapeHTML(str = '') {
+  return str.replace(/[&<>'"]/g, t => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[t]));
+}
+
 let toastTimer;
 function showToast(msg) {
   const toast = document.getElementById('toast');
   toast.textContent = msg;
   toast.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2500);
 }
 
-// --- IndexedDB Setup ---
+// --- IndexedDB ---
 const DB_NAME = 'vault_notes_db';
 const STORE = 'notes';
 let db;
@@ -345,9 +528,7 @@ function openDB() {
   });
 }
 
-function storeTx(mode) {
-  return db.transaction(STORE, mode).objectStore(STORE);
-}
+function storeTx(mode) { return db.transaction(STORE, mode).objectStore(STORE); }
 function dbGetAll() {
   return new Promise((res, rej) => {
     const req = storeTx('readonly').getAll();
@@ -371,45 +552,112 @@ function dbDelete(id) {
 }
 
 // --- App State ---
-let notes = [];
-let currentNote = null; // Holds the note currently being edited
-let pinContext = null;  // Used to manage PIN flow: { action: 'unlock'|'set'|'remove', noteId?: number }
+const ACCENT_COLORS = [
+  { id: '', label: 'Default', hex: '#94a3b8' },
+  { id: '#0ea5e9', label: 'Sky', hex: '#0ea5e9' },
+  { id: '#10b981', label: 'Emerald', hex: '#10b981' },
+  { id: '#f59e0b', label: 'Amber', hex: '#f59e0b' },
+  { id: '#f43f5e', label: 'Rose', hex: '#f43f5e' },
+  { id: '#8b5cf6', label: 'Violet', hex: '#8b5cf6' }
+];
 
-// --- Render Grid ---
+let notes = [];
+let currentNote = null;
+let pinContext = null;
+let currentFilter = 'all';
+
+// --- Search & Filter ---
+const searchWrap = document.getElementById('search-wrap');
+const searchInput = document.getElementById('search-input');
+const searchClear = document.getElementById('search-clear');
+const btnSearchToggle = document.getElementById('btn-search-toggle');
+
+function toggleSearch() {
+  const isOpen = searchWrap.classList.toggle('open');
+  btnSearchToggle.classList.toggle('active', isOpen);
+  if (isOpen) {
+    searchInput.focus();
+  } else {
+    clearSearch();
+  }
+}
+
+function clearSearch() {
+  searchInput.value = '';
+  searchClear.classList.remove('show');
+  renderNotes();
+}
+
+searchInput.addEventListener('input', () => {
+  searchClear.classList.toggle('show', searchInput.value.length > 0);
+  renderNotes();
+});
+
+function setFilter(filter, btn) {
+  currentFilter = filter;
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  renderNotes();
+}
+
+// --- Render Notes ---
 function formatDate(ts) {
-  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+  return new Date(ts).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 }
 
 async function loadNotes() {
   notes = await dbGetAll();
   notes.sort((a, b) => b.updatedAt - a.updatedAt);
-  
+  document.getElementById('note-count').textContent = `${notes.length} ${notes.length === 1 ? 'note' : 'notes'} · Offline`;
+  renderNotes();
+}
+
+function renderNotes() {
   const grid = document.getElementById('notes-grid');
   const emptyState = document.getElementById('empty-state');
-  
-  if (notes.length === 0) {
+  const q = searchInput.value.trim().toLowerCase();
+
+  const filtered = notes.filter(n => {
+    if (currentFilter === 'locked' && !n.pin) return false;
+    if (currentFilter === 'unlocked' && n.pin) return false;
+    if (q) {
+      if (n.pin) return false; // Never leak locked note content in search
+      return (n.title || '').toLowerCase().includes(q) || (n.content || '').toLowerCase().includes(q);
+    }
+    return true;
+  });
+
+  if (filtered.length === 0) {
     grid.innerHTML = '';
     emptyState.classList.remove('hidden');
+    document.getElementById('empty-title').textContent = notes.length === 0 ? 'Your Vault is Empty' : 'No Matching Notes';
+    document.getElementById('empty-sub').textContent = notes.length === 0
+      ? 'Tap "+ New Note" to write a note or lock it with a 4-digit PIN.'
+      : 'Try clearing your search or switching filters.';
     return;
   }
-  
+
   emptyState.classList.add('hidden');
-  grid.innerHTML = notes.map(note => {
+  grid.innerHTML = filtered.map((note, idx) => {
     if (note.pin) {
       return `
-        <div class="note-card locked" onclick="initiateUnlock(${note.id})">
-          <div class="locked-icon"><svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg></div>
+        <div class="note-card locked" style="animation-delay:${Math.min(idx * 30, 200)}ms" onclick="initiateUnlock(${note.id})">
+          <div class="locked-icon">
+            <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>
+          </div>
           <div class="locked-text">Locked Note</div>
+          <div class="locked-sub">Tap to unlock</div>
         </div>
       `;
     }
-    
-    // Normal Note
-    const titleHtml = note.title ? `<div class="note-title">${note.title}</div>` : '';
-    const contentPreview = note.content || 'Empty note...';
-    
+
+    const accentHtml = note.color ? `<div class="note-accent" style="background:${escapeHTML(note.color)}"></div>` : '';
+    const titleHtml = note.title ? `<div class="note-title">${escapeHTML(note.title)}</div>` : '';
+    const contentPreview = escapeHTML(note.content || 'Empty note...');
+
     return `
-      <div class="note-card" onclick="openEditor(${note.id})">
+      <div class="note-card" style="animation-delay:${Math.min(idx * 30, 200)}ms" onclick="openEditor(${note.id})">
+        ${accentHtml}
         ${titleHtml}
         <div class="note-excerpt">${contentPreview}</div>
         <div class="note-date">${formatDate(note.updatedAt)}</div>
@@ -420,44 +668,79 @@ async function loadNotes() {
 
 // --- Sheets Management ---
 const overlay = document.getElementById('overlay');
+const pinOverlay = document.getElementById('pin-overlay');
 const editorSheet = document.getElementById('editor-sheet');
 const pinSheet = document.getElementById('pin-sheet');
 const pinInput = document.getElementById('pin-input');
+const titleInput = document.getElementById('note-title');
+const contentInput = document.getElementById('note-content');
+const charCountEl = document.getElementById('char-count');
 
-function closeSheets() {
+function renderColorDots() {
+  const wrap = document.getElementById('color-dots');
+  const activeColor = currentNote?.color || '';
+  wrap.innerHTML = ACCENT_COLORS.map(c => `
+    <button type="button" class="color-dot ${activeColor === c.id ? 'active' : ''}"
+      style="background:${c.hex}; ${c.id === '' ? 'opacity:0.45;' : ''}"
+      title="${c.label}"
+      onclick="selectNoteColor('${c.id}')"></button>
+  `).join('');
+}
+
+function selectNoteColor(colorId) {
+  if (!currentNote) return;
+  currentNote.color = colorId;
+  renderColorDots();
+}
+
+function updateCharCount() {
+  const len = contentInput.value.length;
+  charCountEl.textContent = `${len} ${len === 1 ? 'char' : 'chars'}`;
+}
+contentInput.addEventListener('input', updateCharCount);
+
+function handleBackdropClick() {
+  if (editorSheet.classList.contains('active')) {
+    saveAndCloseEditor();
+  }
+}
+
+function closeEditorUI() {
   overlay.classList.remove('active');
   editorSheet.classList.remove('active');
-  pinSheet.classList.remove('active');
-  document.activeElement.blur();
+  if (document.activeElement) document.activeElement.blur();
 }
 
 // --- Editor ---
 function openEditor(id = null) {
   if (id !== null) {
-    currentNote = notes.find(n => n.id === id);
+    const found = notes.find(n => n.id === id);
+    currentNote = found ? { ...found } : { title: '', content: '', pin: null, color: '' };
   } else {
-    currentNote = { title: '', content: '', pin: null };
+    currentNote = { title: '', content: '', pin: null, color: '' };
   }
-  
-  document.getElementById('note-title').value = currentNote.title || '';
-  document.getElementById('note-content').value = currentNote.content || '';
-  
-  document.getElementById('btn-delete').style.display = id ? 'flex' : 'none';
-  
+
+  titleInput.value = currentNote.title || '';
+  contentInput.value = currentNote.content || '';
+  document.getElementById('btn-delete').style.display = currentNote.id ? 'flex' : 'none';
+
   updateLockIconUI();
+  renderColorDots();
+  updateCharCount();
 
   overlay.classList.add('active');
   editorSheet.classList.add('active');
-  pinSheet.classList.remove('active'); // ensure pin sheet is closed
+  if (!currentNote.id) setTimeout(() => titleInput.focus(), 260);
 }
 
 async function saveAndCloseEditor() {
-  const title = document.getElementById('note-title').value.trim();
-  const content = document.getElementById('note-content').value.trim();
-  
+  if (!currentNote) { closeEditorUI(); return; }
+  const title = titleInput.value.trim();
+  const content = contentInput.value.trim();
+
   if (!title && !content && !currentNote.id) {
-    // Empty new note, just discard
-    closeSheets();
+    currentNote = null;
+    closeEditorUI();
     return;
   }
 
@@ -468,24 +751,35 @@ async function saveAndCloseEditor() {
 
   await dbPut(currentNote);
   currentNote = null;
-  closeSheets();
+  closeEditorUI();
   loadNotes();
 }
 
 async function deleteCurrentNote() {
   if (currentNote && currentNote.id) {
     await dbDelete(currentNote.id);
-    showToast("Note deleted");
+    showToast('Note deleted');
   }
   currentNote = null;
-  closeSheets();
+  closeEditorUI();
   loadNotes();
+}
+
+async function copyCurrentNote() {
+  const text = [titleInput.value.trim(), contentInput.value.trim()].filter(Boolean).join('\n\n');
+  if (!text) { showToast('Nothing to copy'); return; }
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast('Copied to clipboard');
+  } catch {
+    showToast('Clipboard access denied');
+  }
 }
 
 // --- Security / PIN Flow ---
 function updateLockIconUI() {
   const lockBtn = document.getElementById('btn-lock');
-  if (currentNote.pin) {
+  if (currentNote && currentNote.pin) {
     lockBtn.classList.add('locked');
     document.getElementById('icon-unlocked').style.display = 'none';
     document.getElementById('icon-locked').style.display = 'block';
@@ -498,18 +792,16 @@ function updateLockIconUI() {
 
 function handleLockAction() {
   if (currentNote.pin) {
-    // Already locked -> prompt to remove PIN
-    openPinPrompt({ action: 'remove', correctPin: currentNote.pin }, "Remove PIN", "Enter current PIN to unlock permanently.");
+    openPinPrompt({ action: 'remove', correctPin: currentNote.pin }, 'Remove PIN', 'Enter current PIN to unlock permanently.');
   } else {
-    // Not locked -> prompt to set PIN
-    openPinPrompt({ action: 'set' }, "Set PIN", "Create a 4-digit code to lock this note.");
+    openPinPrompt({ action: 'set' }, 'Set PIN', 'Create a 4-digit code to lock this note.');
   }
 }
 
 function initiateUnlock(id) {
   const note = notes.find(n => n.id === id);
   if (!note) return;
-  openPinPrompt({ action: 'unlock', noteId: id, correctPin: note.pin }, "Unlock Note", "Enter your 4-digit code to view.");
+  openPinPrompt({ action: 'unlock', noteId: id, correctPin: note.pin }, 'Unlock Note', 'Enter your 4-digit code to view.');
 }
 
 function openPinPrompt(context, title, subtitle) {
@@ -517,71 +809,62 @@ function openPinPrompt(context, title, subtitle) {
   document.getElementById('pin-title').textContent = title;
   document.getElementById('pin-sub').textContent = subtitle;
   pinInput.value = '';
-  
-  overlay.classList.add('active');
-  // If coming from editor, hide it behind overlay, show pin sheet
+
+  pinOverlay.classList.add('active');
   pinSheet.classList.add('active');
-  pinInput.focus();
+  setTimeout(() => pinInput.focus(), 200);
 }
 
 function closePinSheet() {
+  pinOverlay.classList.remove('active');
   pinSheet.classList.remove('active');
   pinInput.value = '';
-  // If we were inside the editor (adding/removing pin), the overlay should stay active
-  if (editorSheet.classList.contains('active')) {
-    // Keep overlay
-  } else {
-    overlay.classList.remove('active');
-  }
+  if (document.activeElement) document.activeElement.blur();
 }
 
 function submitPin() {
-  const val = pinInput.value.trim();
+  const val = pinInput.value.replace(/\D/g, '');
   if (val.length < 4) {
-    showToast("Enter a 4-digit PIN");
+    showToast('Enter a 4-digit PIN');
     return;
   }
 
   if (pinContext.action === 'unlock') {
     if (val === pinContext.correctPin) {
+      const id = pinContext.noteId;
       closePinSheet();
-      openEditor(pinContext.noteId);
+      openEditor(id);
     } else {
-      showToast("Incorrect PIN");
+      showToast('Incorrect PIN');
       pinInput.value = '';
     }
-  } 
-  else if (pinContext.action === 'set') {
+  } else if (pinContext.action === 'set') {
     currentNote.pin = val;
     updateLockIconUI();
-    showToast("Note Locked");
+    showToast('Note locked');
     closePinSheet();
-  } 
-  else if (pinContext.action === 'remove') {
+  } else if (pinContext.action === 'remove') {
     if (val === pinContext.correctPin) {
       currentNote.pin = null;
       updateLockIconUI();
-      showToast("Lock Removed");
+      showToast('Lock removed');
       closePinSheet();
     } else {
-      showToast("Incorrect PIN");
+      showToast('Incorrect PIN');
       pinInput.value = '';
     }
   }
 }
 
-// Auto-submit pin when 4 digits entered
 pinInput.addEventListener('input', () => {
-  if (pinInput.value.length === 4) {
-    submitPin();
-  }
+  pinInput.value = pinInput.value.replace(/\D/g, '');
+  if (pinInput.value.length === 4) submitPin();
 });
 
 // --- Boot ---
-openDB().then(loadNotes).catch(e => {
-  showToast("Database error: Works best outside private browsing.");
+openDB().then(loadNotes).catch(() => {
+  showToast('Database unavailable in private mode');
 });
-
 </script>
 </body>
 </html>

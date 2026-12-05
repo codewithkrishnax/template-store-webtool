@@ -3,84 +3,201 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Challenge Dice 3D</title>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800;900&display=swap" rel="stylesheet">
 
 <style>
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-
-:root {
-  --bg: #0f172a;
-  --surface: #1e293b;
-  --surface-variant: #334155;
-  --border: #475569;
-  --text: #f8fafc;
-  --sub: #cbd5e1;
-  --primary: #ef4444;
-  --primary-soft: rgba(239, 68, 68, 0.2);
-  --on-primary: #ffffff;
-  --dice-bg: #ef4444;
-  --dice-dot: #ffffff;
-  --sans: 'Plus Jakarta Sans', system-ui, sans-serif;
-  --safe-b: env(safe-area-inset-bottom, 0px);
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
 }
 
-html, body { 
-  height: 100dvh; overflow: hidden; 
-  background: var(--bg); font-family: var(--sans); color: var(--text); 
+:root {
+  --bg: #0b1120;
+  --surface: #1e293b;
+  --surface-variant: #334155;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #f8fafc;
+  --sub: #94a3b8;
+  --primary: #ef4444;
+  --primary-soft: rgba(239, 68, 68, 0.25);
+  --dice-bg: #ef4444;
+  --dice-dot: #ffffff;
+  --sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --safe-t: env(safe-area-inset-top, 16px);
+  --safe-b: env(safe-area-inset-bottom, 16px);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 35%, #1e293b 0%, var(--bg) 72%);
+  font-family: var(--sans);
+  color: var(--text);
 }
 
 .app {
-  display: flex; flex-direction: column; height: 100dvh;
-  max-width: 600px; margin: 0 auto; position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 520px;
+  margin: 0 auto;
+  position: relative;
 }
 
-/* ── Floating Top Controls ── */
+/* ── Floating Top Controls (No Header) ── */
+.top-controls {
+  position: absolute;
+  top: max(16px, var(--safe-t));
+  left: 16px;
+  right: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.top-controls > * { pointer-events: auto; }
+
+.mode-pill {
+  display: flex;
+  background: rgba(30, 41, 59, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.mode-pill button {
+  border: none;
+  background: transparent;
+  color: var(--sub);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 8px 14px;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mode-pill button.active {
+  background: var(--dice-bg);
+  color: var(--dice-dot);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+.top-actions {
+  display: flex;
+  gap: 8px;
+}
+
 .float-btn {
-  position: absolute; width: 48px; height: 48px; border-radius: 16px;
-  background: rgba(30, 41, 59, 0.6); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; justify-content: center;
-  color: #fff; cursor: pointer; transition: transform 0.2s, background 0.2s; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: rgba(30, 41, 59, 0.75);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
 }
-.float-btn:active { transform: scale(0.9); background: rgba(30, 41, 59, 0.9); }
-.float-btn svg { width: 22px; height: 22px; fill: currentColor; }
-.btn-settings { top: max(20px, env(safe-area-inset-top)); right: 20px; }
+.float-btn:active { transform: scale(0.92); background: rgba(51, 65, 85, 0.9); }
+.float-btn svg { width: 20px; height: 20px; fill: currentColor; }
 
-/* ── 3D Dice Stage ── */
+/* ── 3D Stage (Tap anywhere to roll) ── */
 .stage {
-  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  perspective: 1200px; position: relative; padding-bottom: 80px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  perspective: 1100px;
+  position: relative;
+  padding: 72px 20px 145px;
+  cursor: pointer;
+}
+
+.dice-shadow {
+  position: absolute;
+  width: 150px;
+  height: 36px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(0, 0, 0, 0.55) 0%, transparent 72%);
+  transform: translateY(118px);
+  transition: transform 0.35s ease, opacity 0.35s ease;
+  pointer-events: none;
+}
+
+.stage.rolling .dice-shadow {
+  transform: translateY(130px) scale(0.75);
+  opacity: 0.45;
+}
+
+.dice-wrap {
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.stage.rolling .dice-wrap {
+  transform: translateY(-18px) scale(1.06);
 }
 
 .dice {
-  width: 160px; height: 160px; position: relative;
-  transform-style: preserve-3d; transition: transform 2.5s cubic-bezier(0.1, 0.8, 0.2, 1);
-  transform: rotateX(-15deg) rotateY(15deg); cursor: pointer;
+  width: 164px;
+  height: 164px;
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 1.4s cubic-bezier(0.15, 0.88, 0.22, 1);
+  transform: rotateX(-18deg) rotateY(22deg);
 }
-.dice:active { transition: transform 0.2s; transform: rotateX(-15deg) rotateY(15deg) scale(0.9); }
 
 .face {
-  position: absolute; width: 100%; height: 100%; background: var(--dice-bg);
-  border: 4px solid rgba(0,0,0,0.1); border-radius: 24px; box-shadow: inset 0 0 40px rgba(0,0,0,0.2);
-  display: grid; padding: 24px;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  background: var(--dice-bg);
+  border: 3px solid rgba(255, 255, 255, 0.14);
+  border-radius: 26px;
+  box-shadow: inset 0 0 36px rgba(0, 0, 0, 0.25);
+  display: grid;
+  padding: 24px;
+  backface-visibility: hidden;
 }
-/* Face Positions */
-.front  { transform: rotateY(0deg) translateZ(80px); }
-.back   { transform: rotateY(180deg) translateZ(80px); }
-.right  { transform: rotateY(90deg) translateZ(80px); }
-.left   { transform: rotateY(-90deg) translateZ(80px); }
-.top    { transform: rotateX(90deg) translateZ(80px); }
-.bottom { transform: rotateX(-90deg) translateZ(80px); }
 
-/* Dot Layouts (CSS Grid Magic) */
-.dot { width: 24px; height: 24px; background: var(--dice-dot); border-radius: 50%; box-shadow: inset 0 4px 8px rgba(0,0,0,0.3); }
+/* Face Positions (half of 164px = 82px) */
+.front  { transform: rotateY(0deg) translateZ(82px); }
+.back   { transform: rotateY(180deg) translateZ(82px); }
+.right  { transform: rotateY(90deg) translateZ(82px); }
+.left   { transform: rotateY(-90deg) translateZ(82px); }
+.top    { transform: rotateX(90deg) translateZ(82px); }
+.bottom { transform: rotateX(-90deg) translateZ(82px); }
 
-/* Grid configurations for 1 to 6 */
+/* Dot Layouts */
+.dot {
+  width: 24px;
+  height: 24px;
+  background: var(--dice-dot);
+  border-radius: 50%;
+  box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.28);
+}
+
 .face-1 { place-items: center; }
-.face-2 { grid-template-columns: 1fr 1fr; align-items: space-between; }
+.face-2 { grid-template-columns: 1fr 1fr; }
 .face-2 .dot:nth-child(2) { justify-self: end; align-self: end; }
 .face-3 { grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); }
 .face-3 .dot:nth-child(1) { grid-area: 1 / 1; }
@@ -100,121 +217,339 @@ html, body {
 .face-6 .dot:nth-child(3), .face-6 .dot:nth-child(4) { align-self: center; }
 .face-6 .dot:nth-child(5), .face-6 .dot:nth-child(6) { align-self: end; }
 
-/* Custom Text Layout */
+/* Custom Text Face */
 .custom-text {
-  display: flex; align-items: center; justify-content: center;
-  font-size: 20px; font-weight: 900; color: var(--dice-dot);
-  text-align: center; line-height: 1.1; word-wrap: break-word; text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--dice-dot);
+  text-align: center;
+  line-height: 1.15;
+  word-break: break-word;
+  text-transform: uppercase;
 }
 
-/* ── Result Display ── */
-.result-display {
-  position: absolute; bottom: 120px; font-size: 28px; font-weight: 900; color: var(--text);
-  opacity: 0; transform: translateY(20px); transition: all 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-  text-shadow: 0 4px 12px rgba(0,0,0,0.5); text-align: center; padding: 0 20px;
+/* ── Result & History ── */
+.result-area {
+  position: absolute;
+  bottom: calc(108px + var(--safe-b));
+  left: 20px;
+  right: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
 }
-.result-display.show { opacity: 1; transform: translateY(0); }
+
+.result-badge {
+  font-size: 26px;
+  font-weight: 900;
+  color: var(--text);
+  letter-spacing: -0.3px;
+  opacity: 0;
+  transform: translateY(10px) scale(0.95);
+  transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  text-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+.result-badge.show { opacity: 1; transform: translateY(0) scale(1); }
+
+.tap-hint {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sub);
+  transition: opacity 0.2s;
+}
+
+.history-strip {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  min-height: 26px;
+}
+
+.history-pill {
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--sub);
+  text-transform: uppercase;
+}
+.history-pill:first-child {
+  background: rgba(255, 255, 255, 0.16);
+  color: var(--text);
+}
 
 /* ── Bottom Action Bar ── */
 .bottom-bar {
-  position: absolute; bottom: 0; left: 0; right: 0; padding: 16px 20px calc(24px + var(--safe-b));
-  background: linear-gradient(to top, var(--bg) 50%, transparent); z-index: 20; display: flex;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 14px 20px calc(20px + var(--safe-b));
+  background: linear-gradient(to top, var(--bg) 55%, transparent);
+  z-index: 20;
+  display: flex;
 }
+
 .btn-roll {
-  flex: 1; height: 72px; border-radius: 24px; background: var(--primary); color: #fff;
-  border: none; display: flex; justify-content: center; align-items: center; gap: 12px; cursor: pointer;
-  font-family: var(--sans); font-size: 22px; font-weight: 900; letter-spacing: 1px; text-transform: uppercase;
-  box-shadow: 0 8px 32px var(--primary-soft), inset 0 4px 0 rgba(255,255,255,0.2); transition: transform 0.1s, box-shadow 0.1s;
+  flex: 1;
+  height: 64px;
+  border-radius: 20px;
+  background: var(--dice-bg);
+  color: var(--dice-dot);
+  border: none;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+  font-family: var(--sans);
+  font-size: 19px;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35), inset 0 2px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.1s, opacity 0.2s;
 }
-.btn-roll:active { transform: scale(0.96) translateY(4px); box-shadow: 0 4px 16px var(--primary-soft), inset 0 0px 0 rgba(255,255,255,0.2); }
-.btn-roll svg { width: 28px; height: 28px; fill: currentColor; }
+.btn-roll:active { transform: scale(0.96); }
+.btn-roll:disabled { opacity: 0.55; cursor: default; }
+.btn-roll svg { width: 24px; height: 24px; fill: currentColor; }
 
 /* ── Bottom Sheet (Settings) ── */
 .overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-  opacity: 0; pointer-events: none; transition: opacity 0.3s; z-index: 30;
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  z-index: 30;
 }
 .overlay.active { opacity: 1; pointer-events: auto; }
 
 .bottom-sheet {
-  position: fixed; bottom: 0; left: 0; width: 100%; max-height: 90dvh;
-  background: var(--surface); border-radius: 32px 32px 0 0; box-shadow: 0 -8px 32px rgba(0,0,0,0.5);
-  z-index: 40; transform: translateY(100%); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
-  display: flex; flex-direction: column;
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  max-width: 520px;
+  margin: 0 auto;
+  max-height: 88dvh;
+  background: var(--surface);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -10px 32px rgba(0, 0, 0, 0.5);
+  z-index: 40;
+  transform: translateY(100%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+  display: flex;
+  flex-direction: column;
 }
 .bottom-sheet.active { transform: translateY(0); }
 
-.sheet-handle { width: 48px; height: 6px; background: var(--border); border-radius: 4px; margin: 16px auto 0; }
-.sheet-header { padding: 16px 24px; font-size: 20px; font-weight: 800; color: var(--text); border-bottom: 1px solid var(--border); }
-.sheet-body { flex: 1; overflow-y: auto; padding: 24px; display: flex; flex-direction: column; gap: 24px; }
-
-/* Controls */
-.control-group { display: flex; flex-direction: column; gap: 12px; }
-.control-title { font-size: 14px; font-weight: 700; color: var(--sub); text-transform: uppercase; letter-spacing: 0.5px; }
-
-.color-row { display: flex; gap: 12px; }
-.color-picker-wrap {
-  flex: 1; display: flex; align-items: center; justify-content: space-between;
-  background: var(--surface-variant); border-radius: 16px; padding: 12px 16px;
+.sheet-handle {
+  width: 44px;
+  height: 5px;
+  background: var(--surface-variant);
+  border-radius: 4px;
+  margin: 12px auto 0;
 }
-.color-picker-wrap span { font-size: 14px; font-weight: 700; color: var(--text); }
+
+.sheet-header {
+  padding: 14px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--border);
+}
+.sheet-header h2 { font-size: 18px; font-weight: 800; }
+
+.btn-done {
+  background: var(--dice-bg);
+  color: var(--dice-dot);
+  border: none;
+  border-radius: 12px;
+  padding: 8px 16px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px calc(24px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.control-group { display: flex; flex-direction: column; gap: 10px; }
+.control-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--sub);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+/* Quick Color Swatches */
+.swatches {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.swatch {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.swatch:active { transform: scale(0.9); }
+.swatch.active { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.25); }
+
+.color-row { display: flex; gap: 10px; }
+.color-picker-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface-variant);
+  border-radius: 14px;
+  padding: 10px 14px;
+}
+.color-picker-wrap span { font-size: 13px; font-weight: 700; }
 input[type="color"] {
-  -webkit-appearance: none; border: none; width: 36px; height: 36px; border-radius: 10px; cursor: pointer; background: none; padding: 0;
+  -webkit-appearance: none;
+  border: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  cursor: pointer;
+  background: none;
+  padding: 0;
 }
 input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-input[type="color"]::-webkit-color-swatch { border: 2px solid var(--border); border-radius: 10px; }
+input[type="color"]::-webkit-color-swatch { border: 2px solid var(--border); border-radius: 8px; }
 
-/* Toggle */
-.toggle-row { display: flex; align-items: center; justify-content: space-between; background: var(--surface-variant); padding: 16px; border-radius: 16px; cursor: pointer; }
-.toggle-info { display: flex; flex-direction: column; gap: 4px; }
-.toggle-title { font-size: 15px; font-weight: 800; color: var(--text); }
-.toggle-sub { font-size: 13px; font-weight: 600; color: var(--sub); }
-.toggle-switch {
-  width: 52px; height: 30px; background: var(--border); border-radius: 15px;
-  position: relative; transition: background 0.25s; flex-shrink: 0;
+/* Preset Chips */
+.preset-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
 }
-.toggle-switch::after {
-  content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px;
-  background: #fff; border-radius: 50%; transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1); box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+.preset-chip {
+  background: var(--surface-variant);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 12px;
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.15s, background 0.15s;
 }
-input[type="checkbox"] { display: none; }
-input[type="checkbox"]:checked + .toggle-switch { background: var(--primary); }
-input[type="checkbox"]:checked + .toggle-switch::after { transform: translateX(22px); }
+.preset-chip:active { transform: scale(0.95); background: var(--dice-bg); color: var(--dice-dot); }
 
 /* Text Inputs */
-.custom-texts-wrap { display: none; flex-direction: column; gap: 12px; }
-.custom-texts-wrap.active { display: flex; animation: fadeIn 0.3s; }
-@keyframes fadeIn { from{opacity:0;} to{opacity:1;} }
-
-.input-row { display: flex; align-items: center; gap: 12px; }
-.input-num { width: 32px; height: 32px; border-radius: 8px; background: var(--surface-variant); color: var(--sub); display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 14px; flex-shrink: 0;}
-.input-field {
-  flex: 1; background: var(--surface-variant); border: 2px solid transparent; border-radius: 12px;
-  padding: 14px 16px; font-family: var(--sans); font-size: 15px; font-weight: 700; color: var(--text); outline: none; transition: border 0.2s;
+.custom-texts-wrap {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }
-.input-field:focus { border-color: var(--primary); }
 
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface-variant);
+  border-radius: 12px;
+  padding: 4px 10px 4px 6px;
+}
+.input-num {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.5);
+  color: var(--sub);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 800;
+  font-size: 12px;
+  flex-shrink: 0;
+}
+.input-field {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  padding: 10px 0;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  outline: none;
+  user-select: text;
+}
 </style>
 </head>
 <body>
 <div class="app">
 
-  <button class="float-btn btn-settings" onclick="openSettings()">
-    <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.43-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
-  </button>
-
-  <div class="stage">
-    <div class="dice" id="dice" onclick="rollDice()">
-      <div class="face front face-1" id="f-1"></div>
-      <div class="face bottom face-2" id="f-2"></div>
-      <div class="face right face-3" id="f-3"></div>
-      <div class="face left face-4" id="f-4"></div>
-      <div class="face top face-5" id="f-5"></div>
-      <div class="face back face-6" id="f-6"></div>
+  <!-- Top Floating Bar -->
+  <div class="top-controls">
+    <div class="mode-pill">
+      <button id="btn-mode-dots" class="active" onclick="setMode(false)">Dots</button>
+      <button id="btn-mode-text" onclick="setMode(true)">Challenge</button>
     </div>
-    <div class="result-display" id="result-display">Ready!</div>
+
+    <div class="top-actions">
+      <button class="float-btn" id="btn-sound" onclick="toggleSound()" aria-label="Toggle Sound">
+        <svg id="icon-sound-on" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        <svg id="icon-sound-off" style="display:none" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51A8.796 8.796 0 0 0 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06a8.99 8.99 0 0 0 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+      </button>
+      <button class="float-btn" onclick="openSettings()" aria-label="Settings">
+        <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.43-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
+      </button>
+    </div>
   </div>
 
+  <!-- 3D Dice Stage -->
+  <div class="stage" id="stage" onclick="rollDice()">
+    <div class="dice-shadow"></div>
+    <div class="dice-wrap">
+      <div class="dice" id="dice">
+        <div class="face front face-1" id="f-1"></div>
+        <div class="face bottom face-2" id="f-2"></div>
+        <div class="face right face-3" id="f-3"></div>
+        <div class="face left face-4" id="f-4"></div>
+        <div class="face top face-5" id="f-5"></div>
+        <div class="face back face-6" id="f-6"></div>
+      </div>
+    </div>
+
+    <div class="result-area">
+      <div class="result-badge" id="result-display"></div>
+      <div class="tap-hint" id="tap-hint">Tap anywhere to roll</div>
+      <div class="history-strip" id="history-strip"></div>
+    </div>
+  </div>
+
+  <!-- Bottom Roll Button -->
   <div class="bottom-bar">
     <button class="btn-roll" onclick="rollDice()" id="btn-roll">
       <svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
@@ -228,14 +563,18 @@ input[type="checkbox"]:checked + .toggle-switch::after { transform: translateX(2
 <div class="overlay" id="overlay" onclick="closeSettings()"></div>
 <div class="bottom-sheet" id="sheet">
   <div class="sheet-handle"></div>
-  <div class="sheet-header">Dice Studio Config</div>
-  
+  <div class="sheet-header">
+    <h2>Dice Settings</h2>
+    <button class="btn-done" onclick="closeSettings()">Done</button>
+  </div>
+
   <div class="sheet-body">
     <div class="control-group">
-      <div class="control-title">Aesthetics</div>
+      <div class="control-title">Quick Themes</div>
+      <div class="swatches" id="swatches"></div>
       <div class="color-row">
         <div class="color-picker-wrap">
-          <span>Dice Body</span>
+          <span>Dice Color</span>
           <input type="color" id="color-body" value="#ef4444" oninput="updateColors()">
         </div>
         <div class="color-picker-wrap">
@@ -246,72 +585,201 @@ input[type="checkbox"]:checked + .toggle-switch::after { transform: translateX(2
     </div>
 
     <div class="control-group">
-      <div class="control-title">Content Mode</div>
-      <label class="toggle-row">
-        <div class="toggle-info">
-          <div class="toggle-title">Custom Challenge Text</div>
-          <div class="toggle-sub">Replace dots with your own words</div>
-        </div>
-        <input type="checkbox" id="toggle-text" onchange="toggleTextMode()">
-        <div class="toggle-switch"></div>
-      </label>
+      <div class="control-title">Challenge Presets (Auto-fills 6 Sides)</div>
+      <div class="preset-chips">
+        <button class="preset-chip" onclick="applyPreset('food')">Food Challenge</button>
+        <button class="preset-chip" onclick="applyPreset('yesno')">Yes / No</button>
+        <button class="preset-chip" onclick="applyPreset('party')">Truth / Dare</button>
+        <button class="preset-chip" onclick="applyPreset('workout')">Workout</button>
+      </div>
     </div>
 
-    <div class="custom-texts-wrap" id="custom-texts">
-      <div class="input-row"><div class="input-num">1</div><input type="text" class="input-field t-input" value="Spicy" maxlength="12" placeholder="Face 1 Text"></div>
-      <div class="input-row"><div class="input-num">2</div><input type="text" class="input-field t-input" value="Sweet" maxlength="12" placeholder="Face 2 Text"></div>
-      <div class="input-row"><div class="input-num">3</div><input type="text" class="input-field t-input" value="Sour" maxlength="12" placeholder="Face 3 Text"></div>
-      <div class="input-row"><div class="input-num">4</div><input type="text" class="input-field t-input" value="Salty" maxlength="12" placeholder="Face 4 Text"></div>
-      <div class="input-row"><div class="input-num">5</div><input type="text" class="input-field t-input" value="Bitter" maxlength="12" placeholder="Face 5 Text"></div>
-      <div class="input-row"><div class="input-num">6</div><input type="text" class="input-field t-input" value="Skip" maxlength="12" placeholder="Face 6 Text"></div>
+    <div class="control-group">
+      <div class="control-title">Custom Side Labels</div>
+      <div class="custom-texts-wrap">
+        <div class="input-row"><div class="input-num">1</div><input type="text" class="input-field t-input" maxlength="14" placeholder="Side 1"></div>
+        <div class="input-row"><div class="input-num">2</div><input type="text" class="input-field t-input" maxlength="14" placeholder="Side 2"></div>
+        <div class="input-row"><div class="input-num">3</div><input type="text" class="input-field t-input" maxlength="14" placeholder="Side 3"></div>
+        <div class="input-row"><div class="input-num">4</div><input type="text" class="input-field t-input" maxlength="14" placeholder="Side 4"></div>
+        <div class="input-row"><div class="input-num">5</div><input type="text" class="input-field t-input" maxlength="14" placeholder="Side 5"></div>
+        <div class="input-row"><div class="input-num">6</div><input type="text" class="input-field t-input" maxlength="14" placeholder="Side 6"></div>
+      </div>
     </div>
-
   </div>
 </div>
 
 <script>
-// --- State ---
+const STORAGE_KEY = 'challenge_dice_3d_v2';
+const PRESETS = {
+  food: ['Spicy', 'Sweet', 'Sour', 'Salty', 'Mystery', 'Skip'],
+  yesno: ['Yes', 'No', 'Maybe', 'Definitely', 'No Way', 'Roll Again'],
+  party: ['Truth', 'Dare', 'Wildcard', 'Swap', 'Double', 'Safe'],
+  workout: ['10 Pushups', '20 Squats', '30s Plank', '15 Burpees', '25 Jacks', 'Rest']
+};
+const THEMES = [
+  { body: '#ef4444', dot: '#ffffff' },
+  { body: '#f8fafc', dot: '#0f172a' },
+  { body: '#2563eb', dot: '#ffffff' },
+  { body: '#10b981', dot: '#ffffff' },
+  { body: '#8b5cf6', dot: '#ffffff' },
+  { body: '#f59e0b', dot: '#0f172a' },
+  { body: '#18181b', dot: '#facc15' }
+];
+
+const stage = document.getElementById('stage');
 const dice = document.getElementById('dice');
 const resultDisplay = document.getElementById('result-display');
+const tapHint = document.getElementById('tap-hint');
+const historyStrip = document.getElementById('history-strip');
 const btnRoll = document.getElementById('btn-roll');
 const overlay = document.getElementById('overlay');
 const sheet = document.getElementById('sheet');
+const colorBody = document.getElementById('color-body');
+const colorDot = document.getElementById('color-dot');
+const textInputs = Array.from(document.querySelectorAll('.t-input'));
 
-let currentX = -15; 
-let currentY = 15;
+let state = {
+  isTextMode: false,
+  soundOn: true,
+  bodyColor: '#ef4444',
+  dotColor: '#ffffff',
+  labels: [...PRESETS.food]
+};
+
+let currentX = -18;
+let currentY = 22;
 let isRolling = false;
-let isTextMode = false;
+let rollHistory = [];
+let audioCtx = null;
 
-// --- Initialize Faces ---
+// --- Load & Save State ---
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved) state = { ...state, ...saved };
+  } catch {}
+  colorBody.value = state.bodyColor;
+  colorDot.value = state.dotColor;
+  textInputs.forEach((inp, i) => inp.value = state.labels[i] || '');
+  applyColors();
+  updateModeUI();
+  updateSoundUI();
+  renderSwatches();
+  renderFaces();
+}
+
+function saveState() {
+  state.labels = textInputs.map(inp => inp.value.trim());
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+}
+
+// --- Offline Audio Synth ---
+function playTone(freq, duration = 0.05, type = 'triangle', vol = 0.08) {
+  if (!state.soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  } catch {}
+}
+
+function toggleSound() {
+  state.soundOn = !state.soundOn;
+  updateSoundUI();
+  saveState();
+  if (state.soundOn) playTone(560, 0.06);
+}
+
+function updateSoundUI() {
+  document.getElementById('icon-sound-on').style.display = state.soundOn ? 'block' : 'none';
+  document.getElementById('icon-sound-off').style.display = state.soundOn ? 'none' : 'block';
+}
+
+// --- Themes & Colors ---
+function renderSwatches() {
+  const wrap = document.getElementById('swatches');
+  wrap.innerHTML = THEMES.map((t, idx) => `
+    <button class="swatch ${t.body.toLowerCase() === state.bodyColor.toLowerCase() ? 'active' : ''}"
+      style="background:${t.body};"
+      onclick="selectTheme(${idx})"
+      aria-label="Theme ${idx + 1}"></button>
+  `).join('');
+}
+
+function selectTheme(idx) {
+  const t = THEMES[idx];
+  state.bodyColor = t.body;
+  state.dotColor = t.dot;
+  colorBody.value = t.body;
+  colorDot.value = t.dot;
+  applyColors();
+  renderSwatches();
+  saveState();
+}
+
+function updateColors() {
+  state.bodyColor = colorBody.value;
+  state.dotColor = colorDot.value;
+  applyColors();
+  renderSwatches();
+  saveState();
+}
+
+function applyColors() {
+  document.documentElement.style.setProperty('--dice-bg', state.bodyColor);
+  document.documentElement.style.setProperty('--dice-dot', state.dotColor);
+}
+
+// --- Mode & Presets ---
+function setMode(isText) {
+  if (isRolling) return;
+  state.isTextMode = isText;
+  updateModeUI();
+  renderFaces();
+  saveState();
+  playTone(isText ? 520 : 420, 0.05);
+}
+
+function updateModeUI() {
+  document.getElementById('btn-mode-dots').classList.toggle('active', !state.isTextMode);
+  document.getElementById('btn-mode-text').classList.toggle('active', state.isTextMode);
+}
+
+function applyPreset(key) {
+  const list = PRESETS[key];
+  if (!list) return;
+  textInputs.forEach((inp, i) => inp.value = list[i]);
+  state.isTextMode = true;
+  updateModeUI();
+  saveState();
+  renderFaces();
+  playTone(620, 0.06);
+}
+
+// --- Faces Renderer ---
+const facePosClasses = ['front', 'bottom', 'right', 'left', 'top', 'back'];
+
 function renderFaces() {
-  const inputs = document.querySelectorAll('.t-input');
-  
-  for(let i=1; i<=6; i++) {
+  for (let i = 1; i <= 6; i++) {
     const faceEl = document.getElementById(`f-${i}`);
     faceEl.innerHTML = '';
-    
-    if (isTextMode) {
-      faceEl.className = `face custom-text`;
-      // Maintain base transform classes based on index mapping
-      if(i===1) faceEl.classList.add('front');
-      if(i===2) faceEl.classList.add('bottom');
-      if(i===3) faceEl.classList.add('right');
-      if(i===4) faceEl.classList.add('left');
-      if(i===5) faceEl.classList.add('top');
-      if(i===6) faceEl.classList.add('back');
-      
-      const val = inputs[i-1].value.trim() || i.toString();
-      faceEl.innerHTML = `<span>${val}</span>`;
-    } else {
-      faceEl.className = `face face-${i}`;
-      if(i===1) faceEl.classList.add('front');
-      if(i===2) faceEl.classList.add('bottom');
-      if(i===3) faceEl.classList.add('right');
-      if(i===4) faceEl.classList.add('left');
-      if(i===5) faceEl.classList.add('top');
-      if(i===6) faceEl.classList.add('back');
 
-      for(let d=0; d<i; d++) {
+    if (state.isTextMode) {
+      faceEl.className = `face custom-text ${facePosClasses[i - 1]}`;
+      const val = textInputs[i - 1].value.trim() || String(i);
+      faceEl.textContent = val;
+    } else {
+      faceEl.className = `face face-${i} ${facePosClasses[i - 1]}`;
+      for (let d = 0; d < i; d++) {
         const dot = document.createElement('div');
         dot.className = 'dot';
         faceEl.appendChild(dot);
@@ -319,96 +787,101 @@ function renderFaces() {
     }
   }
 }
-renderFaces(); // Initial render
 
-// --- Settings Logic ---
+textInputs.forEach(inp => inp.addEventListener('input', () => {
+  saveState();
+  if (state.isTextMode) renderFaces();
+}));
+
+// --- Settings Sheet ---
 function openSettings() {
   overlay.classList.add('active');
   sheet.classList.add('active');
 }
+
 function closeSettings() {
   overlay.classList.remove('active');
   sheet.classList.remove('active');
-  if(isTextMode) renderFaces(); // Refresh text if changed
-}
-
-function updateColors() {
-  const body = document.getElementById('color-body').value;
-  const dot = document.getElementById('color-dot').value;
-  document.documentElement.style.setProperty('--dice-bg', body);
-  document.documentElement.style.setProperty('--dice-dot', dot);
-}
-
-function toggleTextMode() {
-  isTextMode = document.getElementById('toggle-text').checked;
-  const wrap = document.getElementById('custom-texts');
-  if(isTextMode) wrap.classList.add('active');
-  else wrap.classList.remove('active');
+  saveState();
   renderFaces();
 }
 
-// --- Roll Mechanics (Affine Rotation Engine) ---
+// --- Roll Engine ---
 function rollDice() {
-  if (isRolling) return;
+  if (isRolling || sheet.classList.contains('active')) return;
   isRolling = true;
-  
-  // Haptic feedback
-  if(navigator.vibrate) navigator.vibrate([50, 100, 50]);
-  
+
+  if (navigator.vibrate) navigator.vibrate([25, 40, 25]);
+  playTone(260, 0.07, 'square', 0.05);
+  setTimeout(() => playTone(340, 0.06, 'square', 0.04), 140);
+
+  stage.classList.add('rolling');
   resultDisplay.classList.remove('show');
-  btnRoll.style.opacity = '0.5';
-  btnRoll.style.pointerEvents = 'none';
+  tapHint.style.opacity = '0';
+  btnRoll.disabled = true;
 
-  // Base Randomization
   const result = Math.floor(Math.random() * 6) + 1;
-  
-  // Add 4 to 6 full spins to ensure wild animation
-  const spinsX = (Math.floor(Math.random() * 3) + 4) * 360; 
-  const spinsY = (Math.floor(Math.random() * 3) + 4) * 360;
 
-  // Calculate new absolute target base
-  let targetX = currentX + spinsX;
-  let targetY = currentY + spinsY;
+  // Always add forward full rotations for smooth momentum
+  const baseSpinsX = (Math.floor(Math.random() * 2) + 3) * 360;
+  const baseSpinsY = (Math.floor(Math.random() * 2) + 3) * 360;
 
-  // Snap to nearest 360 to align cleanly
-  targetX = targetX - (targetX % 360);
-  targetY = targetY - (targetY % 360);
+  let targetX = Math.floor(currentX / 360) * 360 + baseSpinsX;
+  let targetY = Math.floor(currentY / 360) * 360 + baseSpinsY;
 
-  // Apply final face offset based on CSS structure
-  switch(result) {
-    case 1: targetX += 0; targetY += 0; break;     // Front
-    case 2: targetX += 90; targetY += 0; break;    // Bottom
-    case 3: targetX += 0; targetY += -90; break;   // Right
-    case 4: targetX += 0; targetY += 90; break;    // Left
-    case 5: targetX += -90; targetY += 0; break;   // Top
-    case 6: targetX += 180; targetY += 0; break;   // Back
+  switch (result) {
+    case 1: targetX += 0;   targetY += 0;   break; // Front
+    case 2: targetX += 90;  targetY += 0;   break; // Bottom
+    case 3: targetX += 0;   targetY += -90; break; // Right
+    case 4: targetX += 0;   targetY += 90;  break; // Left
+    case 5: targetX += -90; targetY += 0;   break; // Top
+    case 6: targetX += 0;   targetY += 180; break; // Back (upright)
   }
 
   currentX = targetX;
   currentY = targetY;
 
-  // Execute animation
   dice.style.transform = `rotateX(${currentX}deg) rotateY(${currentY}deg)`;
 
-  // Wait for CSS transition (2.5s)
+  setTimeout(() => {
+    stage.classList.remove('rolling');
+  }, 900);
+
   setTimeout(() => {
     isRolling = false;
-    btnRoll.style.opacity = '1';
-    btnRoll.style.pointerEvents = 'auto';
-    
-    if(navigator.vibrate) navigator.vibrate(100);
-    
-    // Show Result
-    let resText = result.toString();
-    if(isTextMode) {
-      const inputs = document.querySelectorAll('.t-input');
-      resText = inputs[result-1].value.trim() || result.toString();
-    }
+    btnRoll.disabled = false;
+
+    if (navigator.vibrate) navigator.vibrate(45);
+    playTone(680, 0.1, 'triangle', 0.09);
+
+    const resText = state.isTextMode
+      ? (textInputs[result - 1].value.trim() || String(result))
+      : `Rolled ${result}`;
+
+    const shortText = state.isTextMode
+      ? (textInputs[result - 1].value.trim() || String(result))
+      : String(result);
+
     resultDisplay.textContent = resText;
     resultDisplay.classList.add('show');
 
-  }, 2600);
+    rollHistory.unshift(shortText);
+    if (rollHistory.length > 6) rollHistory.pop();
+    historyStrip.innerHTML = rollHistory.map(item => `<span class="history-pill">${item}</span>`).join('');
+  }, 1420);
 }
+
+// Keyboard support
+window.addEventListener('keydown', (e) => {
+  if (e.code === 'Space' && !sheet.classList.contains('active')) {
+    e.preventDefault();
+    rollDice();
+  } else if (e.key === 'Escape' && sheet.classList.contains('active')) {
+    closeSettings();
+  }
+});
+
+loadState();
 </script>
 </body>
 </html>

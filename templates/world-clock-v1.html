@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>World Clock</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #f4f5f8;
+  --surface: #ffffff;
+  --surface-2: #eef0f5;
+  --border: rgba(0, 0, 0, 0.07);
+  --text: #111827;
+  --sub: #6b7280;
+  --muted: #9ca3af;
+  --primary: #2563eb;
+  --primary-soft: rgba(37, 99, 235, 0.12);
+  --on-primary: #ffffff;
+  --day: #f59e0b;
+  --day-soft: rgba(245, 158, 11, 0.14);
+  --night: #6366f1;
+  --night-soft: rgba(99, 102, 241, 0.14);
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.12);
+  --shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+  --sheet-shadow: 0 -10px 30px rgba(0, 0, 0, 0.14);
+  --sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --safe-t: env(safe-area-inset-top, 12px);
+  --safe-b: env(safe-area-inset-bottom, 12px);
+}
+
+[data-theme="dark"] {
+  --bg: #09090b;
+  --surface: #141418;
+  --surface-2: #1f1f26;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #fafafa;
+  --sub: #a1a1aa;
+  --muted: #71717a;
+  --primary: #3b82f6;
+  --primary-soft: rgba(59, 130, 246, 0.16);
+  --on-primary: #ffffff;
+  --day: #fbbf24;
+  --day-soft: rgba(251, 191, 36, 0.14);
+  --night: #818cf8;
+  --night-soft: rgba(129, 140, 248, 0.16);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
+  --sheet-shadow: 0 -10px 36px rgba(0, 0, 0, 0.75);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  transition: background 0.25s, color 0.25s;
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 520px;
+  margin: 0 auto;
+  position: relative;
+  overflow: hidden;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-t) + 6px) 20px 10px;
+  background: var(--bg);
+  flex-shrink: 0;
+  z-index: 10;
+}
+
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.header-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #2563eb, #6366f1);
+  color: #fff;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+}
+.header-icon svg { width: 20px; height: 20px; fill: currentColor; }
+
+.header-title { font-size: 18px; font-weight: 800; letter-spacing: -0.4px; }
+.header-sub { font-size: 11.5px; font-weight: 600; color: var(--sub); }
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill-btn {
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.14s;
+}
+.pill-btn:active { transform: scale(0.93); }
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.14s;
+}
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.icon-moon { display: none; }
+[data-theme="dark"] .icon-sun { display: none; }
+[data-theme="dark"] .icon-moon { display: block; }
+
+/* ── Pinned Top Section (Never Scrolls Away) ── */
+.pinned-top {
+  flex-shrink: 0;
+  padding: 2px 20px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--bg);
+  z-index: 9;
+}
+
+/* ── Local Hero Card ── */
+.hero-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-card::before {
+  content: '';
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  filter: blur(26px);
+  pointer-events: none;
+}
+
+.hero-info {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  z-index: 1;
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--primary);
+  margin-bottom: 1px;
+}
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #22c55e;
+  box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.22);
+}
+
+.hero-time {
+  font-size: 34px;
+  font-weight: 800;
+  letter-spacing: -1.4px;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+.hero-ampm {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--sub);
+  letter-spacing: 0;
+  margin-left: 2px;
+}
+.hero-sec {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: 0;
+}
+
+.hero-date {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--sub);
+  margin-top: 2px;
+}
+.hero-tz {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Analog Clock SVG */
+.analog-wrap {
+  width: 86px;
+  height: 86px;
+  flex-shrink: 0;
+  z-index: 1;
+}
+.analog-svg { width: 100%; height: 100%; display: block; }
+.clock-face { fill: var(--surface-2); stroke: var(--border); stroke-width: 2; }
+.clock-tick { stroke: var(--muted); stroke-width: 2; stroke-linecap: round; }
+.clock-tick.major { stroke: var(--text); stroke-width: 2.5; }
+.hand-hour { stroke: var(--text); stroke-width: 3.6; stroke-linecap: round; }
+.hand-min { stroke: var(--text); stroke-width: 2.6; stroke-linecap: round; }
+.hand-sec { stroke: var(--primary); stroke-width: 1.6; stroke-linecap: round; }
+.clock-pin { fill: var(--primary); }
+
+/* ── Section Label ── */
+.section-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+.section-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--sub);
+}
+.section-count {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+/* ── Scrollable City List Area Only ── */
+.workspace {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 2px 20px calc(104px + var(--safe-b));
+  -webkit-overflow-scrolling: touch;
+}
+.workspace::-webkit-scrollbar { display: none; }
+
+/* ── City Cards ── */
+.city-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.city-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px 15px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  animation: slideUp 0.22s ease both;
+}
+@keyframes slideUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+
+.city-left {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  min-width: 0;
+  flex: 1;
+}
+
+.dn-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.dn-badge.day { background: var(--day-soft); color: var(--day); }
+.dn-badge.night { background: var(--night-soft); color: var(--night); }
+.dn-badge svg { width: 19px; height: 19px; fill: currentColor; }
+
+.city-meta {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.city-name {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.city-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.city-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.city-time-wrap {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+.city-time {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.6px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.city-ampm {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sub);
+  margin-left: 2px;
+}
+.city-offset {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.btn-del {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.12s;
+}
+.btn-del:active {
+  transform: scale(0.9);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.btn-del svg { width: 17px; height: 17px; fill: currentColor; }
+
+/* Empty State */
+.empty-state {
+  background: var(--surface);
+  border: 1px dashed var(--border);
+  border-radius: 20px;
+  padding: 36px 20px;
+  text-align: center;
+  color: var(--sub);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+.empty-state svg { width: 38px; height: 38px; fill: var(--muted); opacity: 0.6; }
+.empty-state h3 { font-size: 15px; font-weight: 800; color: var(--text); }
+.empty-state p { font-size: 13px; max-width: 240px; line-height: 1.45; }
+
+/* ── FAB ── */
+.fab {
+  position: absolute;
+  bottom: calc(18px + var(--safe-b));
+  right: 20px;
+  height: 54px;
+  padding: 0 20px 0 16px;
+  border-radius: 18px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--sans);
+  font-size: 14.5px;
+  font-weight: 800;
+  box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
+  cursor: pointer;
+  z-index: 20;
+  transition: transform 0.14s;
+}
+.fab:active { transform: scale(0.94); }
+.fab svg { width: 21px; height: 21px; fill: currentColor; }
+
+/* ── Bottom Sheet (Add City / Country) ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  z-index: 30;
+}
+.overlay.active { opacity: 1; pointer-events: auto; }
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  margin: 0 auto;
+  max-width: 520px;
+  height: 82dvh;
+  background: var(--bg);
+  border-radius: 28px 28px 0 0;
+  box-shadow: var(--sheet-shadow);
+  z-index: 40;
+  transform: translateY(105%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+  display: flex;
+  flex-direction: column;
+}
+.sheet.active { transform: translateY(0); }
+
+.sheet-handle {
+  width: 44px;
+  height: 5px;
+  border-radius: 4px;
+  background: var(--border);
+  margin: 12px auto 4px;
+  flex-shrink: 0;
+}
+
+.sheet-header {
+  padding: 10px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sheet-title { font-size: 18px; font-weight: 800; }
+.sheet-sub { font-size: 12px; font-weight: 600; color: var(--muted); }
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 0 14px;
+  height: 46px;
+  transition: border-color 0.2s;
+}
+.search-box:focus-within { border-color: var(--primary); }
+.search-box svg { width: 18px; height: 18px; fill: var(--muted); flex-shrink: 0; }
+.search-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--sans);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+.search-input::placeholder { color: var(--muted); font-weight: 500; }
+
+.sheet-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 10px 20px calc(24px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sheet-list::-webkit-scrollbar { display: none; }
+
+.pick-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 12px 15px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.15s;
+}
+.pick-item:active { transform: scale(0.98); border-color: var(--primary); }
+.pick-item.added { opacity: 0.55; }
+
+.pick-info { min-width: 0; }
+.pick-city { font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick-country { font-size: 12px; font-weight: 600; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick-time { font-size: 14.5px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--primary); flex-shrink: 0; }
+
+.picker-hint {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 10px 4px 16px;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-t) + 10px);
+  left: 50%;
+  transform: translate(-50%, -24px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 10px 20px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+  white-space: nowrap;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="header-icon">
+        <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 00-1.38-3.56A8.03 8.03 0 0118.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2 0 .68.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.987 7.987 0 015.08 16zm2.95-8H5.08a7.987 7.987 0 014.33-3.56A15.65 15.65 0 008.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2 0-.68.07-1.35.16-2h4.68c.09.65.16 1.32.16 2 0 .68-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 01-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2 0-.68-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z"/></svg>
+      </div>
+      <div>
+        <div class="header-title">World Clock</div>
+        <div class="header-sub">All Countries · Offline</div>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="pill-btn" id="btn-format" onclick="toggleFormat()">12H</button>
+      <button class="icon-btn" onclick="toggleTheme()" aria-label="Toggle Theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-3.03 0-5.5-2.47-5.5-5.5 0-1.82.89-3.42 2.26-4.4C12.92 3.04 12.46 3 12 3z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Pinned Local Hero Clock (Always Visible) -->
+  <div class="pinned-top">
+    <div class="hero-card">
+      <div class="hero-info">
+        <div class="hero-badge"><span class="live-dot"></span> Local Time</div>
+        <div class="hero-time">
+          <span id="local-hm">00:00</span><span class="hero-sec" id="local-sec">:00</span><span class="hero-ampm" id="local-ampm"></span>
+        </div>
+        <div class="hero-date" id="local-date">--</div>
+        <div class="hero-tz" id="local-tz">--</div>
+      </div>
+
+      <div class="analog-wrap">
+        <svg class="analog-svg" viewBox="0 0 100 100">
+          <circle class="clock-face" cx="50" cy="50" r="46" />
+          <g id="clock-ticks"></g>
+          <line class="hand-hour" id="h-hand" x1="50" y1="50" x2="50" y2="26" />
+          <line class="hand-min" id="m-hand" x1="50" y1="50" x2="50" y2="17" />
+          <line class="hand-sec" id="s-hand" x1="50" y1="56" x2="50" y2="14" />
+          <circle class="clock-pin" cx="50" cy="50" r="3.2" />
+        </svg>
+      </div>
+    </div>
+
+    <div class="section-row">
+      <span class="section-title">World Cities</span>
+      <span class="section-count" id="city-count">0 cities</span>
+    </div>
+  </div>
+
+  <!-- Scrollable Saved Cities List -->
+  <div class="workspace">
+    <div class="city-list" id="city-list"></div>
+  </div>
+
+  <!-- FAB -->
+  <button class="fab" onclick="openSheet()">
+    <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    Add Country
+  </button>
+
+</div>
+
+<!-- Add City / Country Bottom Sheet -->
+<div class="overlay" id="overlay" onclick="closeSheet()"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-top">
+      <div>
+        <div class="sheet-title">Add Country or City</div>
+        <div class="sheet-sub" id="catalog-count">Loading locations...</div>
+      </div>
+      <button class="icon-btn" onclick="closeSheet()" aria-label="Close">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>
+      </button>
+    </div>
+    <div class="search-box">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <input type="text" class="search-input" id="city-search" placeholder="Search any country, city, or timezone..." autocomplete="off" oninput="renderPicker()">
+    </div>
+  </div>
+  <div class="sheet-list" id="picker-list"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// --- Complete Offline Country + Major Cities Database (All ~195 Countries + Key Hubs) ---
+const COUNTRY_SEEDS = [
+  ['Kabul','Afghanistan','Asia/Kabul'],['Tirana','Albania','Europe/Tirane'],['Algiers','Algeria','Africa/Algiers'],
+  ['Andorra la Vella','Andorra','Europe/Andorra'],['Luanda','Angola','Africa/Luanda'],['St. John\'s','Antigua and Barbuda','America/Antigua'],
+  ['Buenos Aires','Argentina','America/Argentina/Buenos_Aires'],['Yerevan','Armenia','Asia/Yerevan'],['Sydney','Australia','Australia/Sydney'],
+  ['Melbourne','Australia','Australia/Melbourne'],['Perth','Australia','Australia/Perth'],['Brisbane','Australia','Australia/Brisbane'],
+  ['Vienna','Austria','Europe/Vienna'],['Baku','Azerbaijan','Asia/Baku'],['Nassau','Bahamas','America/Nassau'],
+  ['Manama','Bahrain','Asia/Bahrain'],['Dhaka','Bangladesh','Asia/Dhaka'],['Bridgetown','Barbados','America/Barbados'],
+  ['Minsk','Belarus','Europe/Minsk'],['Brussels','Belgium','Europe/Brussels'],['Belmopan','Belize','America/Belize'],
+  ['Porto-Novo','Benin','Africa/Porto-Novo'],['Thimphu','Bhutan','Asia/Thimphu'],['La Paz','Bolivia','America/La_Paz'],
+  ['Sarajevo','Bosnia and Herzegovina','Europe/Sarajevo'],['Gaborone','Botswana','Africa/Gaborone'],['São Paulo','Brazil','America/Sao_Paulo'],
+  ['Rio de Janeiro','Brazil','America/Sao_Paulo'],['Bandar Seri Begawan','Brunei','Asia/Brunei'],['Sofia','Bulgaria','Europe/Sofia'],
+  ['Ouagadougou','Burkina Faso','Africa/Ouagadougou'],['Bujumbura','Burundi','Africa/Bujumbura'],['Praia','Cabo Verde','Atlantic/Cape_Verde'],
+  ['Phnom Penh','Cambodia','Asia/Phnom_Penh'],['Douala','Cameroon','Africa/Douala'],['Toronto','Canada','America/Toronto'],
+  ['Vancouver','Canada','America/Vancouver'],['Montreal','Canada','America/Toronto'],['Bangui','Central African Republic','Africa/Bangui'],
+  ['N\'Djamena','Chad','Africa/Ndjamena'],['Santiago','Chile','America/Santiago'],['Beijing','China','Asia/Shanghai'],
+  ['Shanghai','China','Asia/Shanghai'],['Hong Kong','China (Hong Kong)','Asia/Hong_Kong'],['Bogotá','Colombia','America/Bogota'],
+  ['Moroni','Comoros','Indian/Comoro'],['Kinshasa','Congo (DRC)','Africa/Kinshasa'],['Brazzaville','Congo (Republic)','Africa/Brazzaville'],
+  ['San José','Costa Rica','America/Costa_Rica'],['Abidjan','Côte d\'Ivoire','Africa/Abidjan'],['Zagreb','Croatia','Europe/Zagreb'],
+  ['Havana','Cuba','America/Havana'],['Nicosia','Cyprus','Asia/Nicosia'],['Prague','Czech Republic','Europe/Prague'],
+  ['Copenhagen','Denmark','Europe/Copenhagen'],['Djibouti','Djibouti','Africa/Djibouti'],['Roseau','Dominica','America/Dominica'],
+  ['Santo Domingo','Dominican Republic','America/Santo_Domingo'],['Quito','Ecuador','America/Guayaquil'],['Cairo','Egypt','Africa/Cairo'],
+  ['San Salvador','El Salvador','America/El_Salvador'],['Malabo','Equatorial Guinea','Africa/Malabo'],['Asmara','Eritrea','Africa/Asmara'],
+  ['Tallinn','Estonia','Europe/Tallinn'],['Mbabane','Eswatini','Africa/Mbabane'],['Addis Ababa','Ethiopia','Africa/Addis_Ababa'],
+  ['Suva','Fiji','Pacific/Fiji'],['Helsinki','Finland','Europe/Helsinki'],['Paris','France','Europe/Paris'],
+  ['Libreville','Gabon','Africa/Libreville'],['Banjul','Gambia','Africa/Banjul'],['Tbilisi','Georgia','Asia/Tbilisi'],
+  ['Berlin','Germany','Europe/Berlin'],['Frankfurt','Germany','Europe/Berlin'],['Munich','Germany','Europe/Berlin'],
+  ['Accra','Ghana','Africa/Accra'],['Athens','Greece','Europe/Athens'],['St. George\'s','Grenada','America/Grenada'],
+  ['Guatemala City','Guatemala','America/Guatemala'],['Conakry','Guinea','Africa/Conakry'],['Bissau','Guinea-Bissau','Africa/Bissau'],
+  ['Georgetown','Guyana','America/Guyana'],['Port-au-Prince','Haiti','America/Port-au-Prince'],['Tegucigalpa','Honduras','America/Tegucigalpa'],
+  ['Budapest','Hungary','Europe/Budapest'],['Reykjavik','Iceland','Atlantic/Reykjavik'],['New Delhi','India','Asia/Kolkata'],
+  ['Chennai','India','Asia/Kolkata'],['Mumbai','India','Asia/Kolkata'],['Bengaluru','India','Asia/Kolkata'],
+  ['Jakarta','Indonesia','Asia/Jakarta'],['Bali','Indonesia','Asia/Makassar'],['Tehran','Iran','Asia/Tehran'],
+  ['Baghdad','Iraq','Asia/Baghdad'],['Dublin','Ireland','Europe/Dublin'],['Jerusalem','Israel','Asia/Jerusalem'],
+  ['Rome','Italy','Europe/Rome'],['Milan','Italy','Europe/Rome'],['Kingston','Jamaica','America/Jamaica'],
+  ['Tokyo','Japan','Asia/Tokyo'],['Osaka','Japan','Asia/Tokyo'],['Amman','Jordan','Asia/Amman'],
+  ['Almaty','Kazakhstan','Asia/Almaty'],['Nairobi','Kenya','Africa/Nairobi'],['Tarawa','Kiribati','Pacific/Tarawa'],
+  ['Kuwait City','Kuwait','Asia/Kuwait'],['Bishkek','Kyrgyzstan','Asia/Bishkek'],['Vientiane','Laos','Asia/Vientiane'],
+  ['Riga','Latvia','Europe/Riga'],['Beirut','Lebanon','Asia/Beirut'],['Maseru','Lesotho','Africa/Maseru'],
+  ['Monrovia','Liberia','Africa/Monrovia'],['Tripoli','Libya','Africa/Tripoli'],['Vaduz','Liechtenstein','Europe/Vaduz'],
+  ['Vilnius','Lithuania','Europe/Vilnius'],['Luxembourg','Luxembourg','Europe/Luxembourg'],['Antananarivo','Madagascar','Indian/Antananarivo'],
+  ['Lilongwe','Malawi','Africa/Blantyre'],['Kuala Lumpur','Malaysia','Asia/Kuala_Lumpur'],['Malé','Maldives','Indian/Maldives'],
+  ['Bamako','Mali','Africa/Bamako'],['Valletta','Malta','Europe/Malta'],['Majuro','Marshall Islands','Pacific/Majuro'],
+  ['Nouakchott','Mauritania','Africa/Nouakchott'],['Port Louis','Mauritius','Indian/Mauritius'],['Mexico City','Mexico','America/Mexico_City'],
+  ['Palikir','Micronesia','Pacific/Pohnpei'],['Chisinau','Moldova','Europe/Chisinau'],['Monaco','Monaco','Europe/Monaco'],
+  ['Ulaanbaatar','Mongolia','Asia/Ulaanbaatar'],['Podgorica','Montenegro','Europe/Podgorica'],['Casablanca','Morocco','Africa/Casablanca'],
+  ['Maputo','Mozambique','Africa/Maputo'],['Yangon','Myanmar','Asia/Yangon'],['Windhoek','Namibia','Africa/Windhoek'],
+  ['Yaren','Nauru','Pacific/Nauru'],['Kathmandu','Nepal','Asia/Kathmandu'],['Amsterdam','Netherlands','Europe/Amsterdam'],
+  ['Auckland','New Zealand','Pacific/Auckland'],['Wellington','New Zealand','Pacific/Auckland'],['Managua','Nicaragua','America/Managua'],
+  ['Niamey','Niger','Africa/Niamey'],['Lagos','Nigeria','Africa/Lagos'],['Pyongyang','North Korea','Asia/Pyongyang'],
+  ['Skopje','North Macedonia','Europe/Skopje'],['Oslo','Norway','Europe/Oslo'],['Muscat','Oman','Asia/Muscat'],
+  ['Karachi','Pakistan','Asia/Karachi'],['Islamabad','Pakistan','Asia/Karachi'],['Ngerulmud','Palau','Pacific/Palau'],
+  ['Gaza','Palestine','Asia/Gaza'],['Panama City','Panama','America/Panama'],['Port Moresby','Papua New Guinea','Pacific/Port_Moresby'],
+  ['Asunción','Paraguay','America/Asuncion'],['Lima','Peru','America/Lima'],['Manila','Philippines','Asia/Manila'],
+  ['Warsaw','Poland','Europe/Warsaw'],['Lisbon','Portugal','Europe/Lisbon'],['Doha','Qatar','Asia/Qatar'],
+  ['Bucharest','Romania','Europe/Bucharest'],['Moscow','Russia','Europe/Moscow'],['Kigali','Rwanda','Africa/Kigali'],
+  ['Basseterre','Saint Kitts and Nevis','America/St_Kitts'],['Castries','Saint Lucia','America/St_Lucia'],['Kingstown','Saint Vincent','America/St_Vincent'],
+  ['Apia','Samoa','Pacific/Apia'],['San Marino','San Marino','Europe/San_Marino'],['São Tomé','Sao Tome and Principe','Africa/Sao_Tome'],
+  ['Riyadh','Saudi Arabia','Asia/Riyadh'],['Dakar','Senegal','Africa/Dakar'],['Belgrade','Serbia','Europe/Belgrade'],
+  ['Victoria','Seychelles','Indian/Mahe'],['Freetown','Sierra Leone','Africa/Freetown'],['Singapore','Singapore','Asia/Singapore'],
+  ['Bratislava','Slovakia','Europe/Bratislava'],['Ljubljana','Slovenia','Europe/Ljubljana'],['Honiara','Solomon Islands','Pacific/Guadalcanal'],
+  ['Mogadishu','Somalia','Africa/Mogadishu'],['Johannesburg','South Africa','Africa/Johannesburg'],['Cape Town','South Africa','Africa/Johannesburg'],
+  ['Seoul','South Korea','Asia/Seoul'],['Juba','South Sudan','Africa/Juba'],['Madrid','Spain','Europe/Madrid'],
+  ['Barcelona','Spain','Europe/Madrid'],['Colombo','Sri Lanka','Asia/Colombo'],['Khartoum','Sudan','Africa/Khartoum'],
+  ['Paramaribo','Suriname','America/Paramaribo'],['Stockholm','Sweden','Europe/Stockholm'],['Zurich','Switzerland','Europe/Zurich'],
+  ['Geneva','Switzerland','Europe/Zurich'],['Damascus','Syria','Asia/Damascus'],['Taipei','Taiwan','Asia/Taipei'],
+  ['Dushanbe','Tajikistan','Asia/Dushanbe'],['Dar es Salaam','Tanzania','Africa/Dar_es_Salaam'],['Bangkok','Thailand','Asia/Bangkok'],
+  ['Dili','Timor-Leste','Asia/Dili'],['Lomé','Togo','Africa/Lome'],['Nuku\'alofa','Tonga','Pacific/Tongatapu'],
+  ['Port of Spain','Trinidad and Tobago','America/Port_of_Spain'],['Tunis','Tunisia','Africa/Tunis'],['Istanbul','Turkey','Europe/Istanbul'],
+  ['Ashgabat','Turkmenistan','Asia/Ashgabat'],['Funafuti','Tuvalu','Pacific/Funafuti'],['Kampala','Uganda','Africa/Kampala'],
+  ['Kyiv','Ukraine','Europe/Kyiv'],['Dubai','United Arab Emirates (UAE)','Asia/Dubai'],['Abu Dhabi','United Arab Emirates (UAE)','Asia/Dubai'],
+  ['London','United Kingdom (UK)','Europe/London'],['Manchester','United Kingdom (UK)','Europe/London'],['New York','United States (USA)','America/New_York'],
+  ['Los Angeles','United States (USA)','America/Los_Angeles'],['Chicago','United States (USA)','America/Chicago'],['Houston','United States (USA)','America/Chicago'],
+  ['San Francisco','United States (USA)','America/Los_Angeles'],['Honolulu','United States (USA)','Pacific/Honolulu'],['Montevideo','Uruguay','America/Montevideo'],
+  ['Tashkent','Uzbekistan','Asia/Tashkent'],['Port Vila','Vanuatu','Pacific/Efate'],['Vatican City','Vatican City','Europe/Vatican'],
+  ['Caracas','Venezuela','America/Caracas'],['Ho Chi Minh City','Vietnam','Asia/Ho_Chi_Minh'],['Hanoi','Vietnam','Asia/Ho_Chi_Minh'],
+  ['Sana\'a','Yemen','Asia/Aden'],['Lusaka','Zambia','Africa/Lusaka'],['Harare','Zimbabwe','Africa/Harare']
+];
+
+// Dynamically build unified catalog: all 195+ countries + all browser-supported IANA timezones
+function buildCatalog() {
+  const list = [];
+  const seenTz = new Set();
+
+  for (const [city, country, tz] of COUNTRY_SEEDS) {
+    try {
+      new Intl.DateTimeFormat('en-US', { timeZone: tz });
+      list.push({ city, country, tz });
+      seenTz.add(tz);
+    } catch {}
+  }
+
+  try {
+    if (typeof Intl.supportedValuesOf === 'function') {
+      const allTzs = Intl.supportedValuesOf('timeZone');
+      for (const tz of allTzs) {
+        if (seenTz.has(tz) || !tz.includes('/') || tz.startsWith('Etc/')) continue;
+        const parts = tz.split('/');
+        const region = parts[0].replace(/_/g, ' ');
+        const city = parts[parts.length - 1].replace(/_/g, ' ');
+        list.push({ city, country: region, tz });
+        seenTz.add(tz);
+      }
+    }
+  } catch {}
+
+  list.sort((a, b) => a.country.localeCompare(b.country) || a.city.localeCompare(b.city));
+  return list;
+}
+
+const WORLD_CATALOG = buildCatalog();
+document.getElementById('catalog-count').textContent = `${WORLD_CATALOG.length} global locations available offline`;
+
+// --- Preferences (localStorage) ---
+let use24h = localStorage.getItem('wc_24h') === 'true';
+
+function initTheme() {
+  const saved = localStorage.getItem('wc_theme');
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  else if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+}
+initTheme();
+
+function toggleTheme() {
+  const cur = document.documentElement.getAttribute('data-theme');
+  const next = cur === 'dark' ? 'light' : 'dark';
+  document.documentElement.setAttribute('data-theme', next);
+  localStorage.setItem('wc_theme', next);
+}
+
+function updateFormatBtn() {
+  document.getElementById('btn-format').textContent = use24h ? '24H' : '12H';
+}
+updateFormatBtn();
+
+function toggleFormat() {
+  use24h = !use24h;
+  localStorage.setItem('wc_24h', String(use24h));
+  updateFormatBtn();
+  tick();
+  if (document.getElementById('sheet').classList.contains('active')) renderPicker();
+}
+
+// --- Toast ---
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+
+// --- IndexedDB ---
+const DB_NAME = 'world_clock_db';
+const STORE = 'cities';
+let db;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = e => {
+      e.target.result.createObjectStore(STORE, { keyPath: 'id' });
+    };
+    req.onsuccess = () => { db = req.result; resolve(); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbOp(mode, fn) {
+  return new Promise((res, rej) => {
+    const tx = db.transaction(STORE, mode);
+    const req = fn(tx.objectStore(STORE));
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+
+// --- Analog Clock Ticks ---
+(function buildTicks() {
+  const g = document.getElementById('clock-ticks');
+  let html = '';
+  for (let i = 0; i < 12; i++) {
+    const angle = i * 30;
+    const major = i % 3 === 0;
+    const y1 = major ? 9 : 11;
+    html += `<line class="clock-tick ${major ? 'major' : ''}" x1="50" y1="${y1}" x2="50" y2="15" transform="rotate(${angle} 50 50)" />`;
+  }
+  g.innerHTML = html;
+})();
+
+// --- Safe HTML Escape ---
+function esc(str = '') {
+  return String(str).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+// --- Accurate Time & Offset Helpers ---
+function getTimeParts(date, tz) {
+  const fmt = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz,
+    hour12: !use24h,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric'
+  });
+  const parts = {};
+  fmt.formatToParts(date).forEach(p => { parts[p.type] = p.value; });
+
+  const h24 = parseInt(new Intl.DateTimeFormat('en-US', {
+    timeZone: tz, hour12: false, hour: '2-digit'
+  }).format(date), 10) % 24;
+
+  return { ...parts, h24 };
+}
+
+function getTzMinutes(date, tz) {
+  const dtf = new Intl.DateTimeFormat('en-US', {
+    timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+  });
+  const p = {};
+  dtf.formatToParts(date).forEach(x => { p[x.type] = parseInt(x.value, 10); });
+  const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute);
+  const baseUtc = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate(), date.getUTCHours(), date.getUTCMinutes());
+  return { offsetMin: Math.round((asUtc - baseUtc) / 60000), dayKey: `${p.year}-${p.month}-${p.day}` };
+}
+
+function getOffsetDiff(date, tz) {
+  const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const loc = getTzMinutes(date, localTz);
+  const tgt = getTzMinutes(date, tz);
+  const diffMin = tgt.offsetMin - loc.offsetMin;
+
+  let dayLabel = 'Today';
+  if (tgt.dayKey > loc.dayKey) dayLabel = 'Tomorrow';
+  else if (tgt.dayKey < loc.dayKey) dayLabel = 'Yesterday';
+
+  if (diffMin === 0) return `${dayLabel} · Same time`;
+  const sign = diffMin > 0 ? '+' : '-';
+  const abs = Math.abs(diffMin);
+  const h = Math.floor(abs / 60);
+  const m = abs % 60;
+  const diffStr = m ? `${sign}${h}h ${m}m` : `${sign}${h}h`;
+  return `${dayLabel} · ${diffStr}`;
+}
+
+// --- State & Rendering ---
+let savedCities = [];
+let currentPickerMatches = [];
+
+async function loadCities() {
+  savedCities = await dbOp('readonly', s => s.getAll());
+  savedCities.sort((a, b) => a.id - b.id);
+  renderCities();
+  tick();
+}
+
+async function seedDefaultsIfEmpty() {
+  const existing = await dbOp('readonly', s => s.getAll());
+  if (existing.length === 0 && !localStorage.getItem('wc_seeded')) {
+    const defaults = [
+      { id: Date.now() + 1, city: 'London', country: 'United Kingdom (UK)', tz: 'Europe/London' },
+      { id: Date.now() + 2, city: 'New York', country: 'United States (USA)', tz: 'America/New_York' },
+      { id: Date.now() + 3, city: 'Tokyo', country: 'Japan', tz: 'Asia/Tokyo' }
+    ];
+    for (const c of defaults) await dbOp('readwrite', s => s.put(c));
+    localStorage.setItem('wc_seeded', '1');
+  }
+}
+
+const SUN_SVG = '<svg viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>';
+const MOON_SVG = '<svg viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-3.03 0-5.5-2.47-5.5-5.5 0-1.82.89-3.42 2.26-4.4C12.92 3.04 12.46 3 12 3z"/></svg>';
+
+function renderCities() {
+  const list = document.getElementById('city-list');
+  document.getElementById('city-count').textContent = `${savedCities.length} ${savedCities.length === 1 ? 'city' : 'cities'}`;
+
+  if (savedCities.length === 0) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <svg viewBox="0 0 24 24"><path d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"/></svg>
+        <h3>No countries added</h3>
+        <p>Tap "+ Add Country" to track live time zones from anywhere in the world.</p>
+      </div>`;
+    return;
+  }
+
+  list.innerHTML = savedCities.map((c, idx) => `
+    <div class="city-card" data-id="${c.id}" style="animation-delay:${Math.min(idx * 30, 200)}ms">
+      <div class="city-left">
+        <div class="dn-badge day" id="dn-${c.id}">${SUN_SVG}</div>
+        <div class="city-meta">
+          <div class="city-name">${esc(c.city)}</div>
+          <div class="city-sub">${esc(c.country)}</div>
+        </div>
+      </div>
+      <div class="city-right">
+        <div class="city-time-wrap">
+          <div class="city-time"><span id="ct-${c.id}">--:--</span><span class="city-ampm" id="ca-${c.id}"></span></div>
+          <div class="city-offset" id="co-${c.id}">--</div>
+        </div>
+        <button class="btn-del" onclick="removeCity(${c.id})" aria-label="Remove ${esc(c.city)}">
+          <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function tick() {
+  const now = new Date();
+  const localTz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+  const lp = getTimeParts(now, localTz);
+
+  document.getElementById('local-hm').textContent = `${lp.hour}:${lp.minute}`;
+  document.getElementById('local-sec').textContent = `:${lp.second}`;
+  document.getElementById('local-ampm').textContent = use24h ? '' : (lp.dayPeriod || '');
+  document.getElementById('local-date').textContent = `${lp.weekday}, ${lp.month} ${lp.day}`;
+  document.getElementById('local-tz').textContent = localTz.replace(/_/g, ' ');
+
+  // Analog Hands
+  const s = now.getSeconds();
+  const m = now.getMinutes();
+  const h = now.getHours() % 12;
+  document.getElementById('s-hand').setAttribute('transform', `rotate(${s * 6} 50 50)`);
+  document.getElementById('m-hand').setAttribute('transform', `rotate(${m * 6 + s * 0.1} 50 50)`);
+  document.getElementById('h-hand').setAttribute('transform', `rotate(${h * 30 + m * 0.5} 50 50)`);
+
+  // Update Saved Cities
+  savedCities.forEach(c => {
+    const timeEl = document.getElementById(`ct-${c.id}`);
+    if (!timeEl) return;
+    try {
+      const p = getTimeParts(now, c.tz);
+      timeEl.textContent = `${p.hour}:${p.minute}`;
+      document.getElementById(`ca-${c.id}`).textContent = use24h ? '' : (p.dayPeriod || '');
+      document.getElementById(`co-${c.id}`).textContent = getOffsetDiff(now, c.tz);
+
+      const isDay = p.h24 >= 6 && p.h24 < 18;
+      const dnEl = document.getElementById(`dn-${c.id}`);
+      dnEl.className = `dn-badge ${isDay ? 'day' : 'night'}`;
+      dnEl.innerHTML = isDay ? SUN_SVG : MOON_SVG;
+    } catch {}
+  });
+}
+
+// --- Add / Remove City ---
+async function addCityByIndex(idx) {
+  const cityObj = currentPickerMatches[idx];
+  if (!cityObj) return;
+  const exists = savedCities.some(c => c.city === cityObj.city && c.tz === cityObj.tz);
+  if (exists) {
+    showToast(`${cityObj.city} is already added`);
+    return;
+  }
+  const record = { id: Date.now(), ...cityObj };
+  await dbOp('readwrite', s => s.put(record));
+  showToast(`Added ${cityObj.city}`);
+  closeSheet();
+  loadCities();
+}
+
+async function removeCity(id) {
+  const item = savedCities.find(c => c.id === id);
+  await dbOp('readwrite', s => s.delete(id));
+  if (item) showToast(`Removed ${item.city}`);
+  loadCities();
+}
+
+// --- Bottom Sheet Picker ---
+function openSheet() {
+  document.getElementById('city-search').value = '';
+  renderPicker();
+  document.getElementById('overlay').classList.add('active');
+  document.getElementById('sheet').classList.add('active');
+  setTimeout(() => document.getElementById('city-search').focus(), 260);
+}
+
+function closeSheet() {
+  document.getElementById('overlay').classList.remove('active');
+  document.getElementById('sheet').classList.remove('active');
+  if (document.activeElement) document.activeElement.blur();
+}
+
+function renderPicker() {
+  const q = document.getElementById('city-search').value.trim().toLowerCase();
+  const now = new Date();
+  const matches = WORLD_CATALOG.filter(c =>
+    !q ||
+    c.city.toLowerCase().includes(q) ||
+    c.country.toLowerCase().includes(q) ||
+    c.tz.toLowerCase().includes(q)
+  );
+
+  const LIMIT = 60;
+  currentPickerMatches = matches.slice(0, LIMIT);
+
+  const list = document.getElementById('picker-list');
+  if (currentPickerMatches.length === 0) {
+    list.innerHTML = '<div style="text-align:center;color:var(--muted);padding:32px;font-size:14px;font-weight:600;">No matching country or city found</div>';
+    return;
+  }
+
+  let html = currentPickerMatches.map((c, i) => {
+    const isAdded = savedCities.some(s => s.city === c.city && s.tz === c.tz);
+    const p = getTimeParts(now, c.tz);
+    const tStr = `${p.hour}:${p.minute}${use24h ? '' : ' ' + (p.dayPeriod || '')}`;
+    return `
+      <div class="pick-item ${isAdded ? 'added' : ''}" onclick="addCityByIndex(${i})">
+        <div class="pick-info">
+          <div class="pick-city">${esc(c.city)}</div>
+          <div class="pick-country">${esc(c.country)}${isAdded ? ' · Added' : ''}</div>
+        </div>
+        <div class="pick-time">${tStr}</div>
+      </div>`;
+  }).join('');
+
+  if (matches.length > LIMIT) {
+    html += `<div class="picker-hint">Showing ${LIMIT} of ${matches.length} locations — type a country or city name to filter</div>`;
+  }
+
+  list.innerHTML = html;
+}
+
+// --- Boot ---
+openDB()
+  .then(seedDefaultsIfEmpty)
+  .then(loadCities)
+  .catch(() => showToast('Storage unavailable in private mode'));
+
+setInterval(tick, 1000);
+tick();
+</script>
+</body>
+</html>

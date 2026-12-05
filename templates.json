@@ -324,7 +324,7 @@
   {
     "appId": "whatsapp-formatter-pro-v1",
     "appName": "WhatsApp Formatter Pro",
-    "description": "Format WhatsApp messages with bold, italic, code blocks, quotes, live preview, copy, and share support.",
+    "description": "Format WhatsApp messages effortlessly with a keyboard-friendly bottom toolbar, smart cursor wrapping, live chat preview, and one-tap send—100% offline.",
     "icon": "fa fa-whatsapp",
     "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/whatsapp-formatter-pro-v1.png",
     "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/whatsapp-formatter-pro-v1.html",
@@ -545,6 +545,72 @@
     "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/yt-link-saver-v1.png",
     "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/yt-link-saver-v1.html",
     "date": "2026-11-12",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "world-clock-v1",
+    "appName": "World Clock",
+    "description": "Track live local and global time zones across all 195+ countries and 400+ cities with a pinned main clock and offline IndexedDB storage.",
+    "icon": "fa fa-globe",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/world-clock-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/world-clock-v1.html",
+    "date": "2026-12-05",
+    "isPremium": false,
+    "show": true
+  },
+  {
+    "appId": "focus-timer-v1",
+    "appName": "Focus Timer",
+    "description": "Stay productive with a distraction-free Pomodoro focus timer, offline synthesized alarm sounds, screen wake lock, and session tracking.",
+    "icon": "fa fa-stopwatch",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/focus-timer-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/focus-timer-v1.html",
+    "date": "2026-12-05",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "smart-calc-suite-v1",
+    "appName": "Smart Calc Suite",
+    "description": "All-in-one offline utility calculator featuring Age, Percentage, EMI, GST, Date Difference, and Discount calculators in a sleek mobile-first UI.",
+    "icon": "fa fa-calculator",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/smart-calc-suite-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/smart-calc-suite-v1.html",
+    "date": "2026-12-05",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "invoice-maker-v1",
+    "appName": "Invoice Maker",
+    "description": "Create clean, professional invoices with auto-calculations, saved business profile, IndexedDB history, and crisp offline A4 PDF export.",
+    "icon": "fa fa-file-invoice-dollar",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/invoice-maker-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/invoice-maker-v1.html",
+    "date": "2026-12-05",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "profile-hub-v1",
+    "appName": "Profile Hub",
+    "description": "Organize all your portfolio links, platform usernames, and website URLs in one place with one-tap copy, quick share, and offline IndexedDB storage.",
+    "icon": "fa fa-id-badge",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/profile-hub-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/profile-hub-v1.html",
+    "date": "2026-12-05",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "expense-tracker-v1",
+    "appName": "Expense Tracker",
+    "description": "Track daily income and expenses by category and month with live balance summaries, CSV/JSON backup, and 100% offline IndexedDB storage.",
+    "icon": "fa fa-wallet",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/expense-tracker-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/expense-tracker-v1.html",
+    "date": "2026-12-05",
     "isPremium": true,
     "show": true
   }

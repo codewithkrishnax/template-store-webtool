@@ -1,0 +1,1399 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#09090b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <title>Smart Calc Suite</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      :root {
+        --bg: #f4f5f8;
+        --surface: #ffffff;
+        --surface-2: #eef0f5;
+        --border: rgba(0, 0, 0, 0.08);
+        --text: #111827;
+        --sub: #6b7280;
+        --muted: #9ca3af;
+        --primary: #2563eb;
+        --primary-soft: rgba(37, 99, 235, 0.12);
+        --on-primary: #ffffff;
+        --accent: #10b981;
+        --accent-soft: rgba(16, 185, 129, 0.14);
+        --warn: #f59e0b;
+        --shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+        --sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+        --safe-t: env(safe-area-inset-top, 12px);
+        --safe-b: env(safe-area-inset-bottom, 12px);
+      }
+
+      [data-theme="dark"] {
+        --bg: #09090b;
+        --surface: #141418;
+        --surface-2: #1f1f26;
+        --border: rgba(255, 255, 255, 0.08);
+        --text: #fafafa;
+        --sub: #a1a1aa;
+        --muted: #71717a;
+        --primary: #3b82f6;
+        --primary-soft: rgba(59, 130, 246, 0.16);
+        --on-primary: #ffffff;
+        --accent: #34d399;
+        --accent-soft: rgba(52, 211, 153, 0.14);
+        --warn: #fbbf24;
+        --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+      }
+
+      html,
+      body {
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        transition:
+          background 0.25s,
+          color 0.25s;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        max-width: 520px;
+        margin: 0 auto;
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* ── Header ── */
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: calc(var(--safe-t) + 6px) 18px 10px;
+        background: var(--bg);
+        flex-shrink: 0;
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .header-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: linear-gradient(135deg, #2563eb, #0ea5e9);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        box-shadow: 0 4px 14px rgba(37, 99, 235, 0.3);
+      }
+      .header-icon svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+      .header-title {
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -0.4px;
+      }
+      .header-sub {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--sub);
+      }
+
+      .icon-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        transition: transform 0.12s;
+      }
+      .icon-btn:active {
+        transform: scale(0.92);
+      }
+      .icon-btn svg {
+        width: 19px;
+        height: 19px;
+        fill: currentColor;
+      }
+      .icon-moon {
+        display: none;
+      }
+      [data-theme="dark"] .icon-sun {
+        display: none;
+      }
+      [data-theme="dark"] .icon-moon {
+        display: block;
+      }
+
+      /* ── Tool Tabs (Horizontal Scroll) ── */
+      .tabs-wrap {
+        display: flex;
+        gap: 8px;
+        padding: 2px 18px 12px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        flex-shrink: 0;
+      }
+      .tabs-wrap::-webkit-scrollbar {
+        display: none;
+      }
+
+      .tab-btn {
+        flex: none;
+        padding: 9px 15px;
+        border-radius: 999px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--sub);
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.18s;
+        white-space: nowrap;
+      }
+      .tab-btn.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--on-primary);
+        box-shadow: 0 4px 12px var(--primary-soft);
+      }
+      .tab-btn:active {
+        transform: scale(0.95);
+      }
+
+      /* ── Workspace ── */
+      .workspace {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        scrollbar-width: none;
+        padding: 2px 18px calc(28px + var(--safe-b));
+        -webkit-overflow-scrolling: touch;
+      }
+      .workspace::-webkit-scrollbar {
+        display: none;
+      }
+
+      .panel {
+        display: none;
+        flex-direction: column;
+        gap: 14px;
+        animation: fadeIn 0.2s ease;
+      }
+      .panel.active {
+        display: flex;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(6px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      /* ── Cards & Inputs ── */
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 16px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .field-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+
+      .label {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--sub);
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+      }
+
+      .input {
+        width: 100%;
+        height: 46px;
+        background: var(--surface-2);
+        border: 1.5px solid transparent;
+        border-radius: 13px;
+        padding: 0 14px;
+        font-family: var(--sans);
+        font-size: 15px;
+        font-weight: 700;
+        color: var(--text);
+        outline: none;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+      }
+      .input:focus {
+        border-color: var(--primary);
+        background: var(--surface);
+      }
+      input[type="date"]::-webkit-calendar-picker-indicator {
+        filter: invert(0.5);
+        cursor: pointer;
+      }
+
+      /* Segmented Control */
+      .seg {
+        display: flex;
+        background: var(--surface-2);
+        padding: 4px;
+        border-radius: 13px;
+        gap: 4px;
+      }
+      .seg-btn {
+        flex: 1;
+        height: 36px;
+        border: none;
+        border-radius: 9px;
+        background: transparent;
+        color: var(--sub);
+        font-family: var(--sans);
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.16s;
+      }
+      .seg-btn.active {
+        background: var(--surface);
+        color: var(--primary);
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      }
+
+      /* Quick Chips */
+      .chip-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      .q-chip {
+        flex: 1;
+        min-width: 54px;
+        height: 34px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: var(--surface-2);
+        color: var(--sub);
+        font-family: var(--sans);
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .q-chip.active {
+        background: var(--primary-soft);
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .q-chip:active {
+        transform: scale(0.94);
+      }
+
+      /* ── Result Hero Card ── */
+      .res-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 18px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        position: relative;
+        overflow: hidden;
+      }
+      .res-card::before {
+        content: "";
+        position: absolute;
+        top: -36px;
+        right: -36px;
+        width: 120px;
+        height: 120px;
+        border-radius: 50%;
+        background: var(--primary-soft);
+        filter: blur(24px);
+        pointer-events: none;
+      }
+
+      .res-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        z-index: 1;
+      }
+      .res-tag {
+        font-size: 11.5px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.6px;
+        color: var(--primary);
+      }
+      .btn-copy {
+        height: 30px;
+        padding: 0 11px;
+        border-radius: 9px;
+        background: var(--surface-2);
+        border: none;
+        color: var(--sub);
+        font-family: var(--sans);
+        font-size: 11.5px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+      }
+      .btn-copy:active {
+        transform: scale(0.94);
+        color: var(--primary);
+      }
+      .btn-copy svg {
+        width: 13px;
+        height: 13px;
+        fill: currentColor;
+      }
+
+      .res-main {
+        font-size: 32px;
+        font-weight: 800;
+        letter-spacing: -1px;
+        line-height: 1.1;
+        font-variant-numeric: tabular-nums;
+        z-index: 1;
+      }
+      .res-sub {
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--sub);
+        margin-top: -6px;
+        z-index: 1;
+      }
+
+      .metrics-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 10px;
+        z-index: 1;
+      }
+      .metrics-grid.cols-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .metric {
+        background: var(--surface-2);
+        border-radius: 14px;
+        padding: 11px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .metric-lbl {
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--sub);
+      }
+      .metric-val {
+        font-size: 15px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+        color: var(--text);
+      }
+      .metric-val.green {
+        color: var(--accent);
+      }
+
+      /* EMI Split Bar */
+      .split-bar {
+        width: 100%;
+        height: 10px;
+        border-radius: 99px;
+        background: var(--warn);
+        overflow: hidden;
+        display: flex;
+      }
+      .split-fill {
+        height: 100%;
+        background: var(--primary);
+        transition: width 0.25s ease;
+      }
+      .split-legend {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--sub);
+        margin-top: -6px;
+      }
+      .dot {
+        display: inline-block;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        margin-right: 5px;
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        top: calc(var(--safe-t) + 10px);
+        left: 50%;
+        transform: translate(-50%, -24px);
+        background: var(--text);
+        color: var(--bg);
+        padding: 10px 20px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.25s;
+        z-index: 100;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        white-space: nowrap;
+      }
+      .toast.show {
+        transform: translate(-50%, 0);
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Header -->
+      <header class="header">
+        <div class="header-left">
+          <div class="header-icon">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zM9 17H7v-2h2v2zm0-4H7v-2h2v2zm0-4H7V7h2v2zm4 8h-2v-2h2v2zm0-4h-2v-2h2v2zm0-4h-2V7h2v2zm4 8h-2v-6h2v6zm0-8h-2V7h2v2z"
+              />
+            </svg>
+          </div>
+          <div>
+            <div class="header-title">Smart Calc Suite</div>
+            <div class="header-sub">6-in-1 Offline Calculator</div>
+          </div>
+        </div>
+        <button
+          class="icon-btn"
+          onclick="toggleTheme()"
+          aria-label="Toggle Theme"
+        >
+          <svg class="icon-sun" viewBox="0 0 24 24">
+            <path
+              d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"
+            />
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24">
+            <path
+              d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-3.03 0-5.5-2.47-5.5-5.5 0-1.82.89-3.42 2.26-4.4C12.92 3.04 12.46 3 12 3z"
+            />
+          </svg>
+        </button>
+      </header>
+
+      <!-- Tool Tabs -->
+      <nav class="tabs-wrap">
+        <button
+          class="tab-btn active"
+          data-tab="age"
+          onclick="switchTab('age', this)"
+        >
+          Age
+        </button>
+        <button
+          class="tab-btn"
+          data-tab="percent"
+          onclick="switchTab('percent', this)"
+        >
+          Percentage
+        </button>
+        <button class="tab-btn" data-tab="emi" onclick="switchTab('emi', this)">
+          EMI
+        </button>
+        <button class="tab-btn" data-tab="gst" onclick="switchTab('gst', this)">
+          GST
+        </button>
+        <button
+          class="tab-btn"
+          data-tab="datediff"
+          onclick="switchTab('datediff', this)"
+        >
+          Date Diff
+        </button>
+        <button
+          class="tab-btn"
+          data-tab="discount"
+          onclick="switchTab('discount', this)"
+        >
+          Discount
+        </button>
+      </nav>
+
+      <!-- Workspace -->
+      <main class="workspace">
+        <!-- 1. AGE CALCULATOR -->
+        <section class="panel active" id="panel-age">
+          <div class="card">
+            <div class="field">
+              <label class="label" for="age-dob">Date of Birth</label>
+              <input
+                type="date"
+                id="age-dob"
+                class="input"
+                oninput="calcAge()"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="age-asof">Age at the Date of</label>
+              <input
+                type="date"
+                id="age-asof"
+                class="input"
+                oninput="calcAge()"
+              />
+            </div>
+          </div>
+
+          <div class="res-card">
+            <div class="res-head">
+              <span class="res-tag">Exact Age</span>
+              <button class="btn-copy" onclick="copyText('age-summary')">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"
+                  /></svg>
+                  Copy
+              </button>
+            </div>
+            <div class="res-main" id="age-main">--</div>
+            <div class="res-sub" id="age-next">Next birthday: --</div>
+            <div class="metrics-grid cols-3">
+              <div class="metric">
+                <span class="metric-lbl">Total Months</span
+                ><span class="metric-val" id="age-months">0</span>
+              </div>
+              <div class="metric">
+                <span class="metric-lbl">Total Weeks</span
+                ><span class="metric-val" id="age-weeks">0</span>
+              </div>
+              <div class="metric">
+                <span class="metric-lbl">Total Days</span
+                ><span class="metric-val" id="age-days">0</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. PERCENTAGE CALCULATOR -->
+        <section class="panel" id="panel-percent">
+          <div class="card">
+            <div class="seg">
+              <button class="seg-btn active" id="pm-1" onclick="setPctMode(1)">
+                X% of Y
+              </button>
+              <button class="seg-btn" id="pm-2" onclick="setPctMode(2)">
+                X is ?% of Y
+              </button>
+              <button class="seg-btn" id="pm-3" onclick="setPctMode(3)">
+                % Change
+              </button>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label class="label" id="pct-lbl-a" for="pct-a"
+                  >Percentage (%)</label
+                >
+                <input
+                  type="number"
+                  id="pct-a"
+                  class="input"
+                  value="15"
+                  inputmode="decimal"
+                  oninput="calcPercent()"
+                />
+              </div>
+              <div class="field">
+                <label class="label" id="pct-lbl-b" for="pct-b">Value</label>
+                <input
+                  type="number"
+                  id="pct-b"
+                  class="input"
+                  value="2500"
+                  inputmode="decimal"
+                  oninput="calcPercent()"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div class="res-card">
+            <div class="res-head">
+              <span class="res-tag">Result</span>
+              <button class="btn-copy" onclick="copyText('pct-summary')">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"
+                  /></svg
+                >Copy
+              </button>
+            </div>
+            <div class="res-main" id="pct-main">375</div>
+            <div class="res-sub" id="pct-formula">15% of 2,500 = 375</div>
+          </div>
+        </section>
+
+        <!-- 3. EMI CALCULATOR -->
+        <section class="panel" id="panel-emi">
+          <div class="card">
+            <div class="field">
+              <label class="label" for="emi-amt">Loan Amount</label>
+              <input
+                type="number"
+                id="emi-amt"
+                class="input"
+                value="500000"
+                inputmode="decimal"
+                oninput="calcEMI()"
+              />
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label class="label" for="emi-rate">Interest (% p.a.)</label>
+                <input
+                  type="number"
+                  id="emi-rate"
+                  class="input"
+                  value="9.5"
+                  step="0.1"
+                  inputmode="decimal"
+                  oninput="calcEMI()"
+                />
+              </div>
+              <div class="field">
+                <label class="label" for="emi-tenure">Tenure</label>
+                <input
+                  type="number"
+                  id="emi-tenure"
+                  class="input"
+                  value="5"
+                  inputmode="numeric"
+                  oninput="calcEMI()"
+                />
+              </div>
+            </div>
+            <div class="seg">
+              <button
+                class="seg-btn active"
+                id="emi-yr"
+                onclick="setEmiUnit('yr')"
+              >
+                Years
+              </button>
+              <button class="seg-btn" id="emi-mo" onclick="setEmiUnit('mo')">
+                Months
+              </button>
+            </div>
+          </div>
+
+          <div class="res-card">
+            <div class="res-head">
+              <span class="res-tag">Monthly EMI</span>
+              <button class="btn-copy" onclick="copyText('emi-summary')">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"
+                  /></svg
+                >Copy
+              </button>
+            </div>
+            <div class="res-main" id="emi-main">₹10,501</div>
+            <div class="split-bar">
+              <div class="split-fill" id="emi-bar" style="width: 79%"></div>
+            </div>
+            <div class="split-legend">
+              <span
+                ><span class="dot" style="background: var(--primary)"></span
+                >Principal <span id="emi-p-pct">79%</span></span
+              >
+              <span
+                ><span class="dot" style="background: var(--warn)"></span
+                >Interest <span id="emi-i-pct">21%</span></span
+              >
+            </div>
+            <div class="metrics-grid">
+              <div class="metric">
+                <span class="metric-lbl">Total Interest</span
+                ><span class="metric-val" id="emi-int">₹1,30,056</span>
+              </div>
+              <div class="metric">
+                <span class="metric-lbl">Total Payment</span
+                ><span class="metric-val" id="emi-tot">₹6,30,056</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. GST CALCULATOR -->
+        <section class="panel" id="panel-gst">
+          <div class="card">
+            <div class="seg">
+              <button
+                class="seg-btn active"
+                id="gst-exc"
+                onclick="setGstMode('exclusive')"
+              >
+                Add GST (Exclusive)
+              </button>
+              <button
+                class="seg-btn"
+                id="gst-inc"
+                onclick="setGstMode('inclusive')"
+              >
+                Remove GST (Inclusive)
+              </button>
+            </div>
+            <div class="field">
+              <label class="label" for="gst-amt">Amount</label>
+              <input
+                type="number"
+                id="gst-amt"
+                class="input"
+                value="1000"
+                inputmode="decimal"
+                oninput="calcGST()"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="gst-rate">GST Rate (%)</label>
+              <div class="chip-row">
+                <button class="q-chip" onclick="setGstRate(5, this)">5%</button>
+                <button class="q-chip" onclick="setGstRate(12, this)">
+                  12%
+                </button>
+                <button class="q-chip active" onclick="setGstRate(18, this)">
+                  18%
+                </button>
+                <button class="q-chip" onclick="setGstRate(28, this)">
+                  28%
+                </button>
+              </div>
+              <input
+                type="number"
+                id="gst-rate"
+                class="input"
+                value="18"
+                inputmode="decimal"
+                style="margin-top: 6px"
+                oninput="
+                  clearChips('panel-gst');
+                  calcGST();
+                "
+              />
+            </div>
+          </div>
+
+          <div class="res-card">
+            <div class="res-head">
+              <span class="res-tag">Total Amount</span>
+              <button class="btn-copy" onclick="copyText('gst-summary')">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"
+                  /></svg
+                >Copy
+              </button>
+            </div>
+            <div class="res-main" id="gst-total">₹1,180.00</div>
+            <div class="metrics-grid">
+              <div class="metric">
+                <span class="metric-lbl">Net Amount</span
+                ><span class="metric-val" id="gst-net">₹1,000.00</span>
+              </div>
+              <div class="metric">
+                <span class="metric-lbl">Total GST</span
+                ><span class="metric-val green" id="gst-tax">₹180.00</span>
+              </div>
+              <div class="metric">
+                <span class="metric-lbl">CGST (50%)</span
+                ><span class="metric-val" id="gst-cgst">₹90.00</span>
+              </div>
+              <div class="metric">
+                <span class="metric-lbl">SGST (50%)</span
+                ><span class="metric-val" id="gst-sgst">₹90.00</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. DATE DIFFERENCE CALCULATOR -->
+        <section class="panel" id="panel-datediff">
+          <div class="card">
+            <div class="field">
+              <label class="label" for="dd-start">Start Date</label>
+              <input
+                type="date"
+                id="dd-start"
+                class="input"
+                oninput="calcDateDiff()"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="dd-end">End Date</label>
+              <input
+                type="date"
+                id="dd-end"
+                class="input"
+                oninput="calcDateDiff()"
+              />
+            </div>
+          </div>
+
+          <div class="res-card">
+            <div class="res-head">
+              <span class="res-tag">Date Difference</span>
+              <button class="btn-copy" onclick="copyText('dd-summary')">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"
+                  /></svg
+                >Copy
+              </button>
+            </div>
+            <div class="res-main" id="dd-main">0 Days</div>
+            <div class="metrics-grid cols-3">
+              <div class="metric">
+                <span class="metric-lbl">Total Days</span
+                ><span class="metric-val" id="dd-days">0</span>
+              </div>
+              <div class="metric">
+                <span class="metric-lbl">Weeks</span
+                ><span class="metric-val" id="dd-weeks">0</span>
+              </div>
+              <div class="metric">
+                <span class="metric-lbl">Hours</span
+                ><span class="metric-val" id="dd-hours">0</span>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. DISCOUNT CALCULATOR -->
+        <section class="panel" id="panel-discount">
+          <div class="card">
+            <div class="field">
+              <label class="label" for="disc-price">Original Price</label>
+              <input
+                type="number"
+                id="disc-price"
+                class="input"
+                value="1999"
+                inputmode="decimal"
+                oninput="calcDiscount()"
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="disc-pct">Discount (%)</label>
+              <div class="chip-row">
+                <button class="q-chip" onclick="setDiscRate(10, this)">
+                  10%
+                </button>
+                <button class="q-chip active" onclick="setDiscRate(20, this)">
+                  20%
+                </button>
+                <button class="q-chip" onclick="setDiscRate(30, this)">
+                  30%
+                </button>
+                <button class="q-chip" onclick="setDiscRate(50, this)">
+                  50%
+                </button>
+              </div>
+              <input
+                type="number"
+                id="disc-pct"
+                class="input"
+                value="20"
+                inputmode="decimal"
+                style="margin-top: 6px"
+                oninput="
+                  clearChips('panel-discount');
+                  calcDiscount();
+                "
+              />
+            </div>
+            <div class="field">
+              <label class="label" for="disc-tax">Extra Tax % (Optional)</label>
+              <input
+                type="number"
+                id="disc-tax"
+                class="input"
+                value="0"
+                inputmode="decimal"
+                oninput="calcDiscount()"
+              />
+            </div>
+          </div>
+
+          <div class="res-card">
+            <div class="res-head">
+              <span class="res-tag">Final Price</span>
+              <button class="btn-copy" onclick="copyText('disc-summary')">
+                <svg viewBox="0 0 24 24">
+                  <path
+                    d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"
+                  /></svg
+                >Copy
+              </button>
+            </div>
+            <div class="res-main" id="disc-final">₹1,599.20</div>
+            <div class="metrics-grid">
+              <div class="metric">
+                <span class="metric-lbl">You Save</span
+                ><span class="metric-val green" id="disc-save">₹399.80</span>
+              </div>
+              <div class="metric">
+                <span class="metric-lbl">Tax Added</span
+                ><span class="metric-val" id="disc-tax-out">₹0.00</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      // --- Theme ---
+      function initTheme() {
+        const saved = localStorage.getItem("scs_theme");
+        if (saved) document.documentElement.setAttribute("data-theme", saved);
+        else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      }
+      initTheme();
+
+      function toggleTheme() {
+        const cur = document.documentElement.getAttribute("data-theme");
+        const next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("scs_theme", next);
+      }
+
+      // --- Toast & Copy ---
+      let toastTimer;
+      const summaries = {};
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove("show"), 2200);
+      }
+
+      async function copyText(key) {
+        const val = summaries[key];
+        if (!val) return;
+        try {
+          await navigator.clipboard.writeText(val);
+          showToast("Result copied!");
+        } catch {
+          showToast("Copy failed");
+        }
+      }
+
+      // --- Helpers ---
+      const fmtNum = (n, dec = 2) => {
+        if (!isFinite(n)) return "0";
+        return n.toLocaleString("en-IN", {
+          minimumFractionDigits: dec,
+          maximumFractionDigits: dec,
+        });
+      };
+      const fmtInt = (n) =>
+        isFinite(n) ? Math.round(n).toLocaleString("en-IN") : "0";
+
+      function switchTab(tab, btn) {
+        document
+          .querySelectorAll(".tab-btn")
+          .forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        document
+          .querySelectorAll(".panel")
+          .forEach((p) => p.classList.remove("active"));
+        document.getElementById("panel-" + tab).classList.add("active");
+        btn.scrollIntoView({
+          behavior: "smooth",
+          inline: "center",
+          block: "nearest",
+        });
+      }
+
+      function clearChips(panelId) {
+        document
+          .querySelectorAll(`#${panelId} .q-chip`)
+          .forEach((c) => c.classList.remove("active"));
+      }
+
+      // --- Exact Date Diff Helper ---
+      function getExactYMD(d1, d2) {
+        let start = new Date(d1.getFullYear(), d1.getMonth(), d1.getDate());
+        let end = new Date(d2.getFullYear(), d2.getMonth(), d2.getDate());
+        if (start > end) [start, end] = [end, start];
+
+        let y = end.getFullYear() - start.getFullYear();
+        let m = end.getMonth() - start.getMonth();
+        let d = end.getDate() - start.getDate();
+
+        if (d < 0) {
+          m--;
+          const prevMonthDays = new Date(
+            end.getFullYear(),
+            end.getMonth(),
+            0,
+          ).getDate();
+          d += prevMonthDays;
+        }
+        if (m < 0) {
+          y--;
+          m += 12;
+        }
+        const totalDays = Math.round((end - start) / 86400000);
+        return { y, m, d, totalDays };
+      }
+
+      // --- 1. AGE ---
+      function calcAge() {
+        const dobVal = document.getElementById("age-dob").value;
+        const asofVal = document.getElementById("age-asof").value;
+        if (!dobVal || !asofVal) return;
+
+        const dob = new Date(dobVal + "T00:00:00");
+        const asof = new Date(asofVal + "T00:00:00");
+        if (dob > asof) {
+          document.getElementById("age-main").textContent = "Invalid Date";
+          document.getElementById("age-next").textContent =
+            "Birth date must be before target date";
+          return;
+        }
+
+        const { y, m, d, totalDays } = getExactYMD(dob, asof);
+        document.getElementById("age-main").textContent = `${y}y ${m}m ${d}d`;
+        document.getElementById("age-months").textContent = fmtInt(y * 12 + m);
+        document.getElementById("age-weeks").textContent = fmtInt(
+          Math.floor(totalDays / 7),
+        );
+        document.getElementById("age-days").textContent = fmtInt(totalDays);
+
+        let nextBday = new Date(
+          asof.getFullYear(),
+          dob.getMonth(),
+          dob.getDate(),
+        );
+        if (nextBday <= asof) nextBday.setFullYear(asof.getFullYear() + 1);
+        const nb = getExactYMD(asof, nextBday);
+        document.getElementById("age-next").textContent =
+          nb.totalDays === 0
+            ? "Happy Birthday!"
+            : `Next birthday in ${nb.m}m ${nb.d}d (${nb.totalDays} days)`;
+
+        summaries["age-summary"] =
+          `Age: ${y} years, ${m} months, ${d} days (${fmtInt(totalDays)} days)`;
+      }
+
+      // --- 2. PERCENTAGE ---
+      let pctMode = 1;
+      function setPctMode(m) {
+        pctMode = m;
+        [1, 2, 3].forEach((i) =>
+          document
+            .getElementById("pm-" + i)
+            .classList.toggle("active", i === m),
+        );
+        const la = document.getElementById("pct-lbl-a");
+        const lb = document.getElementById("pct-lbl-b");
+        if (m === 1) {
+          la.textContent = "Percentage (%)";
+          lb.textContent = "Value";
+        } else if (m === 2) {
+          la.textContent = "Part Value (X)";
+          lb.textContent = "Total Value (Y)";
+        } else {
+          la.textContent = "From Value";
+          lb.textContent = "To Value";
+        }
+        calcPercent();
+      }
+
+      function calcPercent() {
+        const a = parseFloat(document.getElementById("pct-a").value) || 0;
+        const b = parseFloat(document.getElementById("pct-b").value) || 0;
+        let main = "0",
+          formula = "";
+
+        if (pctMode === 1) {
+          const res = (a / 100) * b;
+          main = fmtNum(res);
+          formula = `${a}% of ${fmtNum(b, 0)} = ${main}`;
+        } else if (pctMode === 2) {
+          const res = b === 0 ? 0 : (a / b) * 100;
+          main = `${fmtNum(res)}%`;
+          formula = `${fmtNum(a, 0)} is ${main} of ${fmtNum(b, 0)}`;
+        } else {
+          const res = a === 0 ? 0 : ((b - a) / Math.abs(a)) * 100;
+          const sign = res > 0 ? "+" : "";
+          main = `${sign}${fmtNum(res)}%`;
+          formula = `Change from ${fmtNum(a, 0)} to ${fmtNum(b, 0)} is ${main}`;
+        }
+
+        document.getElementById("pct-main").textContent = main;
+        document.getElementById("pct-formula").textContent = formula;
+        summaries["pct-summary"] = formula;
+      }
+
+      // --- 3. EMI ---
+      let emiUnit = "yr";
+      function setEmiUnit(u) {
+        emiUnit = u;
+        document
+          .getElementById("emi-yr")
+          .classList.toggle("active", u === "yr");
+        document
+          .getElementById("emi-mo")
+          .classList.toggle("active", u === "mo");
+        calcEMI();
+      }
+
+      function calcEMI() {
+        const P = Math.max(
+          0,
+          parseFloat(document.getElementById("emi-amt").value) || 0,
+        );
+        const annualRate = Math.max(
+          0,
+          parseFloat(document.getElementById("emi-rate").value) || 0,
+        );
+        const tVal = Math.max(
+          1,
+          parseFloat(document.getElementById("emi-tenure").value) || 1,
+        );
+        const n = emiUnit === "yr" ? Math.round(tVal * 12) : Math.round(tVal);
+        const r = annualRate / 12 / 100;
+
+        let emi = 0;
+        if (r === 0) emi = P / n;
+        else {
+          const pow = Math.pow(1 + r, n);
+          emi = (P * r * pow) / (pow - 1);
+        }
+
+        const totalPay = emi * n;
+        const totalInt = Math.max(0, totalPay - P);
+        const pPct = totalPay > 0 ? Math.round((P / totalPay) * 100) : 100;
+        const iPct = 100 - pPct;
+
+        document.getElementById("emi-main").textContent = `₹${fmtInt(emi)}`;
+        document.getElementById("emi-int").textContent = `₹${fmtInt(totalInt)}`;
+        document.getElementById("emi-tot").textContent = `₹${fmtInt(totalPay)}`;
+        document.getElementById("emi-bar").style.width = `${pPct}%`;
+        document.getElementById("emi-p-pct").textContent = `${pPct}%`;
+        document.getElementById("emi-i-pct").textContent = `${iPct}%`;
+
+        summaries["emi-summary"] =
+          `EMI: ₹${fmtInt(emi)}/mo | Total Interest: ₹${fmtInt(totalInt)} | Total: ₹${fmtInt(totalPay)}`;
+      }
+
+      // --- 4. GST ---
+      let gstMode = "exclusive";
+      function setGstMode(m) {
+        gstMode = m;
+        document
+          .getElementById("gst-exc")
+          .classList.toggle("active", m === "exclusive");
+        document
+          .getElementById("gst-inc")
+          .classList.toggle("active", m === "inclusive");
+        calcGST();
+      }
+      function setGstRate(r, btn) {
+        clearChips("panel-gst");
+        btn.classList.add("active");
+        document.getElementById("gst-rate").value = r;
+        calcGST();
+      }
+
+      function calcGST() {
+        const amt = Math.max(
+          0,
+          parseFloat(document.getElementById("gst-amt").value) || 0,
+        );
+        const rate = Math.max(
+          0,
+          parseFloat(document.getElementById("gst-rate").value) || 0,
+        );
+
+        let net = 0,
+          tax = 0,
+          total = 0;
+        if (gstMode === "exclusive") {
+          net = amt;
+          tax = (amt * rate) / 100;
+          total = net + tax;
+        } else {
+          total = amt;
+          net = amt / (1 + rate / 100);
+          tax = total - net;
+        }
+
+        document.getElementById("gst-total").textContent = `₹${fmtNum(total)}`;
+        document.getElementById("gst-net").textContent = `₹${fmtNum(net)}`;
+        document.getElementById("gst-tax").textContent = `₹${fmtNum(tax)}`;
+        document.getElementById("gst-cgst").textContent = `₹${fmtNum(tax / 2)}`;
+        document.getElementById("gst-sgst").textContent = `₹${fmtNum(tax / 2)}`;
+
+        summaries["gst-summary"] =
+          `Net: ₹${fmtNum(net)} | GST (${rate}%): ₹${fmtNum(tax)} | Total: ₹${fmtNum(total)}`;
+      }
+
+      // --- 5. DATE DIFFERENCE ---
+      function calcDateDiff() {
+        const sVal = document.getElementById("dd-start").value;
+        const eVal = document.getElementById("dd-end").value;
+        if (!sVal || !eVal) return;
+
+        const d1 = new Date(sVal + "T00:00:00");
+        const d2 = new Date(eVal + "T00:00:00");
+        const { y, m, d, totalDays } = getExactYMD(d1, d2);
+
+        const parts = [];
+        if (y) parts.push(`${y}y`);
+        if (m) parts.push(`${m}m`);
+        parts.push(`${d}d`);
+
+        document.getElementById("dd-main").textContent = parts.join(" ");
+        document.getElementById("dd-days").textContent = fmtInt(totalDays);
+        document.getElementById("dd-weeks").textContent =
+          `${Math.floor(totalDays / 7)}w ${totalDays % 7}d`;
+        document.getElementById("dd-hours").textContent = fmtInt(
+          totalDays * 24,
+        );
+
+        summaries["dd-summary"] =
+          `Difference: ${parts.join(" ")} (${fmtInt(totalDays)} days)`;
+      }
+
+      // --- 6. DISCOUNT ---
+      function setDiscRate(r, btn) {
+        clearChips("panel-discount");
+        btn.classList.add("active");
+        document.getElementById("disc-pct").value = r;
+        calcDiscount();
+      }
+
+      function calcDiscount() {
+        const price = Math.max(
+          0,
+          parseFloat(document.getElementById("disc-price").value) || 0,
+        );
+        const discPct = Math.max(
+          0,
+          Math.min(
+            100,
+            parseFloat(document.getElementById("disc-pct").value) || 0,
+          ),
+        );
+        const taxPct = Math.max(
+          0,
+          parseFloat(document.getElementById("disc-tax").value) || 0,
+        );
+
+        const saved = (price * discPct) / 100;
+        const afterDisc = price - saved;
+        const tax = (afterDisc * taxPct) / 100;
+        const finalPrice = afterDisc + tax;
+
+        document.getElementById("disc-final").textContent =
+          `₹${fmtNum(finalPrice)}`;
+        document.getElementById("disc-save").textContent = `₹${fmtNum(saved)}`;
+        document.getElementById("disc-tax-out").textContent = `₹${fmtNum(tax)}`;
+
+        summaries["disc-summary"] =
+          `Final Price: ₹${fmtNum(finalPrice)} | Saved: ₹${fmtNum(saved)} (${discPct}% off)`;
+      }
+
+      // --- Boot Defaults ---
+      const todayStr = new Date().toISOString().slice(0, 10);
+      document.getElementById("age-dob").value = "2000-01-01";
+      document.getElementById("age-asof").value = todayStr;
+      document.getElementById("dd-start").value = todayStr;
+      const nextMonth = new Date();
+      nextMonth.setDate(nextMonth.getDate() + 30);
+      document.getElementById("dd-end").value = nextMonth
+        .toISOString()
+        .slice(0, 10);
+
+      calcAge();
+      calcPercent();
+      calcEMI();
+      calcGST();
+      calcDateDiff();
+      calcDiscount();
+    </script>
+  </body>
+</html>

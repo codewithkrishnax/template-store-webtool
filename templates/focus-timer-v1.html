@@ -1,0 +1,1291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#09090b" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <title>Focus Timer</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      :root {
+        --bg: #f4f5f8;
+        --surface: #ffffff;
+        --surface-2: #eef0f5;
+        --border: rgba(0, 0, 0, 0.07);
+        --text: #111827;
+        --sub: #6b7280;
+        --muted: #9ca3af;
+        --primary: #e11d48;
+        --primary-soft: rgba(225, 29, 72, 0.12);
+        --on-primary: #ffffff;
+        --warn: #d97706;
+        --warn-soft: rgba(217, 119, 6, 0.12);
+        --success: #10b981;
+        --shadow: 0 4px 18px rgba(0, 0, 0, 0.05);
+        --sheet-shadow: 0 -10px 30px rgba(0, 0, 0, 0.15);
+        --sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+        --safe-t: env(safe-area-inset-top, 12px);
+        --safe-b: env(safe-area-inset-bottom, 12px);
+      }
+
+      [data-theme="dark"] {
+        --bg: #09090b;
+        --surface: #141418;
+        --surface-2: #1f1f26;
+        --border: rgba(255, 255, 255, 0.08);
+        --text: #fafafa;
+        --sub: #a1a1aa;
+        --muted: #71717a;
+        --primary: #f43f5e;
+        --primary-soft: rgba(244, 63, 94, 0.16);
+        --on-primary: #ffffff;
+        --warn: #fbbf24;
+        --warn-soft: rgba(251, 191, 36, 0.12);
+        --success: #34d399;
+        --shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+        --sheet-shadow: 0 -10px 36px rgba(0, 0, 0, 0.78);
+      }
+
+      [data-mode="short"] {
+        --primary: #0ea5e9;
+        --primary-soft: rgba(14, 165, 233, 0.16);
+      }
+      [data-mode="long"] {
+        --primary: #8b5cf6;
+        --primary-soft: rgba(139, 92, 246, 0.16);
+      }
+
+      html,
+      body {
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        transition:
+          background 0.25s,
+          color 0.25s;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        max-width: 500px;
+        margin: 0 auto;
+        position: relative;
+        overflow: hidden;
+      }
+
+      /* ── Header ── */
+      .header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: calc(var(--safe-t) + 6px) 20px 10px;
+        flex-shrink: 0;
+      }
+
+      .header-left {
+        display: flex;
+        align-items: center;
+        gap: 11px;
+      }
+      .header-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: var(--primary);
+        color: var(--on-primary);
+        display: grid;
+        place-items: center;
+        box-shadow: 0 4px 14px var(--primary-soft);
+        transition: background 0.25s;
+      }
+      .header-icon svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+      .header-title {
+        font-size: 18px;
+        font-weight: 800;
+        letter-spacing: -0.4px;
+      }
+      .header-sub {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--sub);
+      }
+
+      .header-actions {
+        display: flex;
+        gap: 8px;
+      }
+      .icon-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        transition: transform 0.12s;
+      }
+      .icon-btn:active {
+        transform: scale(0.92);
+      }
+      .icon-btn svg {
+        width: 19px;
+        height: 19px;
+        fill: currentColor;
+      }
+      .icon-moon {
+        display: none;
+      }
+      [data-theme="dark"] .icon-sun {
+        display: none;
+      }
+      [data-theme="dark"] .icon-moon {
+        display: block;
+      }
+
+      /* ── Stay On Screen Notice ── */
+      .notice-bar {
+        margin: 0 20px 10px;
+        padding: 9px 13px;
+        border-radius: 13px;
+        background: var(--warn-soft);
+        border: 1px solid rgba(245, 158, 11, 0.22);
+        color: var(--warn);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        font-weight: 700;
+        line-height: 1.35;
+        flex-shrink: 0;
+      }
+      .notice-bar svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+        flex-shrink: 0;
+      }
+
+      /* ── Mode Tabs ── */
+      .mode-tabs {
+        display: flex;
+        margin: 0 20px;
+        padding: 4px;
+        border-radius: 15px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        flex-shrink: 0;
+      }
+      .mode-tab {
+        flex: 1;
+        padding: 9px 4px;
+        border: none;
+        border-radius: 11px;
+        background: transparent;
+        color: var(--sub);
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s;
+      }
+      .mode-tab.active {
+        background: var(--primary);
+        color: var(--on-primary);
+        box-shadow: 0 3px 10px var(--primary-soft);
+      }
+
+      /* ── Main Timer Stage ── */
+      .stage {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 20px;
+        gap: 16px;
+      }
+
+      .ring-wrap {
+        position: relative;
+        width: min(260px, 64vw);
+        height: min(260px, 64vw);
+        display: grid;
+        place-items: center;
+      }
+
+      .ring-svg {
+        width: 100%;
+        height: 100%;
+        transform: rotate(-90deg);
+      }
+      .ring-track {
+        fill: none;
+        stroke: var(--surface-2);
+        stroke-width: 10;
+      }
+      .ring-progress {
+        fill: none;
+        stroke: var(--primary);
+        stroke-width: 10;
+        stroke-linecap: round;
+        transition:
+          stroke-dashoffset 0.25s linear,
+          stroke 0.25s;
+      }
+
+      .ring-center {
+        position: absolute;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        text-align: center;
+      }
+
+      .timer-text {
+        font-size: clamp(44px, 12vw, 56px);
+        font-weight: 800;
+        letter-spacing: -2px;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+      }
+
+      .timer-status {
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        color: var(--sub);
+      }
+
+      .wake-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 6px;
+        padding: 4px 10px;
+        border-radius: 999px;
+        background: var(--surface-2);
+        color: var(--muted);
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .wake-pill.on {
+        background: rgba(16, 185, 129, 0.14);
+        color: var(--success);
+      }
+      .wake-dot {
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: currentColor;
+      }
+
+      /* Quick Stats Strip */
+      .stats-strip {
+        display: flex;
+        gap: 10px;
+        width: 100%;
+        max-width: 340px;
+      }
+      .stat-card {
+        flex: 1;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 10px 12px;
+        text-align: center;
+        box-shadow: var(--shadow);
+      }
+      .stat-val {
+        font-size: 18px;
+        font-weight: 800;
+        font-variant-numeric: tabular-nums;
+      }
+      .stat-lbl {
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--sub);
+        margin-top: 1px;
+      }
+
+      /* ── Bottom Controls ── */
+      .controls {
+        flex-shrink: 0;
+        padding: 8px 20px calc(22px + var(--safe-b));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+      }
+
+      .ctrl-side {
+        width: 54px;
+        height: 54px;
+        border-radius: 18px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        transition: transform 0.12s;
+      }
+      .ctrl-side:active {
+        transform: scale(0.92);
+      }
+      .ctrl-side svg {
+        width: 22px;
+        height: 22px;
+        fill: currentColor;
+      }
+
+      .ctrl-main {
+        flex: 1;
+        max-width: 220px;
+        height: 58px;
+        border-radius: 20px;
+        background: var(--primary);
+        color: var(--on-primary);
+        border: none;
+        font-family: var(--sans);
+        font-size: 16px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        box-shadow: 0 8px 24px var(--primary-soft);
+        transition:
+          transform 0.12s,
+          background 0.25s;
+      }
+      .ctrl-main:active {
+        transform: scale(0.95);
+      }
+      .ctrl-main svg {
+        width: 22px;
+        height: 22px;
+        fill: currentColor;
+      }
+
+      /* ── Alarm Ringing Banner ── */
+      .alarm-overlay {
+        position: absolute;
+        inset: 0;
+        background: rgba(9, 9, 11, 0.86);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        z-index: 60;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        padding: 24px;
+        text-align: center;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s;
+        color: #fafafa;
+      }
+      .alarm-overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .alarm-pulse {
+        width: 84px;
+        height: 84px;
+        border-radius: 28px;
+        background: var(--primary);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        animation: pulse 1s ease-in-out infinite;
+      }
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.1);
+        }
+      }
+      .alarm-pulse svg {
+        width: 40px;
+        height: 40px;
+        fill: currentColor;
+      }
+      .alarm-title {
+        font-size: 24px;
+        font-weight: 800;
+      }
+      .alarm-sub {
+        font-size: 14px;
+        color: #a1a1aa;
+      }
+      .btn-stop-alarm {
+        margin-top: 8px;
+        padding: 15px 36px;
+        border-radius: 16px;
+        background: #ffffff;
+        color: #09090b;
+        border: none;
+        font-family: var(--sans);
+        font-size: 16px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .btn-stop-alarm:active {
+        transform: scale(0.95);
+      }
+
+      /* ── Settings Bottom Sheet ── */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(3px);
+        -webkit-backdrop-filter: blur(3px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s;
+        z-index: 30;
+      }
+      .overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .sheet {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        margin: 0 auto;
+        max-width: 500px;
+        max-height: 82dvh;
+        background: var(--bg);
+        border-radius: 28px 28px 0 0;
+        box-shadow: var(--sheet-shadow);
+        z-index: 40;
+        transform: translateY(105%);
+        transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+        display: flex;
+        flex-direction: column;
+      }
+      .sheet.active {
+        transform: translateY(0);
+      }
+      .sheet-handle {
+        width: 44px;
+        height: 5px;
+        border-radius: 4px;
+        background: var(--border);
+        margin: 12px auto 4px;
+      }
+      .sheet-header {
+        padding: 10px 20px 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--border);
+      }
+      .sheet-title {
+        font-size: 18px;
+        font-weight: 800;
+      }
+      .sheet-body {
+        flex: 1;
+        overflow-y: auto;
+        scrollbar-width: none;
+        padding: 16px 20px calc(24px + var(--safe-b));
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .sheet-body::-webkit-scrollbar {
+        display: none;
+      }
+
+      .setting-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 18px;
+        padding: 16px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .setting-row {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .setting-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .setting-lbl {
+        font-size: 13.5px;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .setting-val {
+        font-size: 12.5px;
+        font-weight: 800;
+        color: var(--primary);
+        background: var(--primary-soft);
+        padding: 3px 9px;
+        border-radius: 8px;
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        width: 100%;
+        background: transparent;
+        height: 26px;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        width: 100%;
+        height: 6px;
+        background: var(--surface-2);
+        border-radius: 4px;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--primary);
+        margin-top: -8px;
+        cursor: pointer;
+      }
+
+      .sound-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .sound-btn {
+        padding: 10px 6px;
+        border-radius: 12px;
+        border: 1.5px solid var(--border);
+        background: var(--surface-2);
+        color: var(--sub);
+        font-family: var(--sans);
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.15s;
+      }
+      .sound-btn.active {
+        border-color: var(--primary);
+        background: var(--primary-soft);
+        color: var(--primary);
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        top: calc(var(--safe-t) + 10px);
+        left: 50%;
+        transform: translate(-50%, -24px);
+        background: var(--text);
+        color: var(--bg);
+        padding: 10px 20px;
+        border-radius: 999px;
+        font-size: 13px;
+        font-weight: 700;
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.25s;
+        z-index: 100;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        white-space: nowrap;
+      }
+      .toast.show {
+        transform: translate(-50%, 0);
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Header -->
+      <header class="header">
+        <div class="header-left">
+          <div class="header-icon">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0012 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 007.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"
+              />
+            </svg>
+          </div>
+          <div>
+            <div class="header-title">Focus Timer</div>
+            <div class="header-sub">Offline Pomodoro & Alarm</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button
+            class="icon-btn"
+            onclick="openSettings()"
+            aria-label="Settings"
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.06-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.49.49 0 00-.59-.22l-2.39.96a7.03 7.03 0 00-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.49.49 0 00-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.3-.06.62-.06.94s.02.64.06.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1112 8.4a3.6 3.6 0 010 7.2z"
+              />
+            </svg>
+          </button>
+          <button
+            class="icon-btn"
+            onclick="toggleTheme()"
+            aria-label="Toggle Theme"
+          >
+            <svg class="icon-sun" viewBox="0 0 24 24">
+              <path
+                d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"
+              />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24">
+              <path
+                d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-3.03 0-5.5-2.47-5.5-5.5 0-1.82.89-3.42 2.26-4.4C12.92 3.04 12.46 3 12 3z"
+              />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Stay on Screen Reminder -->
+      <div class="notice-bar">
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm0-4h-2V7h2v6z"
+          />
+        </svg>
+        <span
+          >Keep this screen open so the alarm rings on time. Screen stays awake
+          automatically while running.</span
+        >
+      </div>
+
+      <!-- Mode Selector -->
+      <div class="mode-tabs">
+        <button
+          class="mode-tab active"
+          data-mode="focus"
+          onclick="switchMode('focus')"
+        >
+          Focus
+        </button>
+        <button
+          class="mode-tab"
+          data-mode="short"
+          onclick="switchMode('short')"
+        >
+          Short Break
+        </button>
+        <button class="mode-tab" data-mode="long" onclick="switchMode('long')">
+          Long Break
+        </button>
+      </div>
+
+      <!-- Center Stage -->
+      <div class="stage">
+        <div class="ring-wrap">
+          <svg class="ring-svg" viewBox="0 0 220 220">
+            <circle class="ring-track" cx="110" cy="110" r="98" />
+            <circle
+              class="ring-progress"
+              id="ring-progress"
+              cx="110"
+              cy="110"
+              r="98"
+            />
+          </svg>
+          <div class="ring-center">
+            <div class="timer-text" id="timer-display">25:00</div>
+            <div class="timer-status" id="timer-status">Ready to focus</div>
+            <div class="wake-pill" id="wake-pill">
+              <span class="wake-dot"></span>
+              <span id="wake-text">Wake Lock Idle</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stats-strip">
+          <div class="stat-card">
+            <div class="stat-val" id="stat-sessions">0</div>
+            <div class="stat-lbl">Sessions Today</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val" id="stat-mins">0m</div>
+            <div class="stat-lbl">Focused Today</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Controls -->
+      <div class="controls">
+        <button class="ctrl-side" onclick="resetTimer()" title="Reset">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"
+            />
+          </svg>
+        </button>
+        <button class="ctrl-main" id="btn-toggle" onclick="toggleTimer()">
+          <svg id="icon-play" viewBox="0 0 24 24">
+            <path d="M8 5v14l11-7z" />
+          </svg>
+          <svg id="icon-pause" style="display: none" viewBox="0 0 24 24">
+            <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+          </svg>
+          <span id="btn-toggle-text">Start Focus</span>
+        </button>
+        <button
+          class="ctrl-side"
+          onclick="testAlarmOnce()"
+          title="Test Alarm Sound"
+        >
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 002 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Alarm Ringing Overlay -->
+      <div class="alarm-overlay" id="alarm-overlay">
+        <div class="alarm-pulse">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 002 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"
+            />
+          </svg>
+        </div>
+        <div class="alarm-title" id="alarm-title">Session Complete!</div>
+        <div class="alarm-sub" id="alarm-sub">Great job staying focused.</div>
+        <button class="btn-stop-alarm" onclick="stopAlarm()">
+          Dismiss Alarm
+        </button>
+      </div>
+    </div>
+
+    <!-- Settings Sheet -->
+    <div class="overlay" id="overlay" onclick="closeSettings()"></div>
+    <div class="sheet" id="sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <span class="sheet-title">Timer & Alarm Settings</span>
+        <button class="icon-btn" onclick="closeSettings()" aria-label="Close">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"
+            />
+          </svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <div class="setting-card">
+          <div class="setting-row">
+            <div class="setting-head">
+              <span class="setting-lbl">Focus Duration</span>
+              <span class="setting-val" id="val-focus">25 min</span>
+            </div>
+            <input
+              type="range"
+              id="rng-focus"
+              min="1"
+              max="90"
+              value="25"
+              oninput="updateDuration('focus', this.value)"
+            />
+          </div>
+          <div class="setting-row">
+            <div class="setting-head">
+              <span class="setting-lbl">Short Break</span>
+              <span class="setting-val" id="val-short">5 min</span>
+            </div>
+            <input
+              type="range"
+              id="rng-short"
+              min="1"
+              max="30"
+              value="5"
+              oninput="updateDuration('short', this.value)"
+            />
+          </div>
+          <div class="setting-row">
+            <div class="setting-head">
+              <span class="setting-lbl">Long Break</span>
+              <span class="setting-val" id="val-long">15 min</span>
+            </div>
+            <input
+              type="range"
+              id="rng-long"
+              min="5"
+              max="45"
+              value="15"
+              oninput="updateDuration('long', this.value)"
+            />
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <div class="setting-lbl">Alarm Sound (100% Offline)</div>
+          <div class="sound-grid">
+            <button
+              class="sound-btn active"
+              data-sound="bell"
+              onclick="selectSound('bell')"
+            >
+              Bell
+            </button>
+            <button
+              class="sound-btn"
+              data-sound="digital"
+              onclick="selectSound('digital')"
+            >
+              Digital
+            </button>
+            <button
+              class="sound-btn"
+              data-sound="chime"
+              onclick="selectSound('chime')"
+            >
+              Chime
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      // --- Theme ---
+      function initTheme() {
+        const saved = localStorage.getItem("ft_theme");
+        if (saved) document.documentElement.setAttribute("data-theme", saved);
+        else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      }
+      initTheme();
+
+      function toggleTheme() {
+        const cur = document.documentElement.getAttribute("data-theme");
+        const next = cur === "dark" ? "light" : "dark";
+        document.documentElement.setAttribute("data-theme", next);
+        localStorage.setItem("ft_theme", next);
+      }
+
+      // --- Toast ---
+      let toastTimer;
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+      }
+
+      // --- IndexedDB for Session History ---
+      const DB_NAME = "focus_timer_db";
+      const STORE = "sessions";
+      let db;
+
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            e.target.result.createObjectStore(STORE, { keyPath: "id" });
+          };
+          req.onsuccess = () => {
+            db = req.result;
+            resolve();
+          };
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function dbAddSession(minutes) {
+        if (!db) return Promise.resolve();
+        return new Promise((res, rej) => {
+          const tx = db.transaction(STORE, "readwrite");
+          const req = tx.objectStore(STORE).put({
+            id: Date.now(),
+            minutes,
+            day: new Date().toISOString().slice(0, 10),
+          });
+          req.onsuccess = () => res();
+          req.onerror = () => rej(req.error);
+        });
+      }
+
+      function dbGetTodayStats() {
+        if (!db) return Promise.resolve({ count: 0, mins: 0 });
+        return new Promise((res) => {
+          const tx = db.transaction(STORE, "readonly");
+          const req = tx.objectStore(STORE).getAll();
+          req.onsuccess = () => {
+            const today = new Date().toISOString().slice(0, 10);
+            const list = (req.result || []).filter((s) => s.day === today);
+            const mins = list.reduce((sum, s) => sum + (s.minutes || 0), 0);
+            res({ count: list.length, mins });
+          };
+          req.onerror = () => res({ count: 0, mins: 0 });
+        });
+      }
+
+      async function refreshStats() {
+        const { count, mins } = await dbGetTodayStats();
+        document.getElementById("stat-sessions").textContent = count;
+        document.getElementById("stat-mins").textContent = `${mins}m`;
+      }
+
+      // --- State ---
+      const durations = JSON.parse(
+        localStorage.getItem("ft_durations") ||
+          '{"focus":25,"short":5,"long":15}',
+      );
+      let alarmSound = localStorage.getItem("ft_sound") || "bell";
+      let currentMode = "focus";
+      let totalSec = durations.focus * 60;
+      let remainingSec = totalSec;
+      let isRunning = false;
+      let endTime = 0;
+      let tickInterval = null;
+
+      // Progress Ring Setup
+      const ring = document.getElementById("ring-progress");
+      const CIRCUMFERENCE = 2 * Math.PI * 98;
+      ring.style.strokeDasharray = `${CIRCUMFERENCE}`;
+      ring.style.strokeDashoffset = "0";
+
+      // --- Wake Lock API ---
+      let wakeLock = null;
+      async function requestWakeLock() {
+        const pill = document.getElementById("wake-pill");
+        const txt = document.getElementById("wake-text");
+        if (!("wakeLock" in navigator)) {
+          txt.textContent = "Keep screen on";
+          return;
+        }
+        try {
+          wakeLock = await navigator.wakeLock.request("screen");
+          pill.classList.add("on");
+          txt.textContent = "Screen Awake On";
+          wakeLock.addEventListener("release", () => {
+            pill.classList.remove("on");
+            txt.textContent = isRunning ? "Wake Lock Paused" : "Wake Lock Idle";
+          });
+        } catch {
+          pill.classList.remove("on");
+          txt.textContent = "Keep screen on";
+        }
+      }
+
+      async function releaseWakeLock() {
+        if (wakeLock) {
+          try {
+            await wakeLock.release();
+          } catch {}
+          wakeLock = null;
+        }
+        document.getElementById("wake-pill").classList.remove("on");
+        document.getElementById("wake-text").textContent = "Wake Lock Idle";
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && isRunning) {
+          requestWakeLock();
+          updateTick();
+        }
+      });
+
+      // --- Web Audio Offline Alarm Engine ---
+      let audioCtx = null;
+      let alarmLoopId = null;
+
+      function ensureAudio() {
+        if (!audioCtx)
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      }
+
+      function playSoundPattern(type) {
+        ensureAudio();
+        const now = audioCtx.currentTime;
+
+        if (type === "bell") {
+          [880, 1318.5].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.setValueAtTime(freq, now + i * 0.18);
+            gain.gain.setValueAtTime(0.001, now + i * 0.18);
+            gain.gain.exponentialRampToValueAtTime(0.28, now + i * 0.18 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(
+              0.001,
+              now + i * 0.18 + 0.75,
+            );
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.18);
+            osc.stop(now + i * 0.18 + 0.8);
+          });
+        } else if (type === "digital") {
+          for (let i = 0; i < 3; i++) {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "square";
+            osc.frequency.setValueAtTime(1046.5, now + i * 0.16);
+            gain.gain.setValueAtTime(0.12, now + i * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.16 + 0.1);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.16);
+            osc.stop(now + i * 0.16 + 0.11);
+          }
+        } else {
+          [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + i * 0.12);
+            gain.gain.setValueAtTime(0.2, now + i * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.5);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.12);
+            osc.stop(now + i * 0.12 + 0.52);
+          });
+        }
+      }
+
+      function testAlarmOnce() {
+        playSoundPattern(alarmSound);
+        if (navigator.vibrate) navigator.vibrate([80, 60, 80]);
+        showToast(`Playing ${alarmSound} alarm`);
+      }
+
+      function startAlarm() {
+        const title =
+          currentMode === "focus" ? "Focus Complete!" : "Break Over!";
+        const sub =
+          currentMode === "focus"
+            ? `You completed ${durations.focus} minutes of deep focus.`
+            : "Time to jump back into your next focus session.";
+        document.getElementById("alarm-title").textContent = title;
+        document.getElementById("alarm-sub").textContent = sub;
+        document.getElementById("alarm-overlay").classList.add("active");
+
+        playSoundPattern(alarmSound);
+        if (navigator.vibrate) navigator.vibrate([300, 150, 300, 150, 300]);
+        alarmLoopId = setInterval(() => {
+          playSoundPattern(alarmSound);
+          if (navigator.vibrate) navigator.vibrate([250, 150, 250]);
+        }, 1600);
+      }
+
+      function stopAlarm() {
+        if (alarmLoopId) {
+          clearInterval(alarmLoopId);
+          alarmLoopId = null;
+        }
+        if (navigator.vibrate) navigator.vibrate(0);
+        document.getElementById("alarm-overlay").classList.remove("active");
+        resetTimer();
+      }
+
+      // --- Timer Engine ---
+      function formatMMSS(sec) {
+        const s = Math.max(0, Math.ceil(sec));
+        const m = Math.floor(s / 60);
+        const r = s % 60;
+        return `${String(m).padStart(2, "0")}:${String(r).padStart(2, "0")}`;
+      }
+
+      function renderTimer() {
+        document.getElementById("timer-display").textContent =
+          formatMMSS(remainingSec);
+        const progress = totalSec > 0 ? remainingSec / totalSec : 0;
+        ring.style.strokeDashoffset = `${CIRCUMFERENCE * (1 - progress)}`;
+      }
+
+      function updateToggleUI() {
+        document.getElementById("icon-play").style.display = isRunning
+          ? "none"
+          : "block";
+        document.getElementById("icon-pause").style.display = isRunning
+          ? "block"
+          : "none";
+        document.getElementById("btn-toggle-text").textContent = isRunning
+          ? "Pause"
+          : remainingSec < totalSec
+            ? "Resume"
+            : "Start Focus";
+        document.getElementById("timer-status").textContent = isRunning
+          ? currentMode === "focus"
+            ? "Focusing..."
+            : "On Break..."
+          : remainingSec < totalSec
+            ? "Paused"
+            : "Ready";
+      }
+
+      function updateTick() {
+        if (!isRunning) return;
+        const diff = (endTime - Date.now()) / 1000;
+        if (diff <= 0) {
+          remainingSec = 0;
+          isRunning = false;
+          clearInterval(tickInterval);
+          tickInterval = null;
+          renderTimer();
+          updateToggleUI();
+          releaseWakeLock();
+          if (currentMode === "focus") {
+            dbAddSession(durations.focus).then(refreshStats);
+          }
+          startAlarm();
+          return;
+        }
+        remainingSec = diff;
+        renderTimer();
+      }
+
+      function toggleTimer() {
+        ensureAudio(); // Unlock audio on user gesture
+        if (isRunning) {
+          isRunning = false;
+          clearInterval(tickInterval);
+          tickInterval = null;
+          releaseWakeLock();
+        } else {
+          if (remainingSec <= 0) remainingSec = totalSec;
+          endTime = Date.now() + remainingSec * 1000;
+          isRunning = true;
+          requestWakeLock();
+          tickInterval = setInterval(updateTick, 200);
+        }
+        updateToggleUI();
+      }
+
+      function resetTimer() {
+        isRunning = false;
+        clearInterval(tickInterval);
+        tickInterval = null;
+        totalSec = durations[currentMode] * 60;
+        remainingSec = totalSec;
+        releaseWakeLock();
+        renderTimer();
+        updateToggleUI();
+      }
+
+      function switchMode(mode) {
+        currentMode = mode;
+        document.documentElement.setAttribute("data-mode", mode);
+        document
+          .querySelectorAll(".mode-tab")
+          .forEach((t) =>
+            t.classList.toggle("active", t.dataset.mode === mode),
+          );
+        resetTimer();
+      }
+
+      // --- Settings Sheet ---
+      function syncSettingsUI() {
+        ["focus", "short", "long"].forEach((k) => {
+          document.getElementById(`rng-${k}`).value = durations[k];
+          document.getElementById(`val-${k}`).textContent =
+            `${durations[k]} min`;
+        });
+        document
+          .querySelectorAll(".sound-btn")
+          .forEach((b) =>
+            b.classList.toggle("active", b.dataset.sound === alarmSound),
+          );
+      }
+
+      function updateDuration(key, val) {
+        durations[key] = parseInt(val, 10);
+        document.getElementById(`val-${key}`).textContent =
+          `${durations[key]} min`;
+        localStorage.setItem("ft_durations", JSON.stringify(durations));
+        if (key === currentMode && !isRunning) resetTimer();
+      }
+
+      function selectSound(sound) {
+        alarmSound = sound;
+        localStorage.setItem("ft_sound", sound);
+        syncSettingsUI();
+        playSoundPattern(sound);
+      }
+
+      function openSettings() {
+        syncSettingsUI();
+        document.getElementById("overlay").classList.add("active");
+        document.getElementById("sheet").classList.add("active");
+      }
+
+      function closeSettings() {
+        document.getElementById("overlay").classList.remove("active");
+        document.getElementById("sheet").classList.remove("active");
+      }
+
+      // --- Boot ---
+      syncSettingsUI();
+      renderTimer();
+      updateToggleUI();
+      openDB()
+        .then(refreshStats)
+        .catch(() => {});
+    </script>
+  </body>
+</html>
