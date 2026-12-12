@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Hangman</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #09090b;
+  --surface: #141418;
+  --surface-2: #1f1f26;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #fafafa;
+  --sub: #a1a1aa;
+  --muted: #71717a;
+  --primary: #38bdf8;
+  --primary-soft: rgba(56, 189, 248, 0.16);
+  --on-primary: #082f49;
+  --ok: #22c55e;
+  --ok-soft: rgba(34, 197, 94, 0.16);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.16);
+  --err: #f43f5e;
+  --err-soft: rgba(244, 63, 94, 0.16);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --safe-t: env(safe-area-inset-top, 12px);
+  --safe-b: env(safe-area-inset-bottom, 12px);
+}
+
+[data-theme="light"] {
+  --bg: #f4f4f6;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --border: rgba(0, 0, 0, 0.08);
+  --text: #18181b;
+  --sub: #52525b;
+  --muted: #8c8c94;
+  --primary: #0284c7;
+  --primary-soft: rgba(2, 132, 199, 0.12);
+  --on-primary: #ffffff;
+  --ok: #16a34a;
+  --ok-soft: rgba(22, 163, 74, 0.12);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.12);
+  --err: #e11d48;
+  --err-soft: rgba(225, 29, 72, 0.11);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.25s, color 0.25s;
+}
+
+.app {
+  max-width: 560px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-t) + 8px) 16px 8px;
+  flex-shrink: 0;
+  gap: 8px;
+}
+.header-left { display: flex; align-items: center; gap: 10px; }
+.header-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 900;
+}
+.header-title h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.15; }
+.header-title p { font-size: 11.5px; font-weight: 600; color: var(--sub); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+.header-actions { display: flex; align-items: center; gap: 8px; }
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.14s;
+}
+.icon-btn:active { transform: scale(0.91); }
+.icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.icon-sun { display: block; }
+.icon-moon { display: none; }
+[data-theme="light"] .icon-sun { display: none; }
+[data-theme="light"] .icon-moon { display: block; }
+
+/* ── Category Bar ── */
+.cat-bar {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 16px 8px;
+  flex-shrink: 0;
+}
+.cat-bar::-webkit-scrollbar { display: none; }
+.c-chip {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--sub);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.c-chip.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* ── Workspace ── */
+.workspace {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 2px 16px calc(16px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.workspace::-webkit-scrollbar { display: none; }
+
+/* ── Gallows & Word Stage ── */
+.stage-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.stage-top {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pill {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.err { background: var(--err-soft); color: var(--err); }
+.pill.warn { background: var(--warn-soft); color: var(--warn); }
+
+.mini-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mini-btn:active { transform: scale(0.94); }
+
+svg.gallows-svg {
+  width: 150px;
+  height: 136px;
+  display: block;
+}
+.g-frame {
+  stroke: var(--muted);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+}
+.g-part {
+  stroke: var(--text);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  fill: none;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.g-part.show {
+  opacity: 1;
+  stroke: var(--err);
+}
+
+.hint-text {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sub);
+  text-align: center;
+  min-height: 18px;
+}
+
+.word-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+  padding: 4px 0;
+}
+.letter-slot {
+  width: 34px;
+  height: 42px;
+  border-bottom: 3px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--text);
+  text-transform: uppercase;
+  transition: border-color 0.15s, color 0.15s;
+}
+.letter-slot.revealed {
+  border-color: var(--primary);
+}
+.letter-slot.missed {
+  border-color: var(--err);
+  color: var(--err);
+}
+
+.outcome-banner {
+  width: 100%;
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.outcome-banner.show { display: flex; }
+.outcome-banner.win { background: var(--ok-soft); color: var(--ok); }
+.outcome-banner.lose { background: var(--err-soft); color: var(--err); }
+
+.btn-play-again {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 9px;
+  border: none;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* ── On-Screen Keyboard ── */
+.kb-grid {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 5px;
+}
+.key-btn {
+  height: 40px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.1s, background 0.15s;
+}
+.key-btn:active:not(:disabled) { transform: scale(0.9); }
+.key-btn:disabled { opacity: 0.35; cursor: default; }
+.key-btn.hit {
+  background: var(--ok-soft);
+  border-color: var(--ok);
+  color: var(--ok);
+  opacity: 1;
+}
+.key-btn.miss {
+  background: var(--err-soft);
+  border-color: var(--err);
+  color: var(--err);
+  opacity: 0.55;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-t) + 12px);
+  left: 50%;
+  transform: translate(-50%, -18px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="header-icon">A_Z</div>
+      <div class="header-title">
+        <h1>Hangman</h1>
+        <p id="stats-line">0W • 0L • Streak 0</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-new" title="New Word">
+        <svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-theme" title="Toggle Theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Category Chips -->
+  <div class="cat-bar" id="cat-bar"></div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+
+    <!-- Gallows & Word Stage -->
+    <div class="stage-card">
+      <div class="stage-top">
+        <span class="pill" id="lives-pill">6 lives left</span>
+        <button type="button" class="mini-btn" id="btn-hint">Show Hint</button>
+      </div>
+
+      <svg class="gallows-svg" viewBox="0 0 160 140">
+        <!-- Gallows Frame -->
+        <line class="g-frame" x1="20" y1="130" x2="100" y2="130"/>
+        <line class="g-frame" x1="52" y1="130" x2="52" y2="14"/>
+        <line class="g-frame" x1="52" y1="14" x2="116" y2="14"/>
+        <line class="g-frame" x1="116" y1="14" x2="116" y2="30"/>
+        <!-- 6 Hangman Parts -->
+        <circle class="g-part" id="part-0" cx="116" cy="42" r="12"/>
+        <line class="g-part" id="part-1" x1="116" y1="54" x2="116" y2="90"/>
+        <line class="g-part" id="part-2" x1="116" y1="64" x2="96" y2="82"/>
+        <line class="g-part" id="part-3" x1="116" y1="64" x2="136" y2="82"/>
+        <line class="g-part" id="part-4" x1="116" y1="90" x2="98" y2="116"/>
+        <line class="g-part" id="part-5" x1="116" y1="90" x2="134" y2="116"/>
+      </svg>
+
+      <div class="hint-text" id="hint-text">Tap "Show Hint" if you need a clue</div>
+
+      <div class="word-slots" id="word-slots"></div>
+
+      <div class="outcome-banner" id="outcome-banner">
+        <span id="outcome-msg"></span>
+        <button type="button" class="btn-play-again" id="btn-again">Play Again</button>
+      </div>
+    </div>
+
+    <!-- Letter Keyboard -->
+    <div class="kb-grid" id="kb-grid"></div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const MAX_WRONG = 6;
+  const WORD_BANK = {
+    Tech: [
+      { word: 'ALGORITHM', hint: 'Step-by-step problem-solving procedure' },
+      { word: 'DATABASE',  hint: 'Structured collection of stored data' },
+      { word: 'COMPILER',  hint: 'Translates high-level code to machine code' },
+      { word: 'PROTOCOL',  hint: 'Set of rules for network communication' },
+      { word: 'KEYBOARD',  hint: 'Input device with letter keys' },
+      { word: 'BROWSER',   hint: 'Software used to view web pages' }
+    ],
+    Places: [
+      { word: 'CHENNAI',   hint: 'Coastal metropolis in Tamil Nadu' },
+      { word: 'BENGALURU', hint: 'Tech hub known as the Garden City' },
+      { word: 'JAIPUR',    hint: 'Rajasthan capital nicknamed the Pink City' },
+      { word: 'MUNNAR',    hint: 'Hill station famous for tea estates' },
+      { word: 'KYOTO',     hint: 'Historic temple city in Japan' },
+      { word: 'LISBON',    hint: 'Hilly coastal capital of Portugal' }
+    ],
+    Nature: [
+      { word: 'MONSOON',   hint: 'Seasonal prevailing wind bringing rain' },
+      { word: 'GLACIER',   hint: 'Slow-moving river of dense ice' },
+      { word: 'VOLCANO',   hint: 'Mountain opening where magma erupts' },
+      { word: 'ORCHID',    hint: 'Distinctive flowering plant family' },
+      { word: 'FALCON',    hint: 'Swift bird of prey' },
+      { word: 'CANYON',    hint: 'Deep gorge carved by a river' }
+    ],
+    Science: [
+      { word: 'GRAVITY',   hint: 'Force attracting masses toward each other' },
+      { word: 'ELECTRON',  hint: 'Negatively charged subatomic particle' },
+      { word: 'CATALYST',  hint: 'Speeds up a chemical reaction' },
+      { word: 'ECLIPSE',   hint: 'Celestial body passing into another shadow' },
+      { word: 'ISOTOPE',   hint: 'Atom variant with different neutrons' },
+      { word: 'PHOTON',    hint: 'Quantum particle of light' }
+    ]
+  };
+
+  // --- Theme ---
+  const savedTheme = localStorage.getItem('hm_theme') || 'dark';
+  if (savedTheme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('hm_theme', 'dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      localStorage.setItem('hm_theme', 'light');
+    }
+  });
+
+  // --- Helpers ---
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 1900);
+  }
+  function vibrate(ms = 12) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+  }
+
+  // --- Persistent Stats ---
+  let stats = JSON.parse(localStorage.getItem('hm_stats') || 'null') || { wins: 0, losses: 0, streak: 0 };
+  function saveStats() {
+    localStorage.setItem('hm_stats', JSON.stringify(stats));
+    document.getElementById('stats-line').textContent = `${stats.wins}W • ${stats.losses}L • Streak ${stats.streak}`;
+  }
+
+  // --- Game State ---
+  const categories = Object.keys(WORD_BANK);
+  let activeCat = categories[0];
+  let currentEntry = WORD_BANK[activeCat][0];
+  let guessed = new Set();
+  let hintShown = false;
+  let roundEnded = false;
+
+  const wordSlotsEl = document.getElementById('word-slots');
+  const kbGridEl = document.getElementById('kb-grid');
+  const livesPill = document.getElementById('lives-pill');
+  const hintTextEl = document.getElementById('hint-text');
+  const outcomeBanner = document.getElementById('outcome-banner');
+  const outcomeMsg = document.getElementById('outcome-msg');
+
+  function startNewRound() {
+    const pool = WORD_BANK[activeCat];
+    let pick = pool[Math.floor(Math.random() * pool.length)];
+    if (pool.length > 1 && pick.word === currentEntry.word) {
+      pick = pool[(pool.indexOf(pick) + 1) % pool.length];
+    }
+    currentEntry = pick;
+    guessed = new Set();
+    hintShown = false;
+    roundEnded = false;
+    hintTextEl.textContent = 'Tap "Show Hint" if you need a clue';
+    outcomeBanner.className = 'outcome-banner';
+    renderGame();
+  }
+
+  function getWrongCount() {
+    let wrong = 0;
+    guessed.forEach(ch => {
+      if (!currentEntry.word.includes(ch)) wrong++;
+    });
+    return wrong;
+  }
+
+  function isWordSolved() {
+    return currentEntry.word.split('').every(ch => guessed.has(ch));
+  }
+
+  function renderGame() {
+    const wrong = getWrongCount();
+    const left = Math.max(0, MAX_WRONG - wrong);
+
+    livesPill.textContent = `${left} ${left === 1 ? 'life' : 'lives'} left`;
+    livesPill.className = 'pill ' + (left <= 1 ? 'err' : left <= 2 ? 'warn' : 'ok');
+
+    for (let i = 0; i < MAX_WRONG; i++) {
+      document.getElementById('part-' + i).classList.toggle('show', i < wrong);
+    }
+
+    const lost = wrong >= MAX_WRONG;
+    const won = !lost && isWordSolved();
+
+    // Word slots
+    wordSlotsEl.innerHTML = currentEntry.word.split('').map(ch => {
+      const hit = guessed.has(ch);
+      const cls = ['letter-slot'];
+      if (hit) cls.push('revealed');
+      else if (lost) cls.push('missed');
+      return `<div class="${cls.join(' ')}">${hit || lost ? ch : ''}</div>`;
+    }).join('');
+
+    // End state check
+    if ((won || lost) && !roundEnded) {
+      roundEnded = true;
+      if (won) {
+        stats.wins++;
+        stats.streak++;
+        vibrate(25);
+        outcomeBanner.className = 'outcome-banner win show';
+        outcomeMsg.textContent = 'Nice guess! You solved it.';
+      } else {
+        stats.losses++;
+        stats.streak = 0;
+        vibrate([20, 40, 20]);
+        outcomeBanner.className = 'outcome-banner lose show';
+        outcomeMsg.textContent = `Out of tries — word was ${currentEntry.word}`;
+      }
+      saveStats();
+    }
+
+    // Update keyboard states
+    kbGridEl.querySelectorAll('.key-btn').forEach(btn => {
+      const ltr = btn.dataset.ltr;
+      const used = guessed.has(ltr);
+      btn.disabled = used || roundEnded;
+      btn.classList.remove('hit', 'miss');
+      if (used) {
+        btn.classList.add(currentEntry.word.includes(ltr) ? 'hit' : 'miss');
+      }
+    });
+  }
+
+  function guessLetter(ltr) {
+    if (roundEnded || guessed.has(ltr)) return;
+    guessed.add(ltr);
+    vibrate(currentEntry.word.includes(ltr) ? 10 : 18);
+    renderGame();
+  }
+
+  // --- Category Bar ---
+  const catBar = document.getElementById('cat-bar');
+  categories.forEach(cat => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'c-chip' + (cat === activeCat ? ' active' : '');
+    btn.textContent = cat;
+    btn.addEventListener('click', () => {
+      activeCat = cat;
+      catBar.querySelectorAll('.c-chip').forEach(b => b.classList.toggle('active', b === btn));
+      startNewRound();
+    });
+    catBar.appendChild(btn);
+  });
+
+  // --- Keyboard A-Z ---
+  'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').forEach(ltr => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'key-btn';
+    btn.dataset.ltr = ltr;
+    btn.textContent = ltr;
+    btn.addEventListener('click', () => guessLetter(ltr));
+    kbGridEl.appendChild(btn);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key.toUpperCase();
+    if (/^[A-Z]$/.test(k)) guessLetter(k);
+    else if (e.key === 'Enter' && roundEnded) startNewRound();
+  });
+
+  // --- Buttons ---
+  document.getElementById('btn-hint').addEventListener('click', () => {
+    if (!hintShown) {
+      hintShown = true;
+      hintTextEl.textContent = `Hint: ${currentEntry.hint}`;
+    } else {
+      showToast(currentEntry.hint);
+    }
+  });
+
+  document.getElementById('btn-new').addEventListener('click', startNewRound);
+  document.getElementById('btn-again').addEventListener('click', startNewRound);
+
+  // --- Boot ---
+  saveStats();
+  startNewRound();
+})();
+</script>
+</body>
+</html>

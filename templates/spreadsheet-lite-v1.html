@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Spreadsheet Lite</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #09090b;
+  --surface: #141418;
+  --surface-2: #1f1f26;
+  --border: rgba(255, 255, 255, 0.08);
+  --grid-line: rgba(255, 255, 255, 0.09);
+  --text: #fafafa;
+  --sub: #a1a1aa;
+  --muted: #71717a;
+  --primary: #22c55e;
+  --primary-soft: rgba(34, 197, 94, 0.16);
+  --on-primary: #052e16;
+  --accent: #38bdf8;
+  --accent-soft: rgba(56, 189, 248, 0.14);
+  --danger: #f43f5e;
+  --danger-soft: rgba(244, 63, 94, 0.15);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --safe-t: env(safe-area-inset-top, 10px);
+  --safe-b: env(safe-area-inset-bottom, 10px);
+  --cell-w: 92px;
+  --cell-h: 38px;
+  --hdr-w: 40px;
+}
+
+[data-theme="light"] {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --border: rgba(0, 0, 0, 0.08);
+  --grid-line: rgba(0, 0, 0, 0.11);
+  --text: #18181b;
+  --sub: #52525b;
+  --muted: #8c8c94;
+  --primary: #16a34a;
+  --primary-soft: rgba(22, 163, 74, 0.12);
+  --on-primary: #ffffff;
+  --accent: #0284c7;
+  --accent-soft: rgba(2, 132, 199, 0.12);
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, 0.11);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.2s, color 0.2s;
+  overscroll-behavior: none;
+}
+
+.app {
+  max-width: 980px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-t) + 6px) 14px 8px;
+  flex-shrink: 0;
+  gap: 8px;
+}
+.header-left { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+.header-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.header-title { min-width: 0; }
+.header-title h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.header-title p { font-size: 11px; font-weight: 600; color: var(--sub); margin-top: 1px; }
+
+.header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.icon-btn:active { transform: scale(0.91); }
+.icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.icon-sun { display: block; }
+.icon-moon { display: none; }
+[data-theme="light"] .icon-sun { display: none; }
+[data-theme="light"] .icon-moon { display: block; }
+
+/* ── Formula Bar ── */
+.fx-wrap {
+  padding: 2px 14px 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.fx-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 4px 6px 4px 8px;
+  transition: border-color 0.15s;
+}
+.fx-bar:focus-within { border-color: var(--primary); }
+
+.cell-ref-pill {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 5px 8px;
+  border-radius: 9px;
+  min-width: 42px;
+  text-align: center;
+  flex-shrink: 0;
+}
+.fx-input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 600;
+}
+.fx-input::placeholder { color: var(--muted); font-weight: 500; font-size: 12.5px; }
+
+.fx-btn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.fx-btn:active { transform: scale(0.93); }
+.fx-btn.apply { background: var(--primary); color: var(--on-primary); border-color: transparent; padding: 0 11px; }
+.fx-btn.active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); }
+
+/* Quick Formula Chips */
+.fx-chips {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.fx-chips::-webkit-scrollbar { display: none; }
+.f-chip {
+  flex: none;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--sub);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.f-chip:active { background: var(--primary-soft); color: var(--primary); border-color: var(--primary); transform: scale(0.95); }
+
+/* ── Grid Viewport ── */
+.grid-wrap {
+  flex: 1;
+  min-height: 0;
+  margin: 0 14px 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+  overflow: auto;
+  position: relative;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sheet-table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  min-width: max-content;
+}
+
+.corner-cell {
+  position: sticky;
+  top: 0;
+  left: 0;
+  z-index: 25;
+  width: var(--hdr-w);
+  height: 30px;
+  background: var(--surface-2);
+  border-right: 1px solid var(--grid-line);
+  border-bottom: 1px solid var(--grid-line);
+}
+
+.col-hdr {
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  width: var(--cell-w);
+  height: 30px;
+  background: var(--surface-2);
+  border-right: 1px solid var(--grid-line);
+  border-bottom: 1px solid var(--grid-line);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--sub);
+  text-align: center;
+  user-select: none;
+}
+.col-hdr.active-hdr {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.row-hdr {
+  position: sticky;
+  left: 0;
+  z-index: 10;
+  width: var(--hdr-w);
+  height: var(--cell-h);
+  background: var(--surface-2);
+  border-right: 1px solid var(--grid-line);
+  border-bottom: 1px solid var(--grid-line);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--muted);
+  text-align: center;
+  user-select: none;
+}
+.row-hdr.active-hdr {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.data-cell {
+  width: var(--cell-w);
+  height: var(--cell-h);
+  border-right: 1px solid var(--grid-line);
+  border-bottom: 1px solid var(--grid-line);
+  padding: 0 7px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: cell;
+  position: relative;
+  user-select: none;
+}
+.data-cell.num { text-align: right; font-variant-numeric: tabular-nums; }
+.data-cell.formula { color: var(--accent); font-weight: 700; }
+.data-cell.bold { font-weight: 900; }
+.data-cell.err { color: var(--danger); background: var(--danger-soft); }
+.data-cell.selected {
+  outline: 2px solid var(--primary);
+  outline-offset: -2px;
+  background: var(--primary-soft);
+  z-index: 5;
+}
+
+/* ── Bottom Sheet Tabs & Actions ── */
+.bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 14px calc(12px + var(--safe-b));
+  flex-shrink: 0;
+}
+.tabs-scroll {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex: 1;
+}
+.tabs-scroll::-webkit-scrollbar { display: none; }
+.s-tab {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--surface);
+  color: var(--sub);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.s-tab.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.bar-actions { display: flex; gap: 5px; flex-shrink: 0; }
+.act-btn {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.act-btn:active { transform: scale(0.94); background: var(--surface-2); }
+
+/* ── Sheets Manager Modal ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  z-index: 40;
+}
+.overlay.active { opacity: 1; pointer-events: auto; }
+
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 540px;
+  max-height: 82dvh;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  border-radius: 26px 26px 0 0;
+  transform: translate(-50%, 105%);
+  transition: transform 0.28s cubic-bezier(0.2, 0.85, 0.25, 1);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+.sheet.active { transform: translate(-50%, 0); }
+
+.sheet-handle { width: 42px; height: 5px; border-radius: 99px; background: var(--border); margin: 10px auto 0; flex-shrink: 0; }
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.sheet-title { font-size: 16px; font-weight: 800; }
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 16px 18px calc(22px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.sheet-body::-webkit-scrollbar { display: none; }
+
+.input {
+  width: 100%;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  padding: 0 12px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+}
+.input:focus { border-color: var(--primary); }
+
+.btn-save {
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: none;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sheet-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 11px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.del-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: none;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-t) + 12px);
+  left: 50%;
+  transform: translate(-50%, -18px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="header-icon">fx</div>
+      <div class="header-title">
+        <h1>Spreadsheet Lite</h1>
+        <p id="status-sub">Formulas &amp; CSV • Offline</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-export-csv" title="Export CSV">
+        <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-import-csv" title="Import CSV">
+        <svg viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
+      </button>
+      <input type="file" id="csv-file" accept=".csv,text/csv" style="display:none;">
+      <button class="icon-btn" id="btn-manage" title="Manage Sheets">
+        <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-theme" title="Toggle Theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Formula Bar + Quick Chips -->
+  <div class="fx-wrap">
+    <div class="fx-bar">
+      <span class="cell-ref-pill" id="cell-ref">A1</span>
+      <input type="text" class="fx-input" id="fx-input" placeholder="Tap cell to edit or type =SUM(A1:A5)" autocomplete="off" spellcheck="false">
+      <button type="button" class="fx-btn" id="btn-bold" onmousedown="event.preventDefault()" title="Bold"><strong>B</strong></button>
+      <button type="button" class="fx-btn" id="btn-clear-cell" onmousedown="event.preventDefault()" title="Clear">✕</button>
+      <button type="button" class="fx-btn apply" id="btn-apply" onmousedown="event.preventDefault()" title="Apply">✓</button>
+    </div>
+    <div class="fx-chips" id="fx-chips">
+      <button type="button" class="f-chip" onmousedown="event.preventDefault()" data-ins="=SUM(">SUM</button>
+      <button type="button" class="f-chip" onmousedown="event.preventDefault()" data-ins="=AVG(">AVG</button>
+      <button type="button" class="f-chip" onmousedown="event.preventDefault()" data-ins="=MIN(">MIN</button>
+      <button type="button" class="f-chip" onmousedown="event.preventDefault()" data-ins="=MAX(">MAX</button>
+      <button type="button" class="f-chip" onmousedown="event.preventDefault()" data-ins="=COUNT(">COUNT</button>
+      <button type="button" class="f-chip" onmousedown="event.preventDefault()" data-ins="+">+</button>
+      <button type="button" class="f-chip" onmousedown="event.preventDefault()" data-ins="-">−</button>
+      <button type="button" class="f-chip" onmousedown="event.preventDefault()" data-ins="*">×</button>
+      <button type="button" class="f-chip" onmousedown="event.preventDefault()" data-ins="/">÷</button>
+      <button type="button" class="f-chip" onmousedown="event.preventDefault()" data-ins=":">:</button>
+    </div>
+  </div>
+
+  <!-- Spreadsheet Grid -->
+  <div class="grid-wrap" id="grid-wrap">
+    <table class="sheet-table" id="sheet-table"></table>
+  </div>
+
+  <!-- Bottom Sheet Tabs & Grid Expanders -->
+  <div class="bottom-bar">
+    <div class="tabs-scroll" id="tabs-scroll"></div>
+    <div class="bar-actions">
+      <button type="button" class="act-btn" id="btn-add-row">+ Row</button>
+      <button type="button" class="act-btn" id="btn-add-col">+ Col</button>
+    </div>
+  </div>
+</div>
+
+<!-- Sheets Manager Modal -->
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <span class="sheet-title">Workbooks / Sheets</span>
+    <button type="button" class="icon-btn" id="btn-close-sheet" style="width:34px;height:34px;">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body">
+    <div style="display:flex; gap:8px;">
+      <input type="text" class="input" id="in-new-sheet" placeholder="New sheet name..." maxlength="24" autocomplete="off">
+      <button type="button" class="btn-save" id="btn-add-sheet">Add</button>
+    </div>
+    <div id="sheets-list" style="display:flex; flex-direction:column; gap:8px;"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const MAX_COLS = 16; // A..P
+  const MAX_ROWS = 50;
+
+  // --- Theme ---
+  const savedTheme = localStorage.getItem('sl_theme') || 'dark';
+  if (savedTheme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('sl_theme', 'dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      localStorage.setItem('sl_theme', 'light');
+    }
+  });
+
+  // --- Helpers ---
+  function escapeHTML(str = '') {
+    return str.replace(/[&<>'"]/g, t => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[t]));
+  }
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  }
+
+  function colToLetter(c) { return String.fromCharCode(65 + c); }
+  function letterToCol(ch) { return ch.toUpperCase().charCodeAt(0) - 65; }
+  function makeCoord(c, r) { return `${colToLetter(c)}${r + 1}`; }
+  function parseCoord(coord) {
+    const m = coord.match(/^([A-Z])(\d+)$/i);
+    if (!m) return { c: 0, r: 0 };
+    return { c: letterToCol(m[1]), r: parseInt(m[2], 10) - 1 };
+  }
+
+  // RFC-4180 CSV line parser (handles quoted commas & escaped quotes)
+  function parseCSVLine(line) {
+    const res = [];
+    let cur = '', inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+      const ch = line[i];
+      if (inQuotes) {
+        if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+        else if (ch === '"') inQuotes = false;
+        else cur += ch;
+      } else {
+        if (ch === '"') inQuotes = true;
+        else if (ch === ',') { res.push(cur); cur = ''; }
+        else cur += ch;
+      }
+    }
+    res.push(cur);
+    return res;
+  }
+
+  // --- IndexedDB with localStorage fallback ---
+  const DB_NAME = 'spreadsheet_lite_db';
+  const STORE = 'sheets';
+  let db = null;
+
+  function openDB() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = e => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains(STORE)) {
+          d.createObjectStore(STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => { db = req.result; res(); };
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  async function dbGetAll() {
+    if (db) {
+      return new Promise((res, rej) => {
+        const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
+        req.onsuccess = () => res(req.result || []);
+        req.onerror = () => rej(req.error);
+      });
+    }
+    try { return JSON.parse(localStorage.getItem('sl_fb_sheets') || '[]'); } catch { return []; }
+  }
+
+  async function dbPut(sheet) {
+    if (db) {
+      return new Promise((res, rej) => {
+        const req = db.transaction(STORE, 'readwrite').objectStore(STORE).put(sheet);
+        req.onsuccess = () => res();
+        req.onerror = () => rej(req.error);
+      });
+    }
+    try { localStorage.setItem('sl_fb_sheets', JSON.stringify(sheets)); } catch {}
+  }
+
+  async function dbDelete(id) {
+    if (db) {
+      return new Promise((res, rej) => {
+        const req = db.transaction(STORE, 'readwrite').objectStore(STORE).delete(id);
+        req.onsuccess = () => res();
+        req.onerror = () => rej(req.error);
+      });
+    }
+    try { localStorage.setItem('sl_fb_sheets', JSON.stringify(sheets)); } catch {}
+  }
+
+  function createStarterSheet(name = 'Budget') {
+    return {
+      id: Date.now() + Math.floor(Math.random() * 999),
+      name,
+      cols: 8,
+      rows: 20,
+      styles: { A1: 'b', B1: 'b', C1: 'b', D1: 'b', A5: 'b', D5: 'b' },
+      cells: {
+        A1: 'Item', B1: 'Cost', C1: 'Qty', D1: 'Total',
+        A2: 'Hosting', B2: '1200', C2: '1', D2: '=B2*C2',
+        A3: 'Domain', B3: '900', C3: '1', D3: '=B3*C3',
+        A4: 'Tools', B4: '500', C4: '2', D4: '=B4*C4',
+        A5: 'Grand Total', D5: '=SUM(D2:D4)'
+      },
+      updatedAt: Date.now()
+    };
+  }
+
+  // --- Formula Engine (Dynamic A..P, 1..50) ---
+  function expandRange(rangeStr, sheet, visited) {
+    const [startRef, endRef] = rangeStr.split(':').map(s => s.trim().toUpperCase());
+    const m1 = startRef.match(/^([A-Z])(\d+)$/);
+    const m2 = endRef.match(/^([A-Z])(\d+)$/);
+    if (!m1 || !m2) return [];
+    const c1 = letterToCol(m1[1]), r1 = parseInt(m1[2], 10) - 1;
+    const c2 = letterToCol(m2[1]), r2 = parseInt(m2[2], 10) - 1;
+
+    const nums = [];
+    for (let r = Math.min(r1, r2); r <= Math.max(r1, r2); r++) {
+      for (let c = Math.min(c1, c2); c <= Math.max(c1, c2); c++) {
+        if (r >= 0 && r < sheet.rows && c >= 0 && c < sheet.cols) {
+          const v = evalCell(makeCoord(c, r), sheet, new Set(visited));
+          if (typeof v === 'number' && !isNaN(v)) nums.push(v);
+        }
+      }
+    }
+    return nums;
+  }
+
+  function evalCell(coord, sheet, visited = new Set()) {
+    const key = coord.toUpperCase();
+    if (visited.has(key)) return '#CYCLE!';
+    visited.add(key);
+
+    const raw = sheet.cells[key];
+    if (raw === undefined || raw === null || raw === '') return '';
+    const str = String(raw).trim();
+    if (!str.startsWith('=')) {
+      const n = Number(str);
+      return str !== '' && !isNaN(n) ? n : str;
+    }
+
+    let expr = str.slice(1).trim();
+    if (!expr) return '';
+
+    const fnRe = /\b(SUM|AVG|AVERAGE|MIN|MAX|COUNT)\(([^)]+)\)/gi;
+    expr = expr.replace(fnRe, (_, fnName, argStr) => {
+      const fn = fnName.toUpperCase();
+      const vals = [];
+      argStr.split(',').forEach(part => {
+        const p = part.trim();
+        if (/^[A-Z]\d+:[A-Z]\d+$/i.test(p)) {
+          vals.push(...expandRange(p, sheet, visited));
+        } else if (/^[A-Z]\d+$/i.test(p)) {
+          const ev = evalCell(p.toUpperCase(), sheet, new Set(visited));
+          if (typeof ev === 'number' && !isNaN(ev)) vals.push(ev);
+        } else {
+          const num = Number(p);
+          if (!isNaN(num)) vals.push(num);
+        }
+      });
+
+      if (fn === 'SUM') return vals.reduce((a, b) => a + b, 0);
+      if (fn === 'COUNT') return vals.length;
+      if (!vals.length) return 0;
+      if (fn === 'MIN') return Math.min(...vals);
+      if (fn === 'MAX') return Math.max(...vals);
+      if (fn === 'AVG' || fn === 'AVERAGE') return vals.reduce((a, b) => a + b, 0) / vals.length;
+      return 0;
+    });
+
+    expr = expr.replace(/\b([A-Z])(\d+)\b/gi, (_, colL, rowNum) => {
+      const ref = `${colL.toUpperCase()}${rowNum}`;
+      const ev = evalCell(ref, sheet, new Set(visited));
+      if (typeof ev === 'string' && ev.startsWith('#')) return 'NaN';
+      return typeof ev === 'number' ? ev : (ev === '' ? 0 : JSON.stringify(ev));
+    });
+
+    try {
+      if (!/^[0-9+\-*/().\s"']+$/.test(expr)) return '#ERR!';
+      const result = Function(`"use strict"; return (${expr});`)();
+      if (typeof result === 'number' && !isFinite(result)) return '#DIV/0!';
+      if (typeof result === 'number') return Math.round(result * 1000000) / 1000000;
+      return result;
+    } catch {
+      return '#ERR!';
+    }
+  }
+
+  // --- State ---
+  let sheets = [];
+  let activeId = Number(localStorage.getItem('sl_active_id')) || null;
+  let selectedCoord = 'A1';
+  let fxDirty = false;
+
+  const tableEl = document.getElementById('sheet-table');
+  const fxInput = document.getElementById('fx-input');
+  const cellRefPill = document.getElementById('cell-ref');
+  const tabsScroll = document.getElementById('tabs-scroll');
+  const btnBold = document.getElementById('btn-bold');
+
+  function getCurrentSheet() {
+    const s = sheets.find(x => x.id === activeId) || sheets[0] || null;
+    if (s) {
+      if (!s.cols) s.cols = 8;
+      if (!s.rows) s.rows = 20;
+      if (!s.styles) s.styles = {};
+    }
+    return s;
+  }
+
+  async function saveSheet() {
+    const s = getCurrentSheet();
+    if (!s) return;
+    s.updatedAt = Date.now();
+    await dbPut(s);
+  }
+
+  function syncFormulaBar() {
+    const s = getCurrentSheet();
+    if (!s) return;
+    cellRefPill.textContent = selectedCoord;
+    fxInput.value = s.cells[selectedCoord] ?? '';
+    fxDirty = false;
+    btnBold.classList.toggle('active', s.styles[selectedCoord] === 'b');
+    const filled = Object.keys(s.cells).length;
+    document.getElementById('status-sub').textContent = `${s.name} • ${filled} filled • ${s.cols}×${s.rows}`;
+  }
+
+  function renderTabs() {
+    tabsScroll.innerHTML = sheets.map(s => `
+      <button type="button" class="s-tab ${s.id === activeId ? 'active' : ''}" data-sid="${s.id}">${escapeHTML(s.name)}</button>
+    `).join('');
+
+    tabsScroll.querySelectorAll('.s-tab').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        if (fxDirty) await commitCellValue(selectedCoord, fxInput.value);
+        activeId = Number(btn.dataset.sid);
+        localStorage.setItem('sl_active_id', String(activeId));
+        selectedCoord = 'A1';
+        renderAll();
+      });
+    });
+  }
+
+  function renderGrid() {
+    const s = getCurrentSheet();
+    if (!s) return;
+    activeId = s.id;
+    localStorage.setItem('sl_active_id', String(activeId));
+
+    const sel = parseCoord(selectedCoord);
+
+    let html = '<thead><tr><th class="corner-cell"></th>';
+    for (let c = 0; c < s.cols; c++) {
+      html += `<th class="col-hdr ${c === sel.c ? 'active-hdr' : ''}">${colToLetter(c)}</th>`;
+    }
+    html += '</tr></thead><tbody>';
+
+    for (let r = 0; r < s.rows; r++) {
+      html += `<tr><td class="row-hdr ${r === sel.r ? 'active-hdr' : ''}">${r + 1}</td>`;
+      for (let c = 0; c < s.cols; c++) {
+        const coord = makeCoord(c, r);
+        const raw = s.cells[coord] ?? '';
+        const isFormula = String(raw).trim().startsWith('=');
+        const val = evalCell(coord, s);
+        const isErr = typeof val === 'string' && val.startsWith('#');
+        const isNum = typeof val === 'number';
+        const isBold = s.styles[coord] === 'b';
+        const isSel = coord === selectedCoord;
+
+        const cls = [
+          'data-cell',
+          isNum ? 'num' : '',
+          isFormula ? 'formula' : '',
+          isBold ? 'bold' : '',
+          isErr ? 'err' : '',
+          isSel ? 'selected' : ''
+        ].filter(Boolean).join(' ');
+
+        html += `<td class="${cls}" data-coord="${coord}">${escapeHTML(String(val))}</td>`;
+      }
+      html += '</tr>';
+    }
+    html += '</tbody>';
+    tableEl.innerHTML = html;
+  }
+
+  function renderAll() {
+    renderTabs();
+    renderGrid();
+    syncFormulaBar();
+  }
+
+  // --- Commit Cell Value ---
+  async function commitCellValue(coord, newVal) {
+    const s = getCurrentSheet();
+    if (!s) return;
+    const trimmed = String(newVal).trim();
+    if (trimmed === '') delete s.cells[coord];
+    else s.cells[coord] = newVal;
+    fxDirty = false;
+    await saveSheet();
+    renderGrid();
+    syncFormulaBar();
+  }
+
+  // Event delegation on grid (single listener, supports tap-to-select & tap-again-to-edit)
+  tableEl.addEventListener('click', async (e) => {
+    const td = e.target.closest('.data-cell');
+    if (!td) return;
+    const targetCoord = td.dataset.coord;
+
+    // If typing a formula like "=SUM(" and user taps another cell, insert its coordinate!
+    if (document.activeElement === fxInput && fxInput.value.trim().startsWith('=') && targetCoord !== selectedCoord) {
+      const val = fxInput.value;
+      const pos = fxInput.selectionStart ?? val.length;
+      const before = val.slice(0, pos);
+      if (/[(=,+\-*/:]$/.test(before.trim())) {
+        fxInput.value = val.slice(0, pos) + targetCoord + val.slice(pos);
+        fxInput.setSelectionRange(pos + targetCoord.length, pos + targetCoord.length);
+        fxDirty = true;
+        fxInput.focus();
+        return;
+      }
+    }
+
+    if (targetCoord === selectedCoord) {
+      fxInput.focus();
+      return;
+    }
+
+    if (fxDirty) await commitCellValue(selectedCoord, fxInput.value);
+    selectedCoord = targetCoord;
+    renderGrid();
+    syncFormulaBar();
+  });
+
+  // Formula bar events
+  fxInput.addEventListener('input', () => { fxDirty = true; });
+  fxInput.addEventListener('blur', () => {
+    if (fxDirty) commitCellValue(selectedCoord, fxInput.value);
+  });
+  fxInput.addEventListener('keydown', async (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      await commitCellValue(selectedCoord, fxInput.value);
+      const s = getCurrentSheet();
+      const { c, r } = parseCoord(selectedCoord);
+      const nextR = Math.min((s?.rows || 20) - 1, r + 1);
+      selectedCoord = makeCoord(c, nextR);
+      renderGrid();
+      syncFormulaBar();
+    }
+  });
+
+  document.getElementById('btn-apply').addEventListener('click', async () => {
+    await commitCellValue(selectedCoord, fxInput.value);
+    fxInput.blur();
+  });
+
+  document.getElementById('btn-clear-cell').addEventListener('click', async () => {
+    fxInput.value = '';
+    await commitCellValue(selectedCoord, '');
+  });
+
+  btnBold.addEventListener('click', async () => {
+    const s = getCurrentSheet();
+    if (!s) return;
+    if (s.styles[selectedCoord] === 'b') delete s.styles[selectedCoord];
+    else s.styles[selectedCoord] = 'b';
+    await saveSheet();
+    renderGrid();
+    syncFormulaBar();
+  });
+
+  // Quick Formula Chips
+  document.getElementById('fx-chips').addEventListener('click', (e) => {
+    const chip = e.target.closest('.f-chip');
+    if (!chip) return;
+    const ins = chip.dataset.ins;
+    const pos = fxInput.selectionStart ?? fxInput.value.length;
+    const end = fxInput.selectionEnd ?? pos;
+    fxInput.value = fxInput.value.slice(0, pos) + ins + fxInput.value.slice(end);
+    const nextPos = pos + ins.length;
+    fxInput.setSelectionRange(nextPos, nextPos);
+    fxDirty = true;
+    fxInput.focus();
+  });
+
+  // Dynamic +Row / +Col
+  document.getElementById('btn-add-row').addEventListener('click', async () => {
+    const s = getCurrentSheet();
+    if (!s) return;
+    if (s.rows >= MAX_ROWS) return showToast(`Max ${MAX_ROWS} rows reached`);
+    s.rows = Math.min(MAX_ROWS, s.rows + 5);
+    await saveSheet();
+    renderGrid();
+    syncFormulaBar();
+    showToast(`Expanded to ${s.rows} rows`);
+  });
+
+  document.getElementById('btn-add-col').addEventListener('click', async () => {
+    const s = getCurrentSheet();
+    if (!s) return;
+    if (s.cols >= MAX_COLS) return showToast(`Max ${MAX_COLS} columns (A–P) reached`);
+    s.cols = Math.min(MAX_COLS, s.cols + 2);
+    await saveSheet();
+    renderGrid();
+    syncFormulaBar();
+    showToast(`Expanded to ${s.cols} columns`);
+  });
+
+  // --- CSV Export & Import ---
+  document.getElementById('btn-export-csv').addEventListener('click', () => {
+    const s = getCurrentSheet();
+    if (!s) return;
+    let maxR = 0, maxC = 0;
+    Object.keys(s.cells).forEach(k => {
+      const { c, r } = parseCoord(k);
+      if (r > maxR) maxR = r;
+      if (c > maxC) maxC = c;
+    });
+    const lines = [];
+    for (let r = 0; r <= maxR; r++) {
+      const row = [];
+      for (let c = 0; c <= maxC; c++) {
+        const val = evalCell(makeCoord(c, r), s);
+        const str = String(val ?? '');
+        row.push(str.includes(',') || str.includes('"') || str.includes('\n') ? `"${str.replace(/"/g, '""')}"` : str);
+      }
+      lines.push(row.join(','));
+    }
+    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${s.name.replace(/\s+/g, '_')}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('CSV exported');
+  });
+
+  const csvFile = document.getElementById('csv-file');
+  document.getElementById('btn-import-csv').addEventListener('click', () => csvFile.click());
+  csvFile.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      const s = getCurrentSheet();
+      if (!s) return;
+      const newCells = {};
+      const lines = ev.target.result.split(/\r?\n/).filter(l => l.trim() !== '').slice(0, MAX_ROWS);
+      let importedCols = s.cols;
+      lines.forEach((line, rIdx) => {
+        const cols = parseCSVLine(line).slice(0, MAX_COLS);
+        if (cols.length > importedCols) importedCols = cols.length;
+        cols.forEach((val, cIdx) => {
+          const clean = val.trim();
+          if (clean !== '') newCells[makeCoord(cIdx, rIdx)] = clean;
+        });
+      });
+      s.rows = Math.max(s.rows, Math.min(MAX_ROWS, lines.length + 4));
+      s.cols = Math.min(MAX_COLS, importedCols);
+      s.cells = newCells;
+      s.styles = {};
+      await saveSheet();
+      renderAll();
+      showToast(`Imported ${lines.length} rows`);
+    };
+    reader.readAsText(file);
+    csvFile.value = '';
+  });
+
+  // --- Sheets Manager ---
+  const overlay = document.getElementById('overlay');
+  const sheetModal = document.getElementById('sheet');
+
+  function renderSheetsModal() {
+    const wrap = document.getElementById('sheets-list');
+    wrap.innerHTML = sheets.map(s => `
+      <div class="sheet-item">
+        <span style="font-weight:800; font-size:14px;">${escapeHTML(s.name)}</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="fx-btn s-open" data-sid="${s.id}">Open</button>
+          ${sheets.length > 1 ? `<button type="button" class="del-btn s-del" data-sid="${s.id}">Del</button>` : ''}
+        </div>
+      </div>
+    `).join('');
+
+    wrap.querySelectorAll('.s-open').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeId = Number(btn.dataset.sid);
+        localStorage.setItem('sl_active_id', String(activeId));
+        selectedCoord = 'A1';
+        closeModal();
+        renderAll();
+      });
+    });
+
+    wrap.querySelectorAll('.s-del').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const delId = Number(btn.dataset.sid);
+        await dbDelete(delId);
+        sheets = sheets.filter(x => x.id !== delId);
+        if (activeId === delId) activeId = sheets[0].id;
+        renderSheetsModal();
+        renderAll();
+      });
+    });
+  }
+
+  function openModal() {
+    renderSheetsModal();
+    overlay.classList.add('active');
+    sheetModal.classList.add('active');
+  }
+  function closeModal() {
+    overlay.classList.remove('active');
+    sheetModal.classList.remove('active');
+  }
+
+  document.getElementById('btn-manage').addEventListener('click', openModal);
+  document.getElementById('btn-close-sheet').addEventListener('click', closeModal);
+  overlay.addEventListener('click', closeModal);
+
+  document.getElementById('btn-add-sheet').addEventListener('click', async () => {
+    const inp = document.getElementById('in-new-sheet');
+    const name = inp.value.trim() || `Sheet ${sheets.length + 1}`;
+    const created = { id: Date.now(), name, cols: 8, rows: 20, styles: {}, cells: {}, updatedAt: Date.now() };
+    sheets.push(created);
+    await dbPut(created);
+    activeId = created.id;
+    selectedCoord = 'A1';
+    inp.value = '';
+    closeModal();
+    renderAll();
+    showToast(`Created "${name}"`);
+  });
+
+  // --- Boot ---
+  async function boot() {
+    try { await openDB(); } catch { showToast('Using fallback storage'); }
+    sheets = await dbGetAll();
+    if (!sheets.length) {
+      const starter = createStarterSheet('Budget');
+      sheets = [starter];
+      await dbPut(starter);
+    }
+    sheets.sort((a, b) => a.id - b.id);
+    renderAll();
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

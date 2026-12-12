@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Poster Layout Studio</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #09090b;
+  --surface: #141418;
+  --surface-2: #1f1f26;
+  --border: rgba(255, 255, 255, 0.09);
+  --text: #fafafa;
+  --sub: #a1a1aa;
+  --muted: #71717a;
+  --primary: #3b82f6;
+  --primary-soft: rgba(59, 130, 246, 0.16);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --safe-t: env(safe-area-inset-top, 10px);
+  --safe-b: env(safe-area-inset-bottom, 10px);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+.app {
+  max-width: 520px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  position: relative;
+}
+
+/* ── Preview Stage ── */
+.stage {
+  height: 46dvh;
+  min-height: 250px;
+  background: radial-gradient(circle at 50% 40%, #1c1c24 0%, #09090b 100%);
+  border-bottom: 1px solid var(--border);
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--safe-t) + 8px) 16px 14px;
+  flex-shrink: 0;
+}
+
+canvas#poster-canvas {
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: 10px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65);
+  display: block;
+}
+
+.stage-btn {
+  position: absolute;
+  top: calc(var(--safe-t) + 10px);
+  height: 38px;
+  border-radius: 12px;
+  background: rgba(20, 20, 26, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: transform 0.12s;
+  z-index: 10;
+}
+.stage-btn:active { transform: scale(0.93); }
+.stage-btn svg { width: 16px; height: 16px; fill: currentColor; }
+
+.btn-shuffle { left: 14px; padding: 0 12px; }
+.btn-export-top {
+  right: 14px;
+  padding: 0 14px;
+  background: var(--primary);
+  border-color: transparent;
+  box-shadow: 0 4px 16px rgba(59, 130, 246, 0.35);
+}
+
+/* ── Control Tabs ── */
+.tabs {
+  display: flex;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 6px 12px;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.tab-btn {
+  flex: 1;
+  height: 36px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--sub);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.tab-btn svg { width: 15px; height: 15px; fill: currentColor; }
+.tab-btn.active { background: var(--surface-2); color: var(--text); }
+
+/* ── Panel Container ── */
+.panels {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 14px 16px calc(22px + var(--safe-b));
+}
+.panels::-webkit-scrollbar { display: none; }
+
+.panel { display: none; flex-direction: column; gap: 16px; }
+.panel.active { display: flex; }
+
+.section-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+
+/* Chips & Grids */
+.chip-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 2px;
+}
+.chip-row::-webkit-scrollbar { display: none; }
+
+.chip {
+  padding: 9px 14px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--sub);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.chip.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--text);
+}
+.chip:active { transform: scale(0.95); }
+
+.ratio-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.ratio-btn {
+  padding: 10px 6px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--sub);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+.ratio-btn span { font-size: 10px; color: var(--muted); font-weight: 600; }
+.ratio-btn.active { background: var(--primary-soft); border-color: var(--primary); color: var(--text); }
+
+/* Inputs */
+.field { display: flex; flex-direction: column; gap: 6px; }
+.input, .textarea {
+  width: 100%;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 11px 13px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.input:focus, .textarea:focus { border-color: var(--primary); }
+.textarea { resize: none; min-height: 68px; line-height: 1.4; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Sliders */
+.slider-wrap { display: flex; flex-direction: column; gap: 6px; }
+.slider-head { display: flex; justify-content: space-between; align-items: center; }
+.slider-head span:first-child { font-size: 12.5px; font-weight: 700; color: var(--sub); }
+.slider-val {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-variant-numeric: tabular-nums;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  height: 6px;
+  background: var(--surface-2);
+  border-radius: 4px;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  border: 3px solid var(--primary);
+  margin-top: -8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+}
+
+/* Toggle Switch */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 11px 14px;
+  cursor: pointer;
+}
+.toggle-row span { font-size: 13.5px; font-weight: 700; color: var(--text); }
+.switch {
+  width: 44px;
+  height: 24px;
+  background: var(--surface-2);
+  border-radius: 99px;
+  position: relative;
+  transition: background 0.2s;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.toggle-row input { display: none; }
+.toggle-row input:checked + .switch { background: var(--primary); }
+.toggle-row input:checked + .switch::after { transform: translateX(20px); }
+
+/* Palette Swatches */
+.palette-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.palette-card {
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 8px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: transform 0.12s, border-color 0.15s;
+}
+.palette-card:active { transform: scale(0.96); }
+.palette-card.active { border-color: var(--primary); }
+.swatch-bar {
+  height: 24px;
+  border-radius: 7px;
+  display: flex;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.08);
+}
+.swatch-bar div { flex: 1; }
+.palette-name { font-size: 11.5px; font-weight: 700; color: var(--sub); text-align: center; }
+
+/* Color Pickers */
+.color-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.color-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.color-box span { font-size: 12px; font-weight: 700; color: var(--sub); }
+.color-box input[type="color"] {
+  -webkit-appearance: none;
+  border: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: none;
+  cursor: pointer;
+}
+.color-box input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.color-box input[type="color"]::-webkit-color-swatch { border: 1.5px solid var(--border); border-radius: 7px; }
+
+/* Media Upload */
+.media-actions { display: flex; gap: 10px; }
+.btn-media {
+  flex: 1;
+  height: 46px;
+  border-radius: 13px;
+  border: 1.5px dashed var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+}
+.btn-media:active { transform: scale(0.97); }
+.btn-media svg { width: 18px; height: 18px; fill: currentColor; }
+.btn-media.danger { flex: 0.45; border-style: solid; color: #f87171; background: rgba(239,68,68,0.1); border-color: rgba(239,68,68,0.25); }
+
+input[type="file"] { display: none; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-t) + 56px);
+  left: 50%;
+  transform: translate(-50%, -12px);
+  background: #fafafa;
+  color: #09090b;
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.2s;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Live Poster Preview -->
+  <div class="stage">
+    <button class="stage-btn btn-shuffle" id="btn-shuffle" title="Randomize Style">
+      <svg viewBox="0 0 24 24"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg>
+      Remix
+    </button>
+    <canvas id="poster-canvas"></canvas>
+    <button class="stage-btn btn-export-top" id="btn-export">
+      <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+      Export
+    </button>
+  </div>
+
+  <!-- Navigation Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="layout">
+      <svg viewBox="0 0 24 24"><path d="M3 13h8V3H3v10zm0 8h8v-6H3v6zm10 0h8V11h-8v10zm0-18v6h8V3h-8z"/></svg>
+      Layout
+    </button>
+    <button class="tab-btn" data-tab="text">
+      <svg viewBox="0 0 24 24"><path d="M5 4v3h5.5v12h3V7H19V4z"/></svg>
+      Text
+    </button>
+    <button class="tab-btn" data-tab="media">
+      <svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+      Media
+    </button>
+    <button class="tab-btn" data-tab="style">
+      <svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 000 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8z"/></svg>
+      Style
+    </button>
+  </div>
+
+  <!-- Control Panels -->
+  <div class="panels">
+
+    <!-- LAYOUT PANEL -->
+    <div class="panel active" id="panel-layout">
+      <div>
+        <div class="section-label">Poster Template</div>
+        <div class="chip-row" id="layout-chips">
+          <button class="chip active" data-layout="editorial">Editorial</button>
+          <button class="chip" data-layout="swiss">Swiss Grid</button>
+          <button class="chip" data-layout="event">Event / Gig</button>
+          <button class="chip" data-layout="minimal">Minimal</button>
+          <button class="chip" data-layout="split">Split Block</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Aspect Ratio</div>
+        <div class="ratio-grid" id="ratio-grid">
+          <button class="ratio-btn active" data-ratio="4:5">4:5<span>Post</span></button>
+          <button class="ratio-btn" data-ratio="3:4">3:4<span>Poster</span></button>
+          <button class="ratio-btn" data-ratio="1:1">1:1<span>Square</span></button>
+          <button class="ratio-btn" data-ratio="9:16">9:16<span>Story</span></button>
+        </div>
+      </div>
+
+      <label class="toggle-row">
+        <span>Outer Border Frame</span>
+        <input type="checkbox" id="opt-frame" checked>
+        <div class="switch"></div>
+      </label>
+
+      <label class="toggle-row">
+        <span>Vintage Paper Grain</span>
+        <input type="checkbox" id="opt-grain" checked>
+        <div class="switch"></div>
+      </label>
+    </div>
+
+    <!-- TEXT PANEL -->
+    <div class="panel" id="panel-text">
+      <div class="field">
+        <div class="section-label">Eyebrow / Tag</div>
+        <input type="text" class="input" id="in-tag" value="DESIGN EXHIBITION • VOL. 04" maxlength="48">
+      </div>
+
+      <div class="field">
+        <div class="section-label">Main Headline (Enter for new line)</div>
+        <textarea class="textarea" id="in-title">MODERN
+FORM &
+SPACE</textarea>
+      </div>
+
+      <div class="field">
+        <div class="section-label">Subtitle / Description</div>
+        <input type="text" class="input" id="in-sub" value="Exploring bold geometry, type, and visual rhythm." maxlength="90">
+      </div>
+
+      <div class="two-col">
+        <div class="field">
+          <div class="section-label">Footer Left</div>
+          <input type="text" class="input" id="in-fl" value="NOV 30 • 7 PM" maxlength="30">
+        </div>
+        <div class="field">
+          <div class="section-label">Footer Right</div>
+          <input type="text" class="input" id="in-fr" value="STUDIO HALL" maxlength="30">
+        </div>
+      </div>
+
+      <div>
+        <div class="section-label">Typography</div>
+        <div class="chip-row" id="font-chips">
+          <button class="chip active" data-font="sans">Modern Sans</button>
+          <button class="chip" data-font="serif">Editorial Serif</button>
+          <button class="chip" data-font="mono">Tech Mono</button>
+          <button class="chip" data-font="impact">Heavy Display</button>
+        </div>
+      </div>
+
+      <div class="slider-wrap">
+        <div class="slider-head"><span>Headline Scale</span><span class="slider-val" id="val-scale">100%</span></div>
+        <input type="range" id="in-scale" min="65" max="145" value="100">
+      </div>
+    </div>
+
+    <!-- MEDIA PANEL -->
+    <div class="panel" id="panel-media">
+      <input type="file" id="img-input" accept="image/png,image/jpeg,image/webp">
+      <div class="media-actions">
+        <button class="btn-media" id="btn-upload">
+          <svg viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
+          Upload Photo
+        </button>
+        <button class="btn-media danger" id="btn-clear-img">Clear</button>
+      </div>
+
+      <div class="slider-wrap">
+        <div class="slider-head"><span>Image Zoom</span><span class="slider-val" id="val-zoom">100%</span></div>
+        <input type="range" id="in-zoom" min="100" max="220" value="100">
+      </div>
+
+      <div class="slider-wrap">
+        <div class="slider-head"><span>Image Vertical Shift</span><span class="slider-val" id="val-offset">0%</span></div>
+        <input type="range" id="in-offset" min="-50" max="50" value="0">
+      </div>
+
+      <div class="slider-wrap">
+        <div class="slider-head"><span>Overlay Dim</span><span class="slider-val" id="val-dim">35%</span></div>
+        <input type="range" id="in-dim" min="0" max="85" value="35">
+      </div>
+    </div>
+
+    <!-- STYLE PANEL -->
+    <div class="panel" id="panel-style">
+      <div>
+        <div class="section-label">Curated Palettes</div>
+        <div class="palette-grid" id="palette-grid"></div>
+      </div>
+
+      <div>
+        <div class="section-label">Custom Colors</div>
+        <div class="color-grid">
+          <div class="color-box"><span>BG</span><input type="color" id="col-bg" value="#f5f0e6"></div>
+          <div class="color-box"><span>Accent</span><input type="color" id="col-accent" value="#e11d48"></div>
+          <div class="color-box"><span>Text</span><input type="color" id="col-text" value="#111111"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('poster-canvas');
+  const ctx = canvas.getContext('2d');
+  const toastEl = document.getElementById('toast');
+
+  const RATIOS = {
+    '4:5':  { w: 1080, h: 1350 },
+    '3:4':  { w: 1200, h: 1600 },
+    '1:1':  { w: 1080, h: 1080 },
+    '9:16': { w: 1080, h: 1920 }
+  };
+
+  const FONTS = {
+    sans:   'system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
+    serif:  'Georgia, "Times New Roman", Times, serif',
+    mono:   'ui-monospace, "Cascadia Code", "SF Mono", Menlo, monospace',
+    impact: 'Impact, "Arial Black", "Helvetica Neue", sans-serif'
+  };
+
+  const PALETTES = [
+    { name: 'Swiss Cream', bg: '#f5f0e6', accent: '#e11d48', text: '#111111' },
+    { name: 'Acid Volt',   bg: '#0a0a0c', accent: '#c6ff00', text: '#fafafa' },
+    { name: 'Cobalt Ink',  bg: '#0f172a', accent: '#38bdf8', text: '#f8fafc' },
+    { name: 'Sunset Pop',  bg: '#ff5722', accent: '#18181b', text: '#fff7ed' },
+    { name: 'Forest Gold', bg: '#0c241b', accent: '#eab308', text: '#ecfdf5' },
+    { name: 'Lilac Mono',  bg: '#ede9fe', accent: '#6d28d9', text: '#1e1b4b' }
+  ];
+
+  const state = {
+    layout: 'editorial',
+    ratio: '4:5',
+    frame: true,
+    grain: true,
+    tag: 'DESIGN EXHIBITION • VOL. 04',
+    title: 'MODERN\nFORM &\nSPACE',
+    sub: 'Exploring bold geometry, type, and visual rhythm.',
+    fl: 'NOV 30 • 7 PM',
+    fr: 'STUDIO HALL',
+    font: 'sans',
+    titleScale: 100,
+    bg: '#f5f0e6',
+    accent: '#e11d48',
+    text: '#111111',
+    img: null,
+    imgZoom: 100,
+    imgOffset: 0,
+    imgDim: 35
+  };
+
+  // Pre-rendered grain tile for fast offline compositing
+  const grainCanvas = document.createElement('canvas');
+  grainCanvas.width = 180;
+  grainCanvas.height = 180;
+  const gCtx = grainCanvas.getContext('2d');
+  const gImg = gCtx.createImageData(180, 180);
+  for (let i = 0; i < gImg.data.length; i += 4) {
+    const v = Math.random() * 255;
+    gImg.data[i] = v;
+    gImg.data[i + 1] = v;
+    gImg.data[i + 2] = v;
+    gImg.data[i + 3] = 16;
+  }
+  gCtx.putImageData(gImg, 0, 0);
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+  }
+
+  function hexToRgba(hex, alpha) {
+    const c = hex.replace('#', '');
+    const n = parseInt(c.length === 3 ? c.split('').map(x => x + x).join('') : c, 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+  }
+
+  function drawCoverImage(img, x, y, w, h, radius = 0) {
+    ctx.save();
+    if (radius > 0) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, radius);
+      ctx.clip();
+    } else {
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+    }
+
+    const zoom = state.imgZoom / 100;
+    const imgRatio = img.width / img.height;
+    const boxRatio = w / h;
+    let dw = w, dh = h;
+    if (imgRatio > boxRatio) {
+      dh = h * zoom;
+      dw = dh * imgRatio;
+    } else {
+      dw = w * zoom;
+      dh = dw / imgRatio;
+    }
+    const dx = x + (w - dw) / 2;
+    const dy = y + (h - dh) / 2 + (state.imgOffset / 100) * h;
+    ctx.drawImage(img, dx, dy, dw, dh);
+
+    if (state.imgDim > 0) {
+      ctx.fillStyle = `rgba(0, 0, 0, ${state.imgDim / 100})`;
+      ctx.fillRect(x, y, w, h);
+    }
+    ctx.restore();
+  }
+
+  function drawAbstractArt(x, y, w, h, radius = 0) {
+    ctx.save();
+    ctx.beginPath();
+    if (radius > 0) ctx.roundRect(x, y, w, h, radius);
+    else ctx.rect(x, y, w, h);
+    ctx.clip();
+
+    // Soft geometric backdrop when no photo is uploaded
+    ctx.fillStyle = hexToRgba(state.text, 0.06);
+    ctx.fillRect(x, y, w, h);
+
+    ctx.fillStyle = state.accent;
+    ctx.beginPath();
+    ctx.arc(x + w * 0.68, y + h * 0.42, Math.min(w, h) * 0.34, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = hexToRgba(state.text, 0.88);
+    ctx.beginPath();
+    ctx.arc(x + w * 0.34, y + h * 0.62, Math.min(w, h) * 0.24, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = state.bg;
+    ctx.lineWidth = Math.max(4, w * 0.012);
+    ctx.beginPath();
+    ctx.moveTo(x, y + h * 0.5);
+    ctx.lineTo(x + w, y + h * 0.5);
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function wrapLines(text, maxWidth) {
+    const rawLines = (text || '').split('\n');
+    const out = [];
+    rawLines.forEach(raw => {
+      const words = raw.split(' ');
+      let line = '';
+      words.forEach(word => {
+        const test = line ? line + ' ' + word : word;
+        if (ctx.measureText(test).width > maxWidth && line) {
+          out.push(line);
+          line = word;
+        } else {
+          line = test;
+        }
+      });
+      if (line || raw === '') out.push(line);
+    });
+    return out;
+  }
+
+  function render() {
+    const { w, h } = RATIOS[state.ratio];
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+
+    const fontFamily = FONTS[state.font];
+    const pad = Math.round(w * 0.075);
+    const scaleFactor = state.titleScale / 100;
+
+    // 1. Base Background
+    ctx.fillStyle = state.bg;
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Layout Specific Rendering
+    if (state.layout === 'editorial') {
+      // Top Eyebrow & Divider
+      ctx.fillStyle = state.accent;
+      ctx.font = `800 ${Math.round(w * 0.025)}px ${fontFamily}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(state.tag.toUpperCase(), pad, pad);
+
+      ctx.fillStyle = hexToRgba(state.text, 0.2);
+      ctx.fillRect(pad, pad + w * 0.045, w - pad * 2, 2);
+
+      // Headline
+      const headSize = Math.round(w * 0.125 * scaleFactor);
+      ctx.fillStyle = state.text;
+      ctx.font = `900 ${headSize}px ${fontFamily}`;
+      const lines = wrapLines(state.title, w - pad * 2);
+      let y = pad + w * 0.075;
+      lines.forEach(line => {
+        ctx.fillText(line, pad, y);
+        y += headSize * 0.98;
+      });
+
+      // Feature Visual Frame
+      const imgTop = Math.min(h * 0.56, y + pad * 0.35);
+      const footerSpace = pad * 2.2;
+      const imgH = Math.max(h * 0.24, h - imgTop - footerSpace);
+      if (state.img) drawCoverImage(state.img, pad, imgTop, w - pad * 2, imgH, 18);
+      else drawAbstractArt(pad, imgTop, w - pad * 2, imgH, 18);
+
+      // Subtitle & Footer
+      const footY = h - pad - w * 0.03;
+      ctx.fillStyle = hexToRgba(state.text, 0.72);
+      ctx.font = `600 ${Math.round(w * 0.026)}px ${fontFamily}`;
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(state.sub, pad, footY - w * 0.045);
+
+      ctx.fillStyle = state.text;
+      ctx.font = `800 ${Math.round(w * 0.024)}px ${fontFamily}`;
+      ctx.fillText(state.fl.toUpperCase(), pad, footY);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = state.accent;
+      ctx.fillText(state.fr.toUpperCase(), w - pad, footY);
+    }
+
+    else if (state.layout === 'swiss') {
+      // Swiss Grid Lines
+      ctx.strokeStyle = hexToRgba(state.text, 0.14);
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(w * 0.36, pad);
+      ctx.lineTo(w * 0.36, h - pad);
+      ctx.moveTo(pad, h * 0.44);
+      ctx.lineTo(w - pad, h * 0.44);
+      ctx.stroke();
+
+      // Top Left Accent Block
+      const blockW = w * 0.36 - pad - 14;
+      const blockH = h * 0.44 - pad - 14;
+      ctx.fillStyle = state.accent;
+      ctx.fillRect(pad, pad, blockW, blockH);
+
+      // Vertical Tag inside block
+      ctx.save();
+      ctx.translate(pad + 22, pad + blockH - 22);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillStyle = state.bg;
+      ctx.font = `800 ${Math.round(w * 0.022)}px ${fontFamily}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillText(state.tag.toUpperCase(), 0, 0);
+      ctx.restore();
+
+      // Top Right Visual
+      const visX = w * 0.36 + 14;
+      const visW = w - pad - visX;
+      if (state.img) drawCoverImage(state.img, visX, pad, visW, blockH, 0);
+      else drawAbstractArt(visX, pad, visW, blockH, 0);
+
+      // Giant Headline below horizontal rule
+      const headSize = Math.round(w * 0.135 * scaleFactor);
+      ctx.fillStyle = state.text;
+      ctx.font = `900 ${headSize}px ${fontFamily}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      let y = h * 0.44 + 28;
+      wrapLines(state.title, w - pad * 2).forEach(line => {
+        ctx.fillText(line, pad, y);
+        y += headSize * 0.95;
+      });
+
+      // Bottom Metadata Columns
+      const footY = h - pad;
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = hexToRgba(state.text, 0.72);
+      ctx.font = `600 ${Math.round(w * 0.025)}px ${fontFamily}`;
+      wrapLines(state.sub, w - w * 0.36 - pad - 14).slice(0, 2).forEach((l, i, arr) => {
+        ctx.fillText(l, visX, footY - (arr.length - 1 - i) * (w * 0.034));
+      });
+
+      ctx.fillStyle = state.text;
+      ctx.font = `800 ${Math.round(w * 0.024)}px ${fontFamily}`;
+      ctx.fillText(state.fl.toUpperCase(), pad, footY - w * 0.034);
+      ctx.fillStyle = state.accent;
+      ctx.fillText(state.fr.toUpperCase(), pad, footY);
+    }
+
+    else if (state.layout === 'event') {
+      // Full-bleed background visual
+      if (state.img) {
+        drawCoverImage(state.img, 0, 0, w, h, 0);
+      } else {
+        drawAbstractArt(0, 0, w, h, 0);
+      }
+
+      // Dramatic bottom & top gradient scrim for contrast
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      grad.addColorStop(0, hexToRgba(state.bg, 0.65));
+      grad.addColorStop(0.45, 'rgba(0,0,0,0.08)');
+      grad.addColorStop(1, hexToRgba(state.bg, 0.94));
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+
+      // Top Pill Badge
+      ctx.font = `800 ${Math.round(w * 0.024)}px ${fontFamily}`;
+      const tagText = state.tag.toUpperCase();
+      const pillW = Math.min(w - pad * 2, ctx.measureText(tagText).width + 44);
+      const pillH = Math.round(w * 0.058);
+      ctx.fillStyle = state.accent;
+      ctx.beginPath();
+      ctx.roundRect((w - pillW) / 2, pad, pillW, pillH, 999);
+      ctx.fill();
+
+      ctx.fillStyle = state.bg;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(tagText, w / 2, pad + pillH / 2 + 1);
+
+      // Bottom Centered Headline
+      const headSize = Math.round(w * 0.14 * scaleFactor);
+      ctx.font = `900 ${headSize}px ${fontFamily}`;
+      const lines = wrapLines(state.title, w - pad * 2);
+      const blockHeight = lines.length * headSize * 0.96;
+      let y = h - pad - w * 0.18 - blockHeight;
+
+      ctx.fillStyle = state.text;
+      ctx.textBaseline = 'top';
+      lines.forEach(line => {
+        ctx.fillText(line, w / 2, y);
+        y += headSize * 0.96;
+      });
+
+      // Subtitle
+      ctx.fillStyle = hexToRgba(state.text, 0.8);
+      ctx.font = `600 ${Math.round(w * 0.028)}px ${fontFamily}`;
+      ctx.fillText(state.sub, w / 2, h - pad - w * 0.11);
+
+      // Footer Bar
+      ctx.fillStyle = state.accent;
+      ctx.fillRect(pad, h - pad - w * 0.058, w - pad * 2, 3);
+
+      ctx.fillStyle = state.text;
+      ctx.font = `800 ${Math.round(w * 0.026)}px ${fontFamily}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'bottom';
+      ctx.fillText(state.fl.toUpperCase(), pad, h - pad);
+      ctx.textAlign = 'right';
+      ctx.fillText(state.fr.toUpperCase(), w - pad, h - pad);
+    }
+
+    else if (state.layout === 'minimal') {
+      // Generous negative space, centered visual card
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = hexToRgba(state.text, 0.6);
+      ctx.font = `700 ${Math.round(w * 0.022)}px ${fontFamily}`;
+      ctx.fillText(state.tag.toUpperCase(), w / 2, pad * 1.15);
+
+      const boxW = w * 0.64;
+      const boxH = h * 0.42;
+      const boxX = (w - boxW) / 2;
+      const boxY = pad * 2.1;
+      if (state.img) drawCoverImage(state.img, boxX, boxY, boxW, boxH, 14);
+      else drawAbstractArt(boxX, boxY, boxW, boxH, 14);
+
+      const headSize = Math.round(w * 0.095 * scaleFactor);
+      ctx.fillStyle = state.text;
+      ctx.font = `900 ${headSize}px ${fontFamily}`;
+      let y = boxY + boxH + pad * 0.75;
+      wrapLines(state.title, w - pad * 2.4).forEach(line => {
+        ctx.fillText(line, w / 2, y);
+        y += headSize * 1.02;
+      });
+
+      ctx.fillStyle = state.accent;
+      ctx.fillRect(w / 2 - 28, y + 12, 56, 4);
+
+      ctx.fillStyle = hexToRgba(state.text, 0.7);
+      ctx.font = `500 ${Math.round(w * 0.025)}px ${fontFamily}`;
+      ctx.fillText(state.sub, w / 2, y + 32);
+
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = hexToRgba(state.text, 0.85);
+      ctx.font = `700 ${Math.round(w * 0.022)}px ${fontFamily}`;
+      ctx.fillText(`${state.fl.toUpperCase()}   •   ${state.fr.toUpperCase()}`, w / 2, h - pad);
+    }
+
+    else if (state.layout === 'split') {
+      // Top half visual, bottom half bold accent/bg block
+      const splitY = Math.round(h * 0.52);
+      if (state.img) drawCoverImage(state.img, 0, 0, w, splitY, 0);
+      else drawAbstractArt(0, 0, w, splitY, 0);
+
+      // Accent ribbon
+      ctx.fillStyle = state.accent;
+      ctx.fillRect(0, splitY, w, 14);
+
+      ctx.fillStyle = state.bg;
+      ctx.fillRect(0, splitY + 14, w, h - splitY - 14);
+
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = state.accent;
+      ctx.font = `800 ${Math.round(w * 0.024)}px ${fontFamily}`;
+      ctx.fillText(state.tag.toUpperCase(), pad, splitY + 42);
+
+      const headSize = Math.round(w * 0.115 * scaleFactor);
+      ctx.fillStyle = state.text;
+      ctx.font = `900 ${headSize}px ${fontFamily}`;
+      let y = splitY + 42 + w * 0.045;
+      wrapLines(state.title, w - pad * 2).forEach(line => {
+        ctx.fillText(line, pad, y);
+        y += headSize * 0.96;
+      });
+
+      const footY = h - pad;
+      ctx.textBaseline = 'bottom';
+      ctx.fillStyle = hexToRgba(state.text, 0.72);
+      ctx.font = `600 ${Math.round(w * 0.025)}px ${fontFamily}`;
+      ctx.fillText(state.sub, pad, footY - w * 0.048);
+
+      ctx.fillStyle = state.text;
+      ctx.font = `800 ${Math.round(w * 0.024)}px ${fontFamily}`;
+      ctx.fillText(state.fl.toUpperCase(), pad, footY);
+      ctx.textAlign = 'right';
+      ctx.fillStyle = state.accent;
+      ctx.fillText(state.fr.toUpperCase(), w - pad, footY);
+    }
+
+    // 3. Optional Outer Border Frame
+    if (state.frame) {
+      ctx.strokeStyle = hexToRgba(state.text, 0.22);
+      ctx.lineWidth = Math.max(4, Math.round(w * 0.005));
+      const inset = Math.round(w * 0.028);
+      ctx.strokeRect(inset, inset, w - inset * 2, h - inset * 2);
+    }
+
+    // 4. Optional Paper Grain Texture
+    if (state.grain) {
+      ctx.save();
+      const pattern = ctx.createPattern(grainCanvas, 'repeat');
+      ctx.fillStyle = pattern;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+  }
+
+  // ── UI Wiring ──
+  // Tabs
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // Layout Chips
+  document.querySelectorAll('#layout-chips .chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#layout-chips .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.layout = btn.dataset.layout;
+      render();
+    });
+  });
+
+  // Ratio Buttons
+  document.querySelectorAll('#ratio-grid .ratio-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#ratio-grid .ratio-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.ratio = btn.dataset.ratio;
+      render();
+    });
+  });
+
+  // Font Chips
+  document.querySelectorAll('#font-chips .chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#font-chips .chip').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      state.font = btn.dataset.font;
+      render();
+    });
+  });
+
+  // Toggles
+  document.getElementById('opt-frame').addEventListener('change', e => { state.frame = e.target.checked; render(); });
+  document.getElementById('opt-grain').addEventListener('change', e => { state.grain = e.target.checked; render(); });
+
+  // Text Inputs
+  const bindText = (id, key) => {
+    document.getElementById(id).addEventListener('input', e => {
+      state[key] = e.target.value;
+      render();
+    });
+  };
+  bindText('in-tag', 'tag');
+  bindText('in-title', 'title');
+  bindText('in-sub', 'sub');
+  bindText('in-fl', 'fl');
+  bindText('in-fr', 'fr');
+
+  // Sliders
+  document.getElementById('in-scale').addEventListener('input', e => {
+    state.titleScale = Number(e.target.value);
+    document.getElementById('val-scale').textContent = state.titleScale + '%';
+    render();
+  });
+  document.getElementById('in-zoom').addEventListener('input', e => {
+    state.imgZoom = Number(e.target.value);
+    document.getElementById('val-zoom').textContent = state.imgZoom + '%';
+    render();
+  });
+  document.getElementById('in-offset').addEventListener('input', e => {
+    state.imgOffset = Number(e.target.value);
+    document.getElementById('val-offset').textContent = state.imgOffset + '%';
+    render();
+  });
+  document.getElementById('in-dim').addEventListener('input', e => {
+    state.imgDim = Number(e.target.value);
+    document.getElementById('val-dim').textContent = state.imgDim + '%';
+    render();
+  });
+
+  // Color Pickers
+  const syncColorInputs = () => {
+    document.getElementById('col-bg').value = state.bg;
+    document.getElementById('col-accent').value = state.accent;
+    document.getElementById('col-text').value = state.text;
+  };
+  document.getElementById('col-bg').addEventListener('input', e => { state.bg = e.target.value; render(); });
+  document.getElementById('col-accent').addEventListener('input', e => { state.accent = e.target.value; render(); });
+  document.getElementById('col-text').addEventListener('input', e => { state.text = e.target.value; render(); });
+
+  // Build Palette Cards
+  const palGrid = document.getElementById('palette-grid');
+  PALETTES.forEach((p, idx) => {
+    const card = document.createElement('div');
+    card.className = 'palette-card' + (idx === 0 ? ' active' : '');
+    card.innerHTML = `
+      <div class="swatch-bar">
+        <div style="background:${p.bg}"></div>
+        <div style="background:${p.accent}"></div>
+        <div style="background:${p.text}"></div>
+      </div>
+      <div class="palette-name">${p.name}</div>
+    `;
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.palette-card').forEach(c => c.classList.remove('active'));
+      card.classList.add('active');
+      state.bg = p.bg;
+      state.accent = p.accent;
+      state.text = p.text;
+      syncColorInputs();
+      render();
+    });
+    palGrid.appendChild(card);
+  });
+
+  // Image Upload
+  const imgInput = document.getElementById('img-input');
+  document.getElementById('btn-upload').addEventListener('click', () => imgInput.click());
+  imgInput.addEventListener('change', e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        state.img = img;
+        render();
+        showToast('Photo added');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+    imgInput.value = '';
+  });
+
+  document.getElementById('btn-clear-img').addEventListener('click', () => {
+    state.img = null;
+    render();
+    showToast('Photo cleared');
+  });
+
+  // Remix Button (Randomize layout + palette + font)
+  document.getElementById('btn-shuffle').addEventListener('click', () => {
+    const layouts = ['editorial', 'swiss', 'event', 'minimal', 'split'];
+    const fonts = ['sans', 'serif', 'mono', 'impact'];
+    const p = PALETTES[Math.floor(Math.random() * PALETTES.length)];
+    state.layout = layouts[Math.floor(Math.random() * layouts.length)];
+    state.font = fonts[Math.floor(Math.random() * fonts.length)];
+    state.bg = p.bg;
+    state.accent = p.accent;
+    state.text = p.text;
+
+    document.querySelectorAll('#layout-chips .chip').forEach(b => b.classList.toggle('active', b.dataset.layout === state.layout));
+    document.querySelectorAll('#font-chips .chip').forEach(b => b.classList.toggle('active', b.dataset.font === state.font));
+    syncColorInputs();
+    render();
+    showToast('Remixed!');
+  });
+
+  // Export HD PNG
+  document.getElementById('btn-export').addEventListener('click', () => {
+    try {
+      const url = canvas.toDataURL('image/png', 1.0);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Poster_${state.layout}_${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      showToast('HD Poster Exported!');
+    } catch {
+      showToast('Export failed');
+    }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>

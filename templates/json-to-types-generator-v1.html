@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>JSON to Types Generator</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #09090b;
+  --surface: #141418;
+  --surface-2: #1f1f26;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #fafafa;
+  --sub: #a1a1aa;
+  --muted: #71717a;
+  --primary: #38bdf8;
+  --primary-soft: rgba(56, 189, 248, 0.16);
+  --on-primary: #082f49;
+  --ok: #22c55e;
+  --ok-soft: rgba(34, 197, 94, 0.15);
+  --err: #f43f5e;
+  --err-soft: rgba(244, 63, 94, 0.15);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --safe-t: env(safe-area-inset-top, 12px);
+  --safe-b: env(safe-area-inset-bottom, 12px);
+}
+
+[data-theme="light"] {
+  --bg: #f4f4f6;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --border: rgba(0, 0, 0, 0.08);
+  --text: #18181b;
+  --sub: #52525b;
+  --muted: #8c8c94;
+  --primary: #0284c7;
+  --primary-soft: rgba(2, 132, 199, 0.12);
+  --on-primary: #ffffff;
+  --ok: #16a34a;
+  --ok-soft: rgba(22, 163, 74, 0.12);
+  --err: #e11d48;
+  --err-soft: rgba(225, 29, 72, 0.11);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.25s, color 0.25s;
+}
+
+.app {
+  max-width: 640px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-t) + 8px) 16px 8px;
+  flex-shrink: 0;
+  gap: 8px;
+}
+.header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.header-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.header-title h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.15; }
+.header-title p { font-size: 11.5px; font-weight: 600; color: var(--sub); margin-top: 2px; }
+
+.header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.14s;
+}
+.icon-btn:active { transform: scale(0.91); }
+.icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.icon-sun { display: block; }
+.icon-moon { display: none; }
+[data-theme="light"] .icon-sun { display: none; }
+[data-theme="light"] .icon-moon { display: block; }
+
+/* ── Workspace ── */
+.workspace {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 6px 16px calc(28px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.workspace::-webkit-scrollbar { display: none; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.card-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--sub);
+}
+
+.controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.seg-group {
+  display: flex;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 3px;
+  gap: 3px;
+}
+.seg-btn {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--sub);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.seg-btn.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.root-name-in {
+  height: 34px;
+  width: 150px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  padding: 0 10px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  outline: none;
+}
+.root-name-in:focus { border-color: var(--primary); }
+
+.code-area {
+  width: 100%;
+  min-height: 155px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  padding: 12px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  resize: vertical;
+  outline: none;
+  tab-size: 2;
+  white-space: pre;
+  overflow-x: auto;
+}
+.code-area:focus { border-color: var(--primary); }
+.code-area.err { border-color: var(--err); }
+
+.out-box {
+  width: 100%;
+  min-height: 165px;
+  max-height: 320px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: 12px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre;
+  overflow: auto;
+}
+
+.mini-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mini-btn:active { transform: scale(0.94); }
+.mini-btn.primary {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.pill {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--sub);
+}
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.err { background: var(--err-soft); color: var(--err); }
+
+/* Bottom Sheet (Saved Schemas) */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  z-index: 40;
+}
+.overlay.active { opacity: 1; pointer-events: auto; }
+
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 640px;
+  max-height: 82dvh;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  border-radius: 26px 26px 0 0;
+  transform: translate(-50%, 100%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+.sheet.active { transform: translate(-50%, 0); }
+
+.sheet-handle { width: 42px; height: 5px; border-radius: 99px; background: var(--border); margin: 10px auto 0; }
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.sheet-title { font-size: 16.5px; font-weight: 800; }
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 14px 18px calc(20px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sheet-body::-webkit-scrollbar { display: none; }
+
+.saved-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+.saved-item:active { background: var(--surface-2); }
+.saved-name { font-size: 14px; font-weight: 800; color: var(--text); }
+.saved-sub { font-family: var(--mono); font-size: 11.5px; color: var(--sub); margin-top: 2px; }
+.del-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: none;
+  background: var(--err-soft);
+  color: var(--err);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.empty-note { text-align: center; padding: 28px 12px; color: var(--muted); font-size: 13px; font-weight: 600; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-t) + 12px);
+  left: 50%;
+  transform: translate(-50%, -18px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="header-icon">{T}</div>
+      <div class="header-title">
+        <h1>JSON to Types</h1>
+        <p>TS, Zod &amp; Python Dataclasses</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-save" title="Save JSON Sample">
+        <svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-open-saved" title="Saved Samples">
+        <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-theme" title="Toggle Theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+
+    <!-- JSON Input Card -->
+    <div class="card">
+      <div class="card-head">
+        <span class="card-label">JSON Payload</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="mini-btn" id="btn-format">Format</button>
+          <button type="button" class="mini-btn" id="btn-sample">Sample</button>
+          <button type="button" class="mini-btn" id="btn-clear">Clear</button>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="seg-group" id="target-seg">
+          <button type="button" class="seg-btn active" data-t="ts">TS Interface</button>
+          <button type="button" class="seg-btn" data-t="type">TS Type</button>
+          <button type="button" class="seg-btn" data-t="zod">Zod</button>
+          <button type="button" class="seg-btn" data-t="py">Python</button>
+        </div>
+        <input type="text" class="root-name-in" id="in-root" value="ApiResponse" placeholder="RootName" spellcheck="false" autocomplete="off">
+      </div>
+
+      <textarea class="code-area" id="in-json" spellcheck="false" placeholder='{\n  "id": 1,\n  "name": "Ada"\n}'></textarea>
+    </div>
+
+    <!-- Generated Types Card -->
+    <div class="card">
+      <div class="card-head">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="card-label">Generated Types</span>
+          <span class="pill ok" id="status-pill">Ready</span>
+        </div>
+        <button type="button" class="mini-btn primary" id="btn-copy">Copy Output</button>
+      </div>
+
+      <div class="out-box" id="out-box"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Saved Samples Drawer -->
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="saved-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <span class="sheet-title">Saved JSON Samples</span>
+    <button class="icon-btn" id="btn-close-saved" style="width:34px;height:34px;box-shadow:none;">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body" id="saved-list"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const SAMPLE_JSON = {
+    requestId: "req_9821",
+    active: true,
+    count: 2,
+    user: {
+      id: 101,
+      name: "Karthik Nair",
+      role: "developer",
+      tags: ["ts", "ui"]
+    },
+    items: [
+      { sku: "ITM-1", price: 499.5, inStock: true },
+      { sku: "ITM-2", price: 1299, inStock: false }
+    ]
+  };
+
+  // --- Theme ---
+  const savedTheme = localStorage.getItem('j2t_theme') || 'dark';
+  if (savedTheme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('j2t_theme', 'dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      localStorage.setItem('j2t_theme', 'light');
+    }
+  });
+
+  // --- Helpers ---
+  function escapeHTML(str = '') {
+    return str.replace(/[&<>'"]/g, t => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[t]));
+  }
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  }
+
+  function toPascal(str) {
+    const cleaned = (str || 'Root').replace(/[^a-zA-Z0-9]+/g, ' ').trim();
+    if (!cleaned) return 'Root';
+    const out = cleaned.split(/\s+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('');
+    return /^[0-9]/.test(out) ? 'Type' + out : out;
+  }
+
+  function toSnake(str) {
+    return (str || 'field')
+      .replace(/([a-z0-9])([A-Z])/g, '$1_$2')
+      .replace(/[^a-zA-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .toLowerCase() || 'field';
+  }
+
+  function singularize(name) {
+    if (name.length > 3 && name.endsWith('ies')) return name.slice(0, -3) + 'y';
+    if (name.length > 2 && name.endsWith('s') && !name.endsWith('ss')) return name.slice(0, -1);
+    return name;
+  }
+
+  function isValidIdent(k) {
+    return /^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(k);
+  }
+
+  // --- IndexedDB ---
+  const DB_NAME = 'json_to_types_db';
+  const STORE = 'samples';
+  let db = null;
+
+  function openDB() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = e => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains(STORE)) {
+          d.createObjectStore(STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => { db = req.result; res(); };
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  function dbOp(mode, fn) {
+    return new Promise((res, rej) => {
+      const tx = db.transaction(STORE, mode);
+      const req = fn(tx.objectStore(STORE));
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  // --- Type Generators ---
+  function generateTypes(jsonData, rootName, target) {
+    const blocks = [];
+    const seenNames = new Set();
+
+    function uniqueName(base) {
+      let cand = toPascal(base) || 'Model';
+      if (!seenNames.has(cand)) { seenNames.add(cand); return cand; }
+      let i = 2;
+      while (seenNames.has(`${cand}${i}`)) i++;
+      const finalName = `${cand}${i}`;
+      seenNames.add(finalName);
+      return finalName;
+    }
+
+    function mergeArrayObjects(arr) {
+      const merged = {};
+      const counts = {};
+      const objs = arr.filter(x => x && typeof x === 'object' && !Array.isArray(x));
+      objs.forEach(obj => {
+        Object.entries(obj).forEach(([k, v]) => {
+          counts[k] = (counts[k] || 0) + 1;
+          if (!(k in merged) || merged[k] === null || merged[k] === undefined) {
+            merged[k] = v;
+          }
+        });
+      });
+      return { merged, counts, totalObjs: objs.length };
+    }
+
+    // TypeScript Interface / Type
+    function resolveTS(val, hintName) {
+      if (val === null || val === undefined) return 'unknown';
+      if (typeof val === 'string') return 'string';
+      if (typeof val === 'number') return 'number';
+      if (typeof val === 'boolean') return 'boolean';
+      if (Array.isArray(val)) {
+        if (val.length === 0) return 'unknown[]';
+        const hasObj = val.some(x => x && typeof x === 'object' && !Array.isArray(x));
+        if (hasObj) {
+          const itemTypeName = uniqueName(singularize(hintName));
+          const { merged, counts, totalObjs } = mergeArrayObjects(val);
+          buildTSBlock(itemTypeName, merged, counts, totalObjs);
+          return `${itemTypeName}[]`;
+        }
+        const types = [...new Set(val.map(x => resolveTS(x, singularize(hintName))))];
+        const union = types.length > 1 ? `(${types.join(' | ')})` : types[0];
+        return `${union}[]`;
+      }
+      if (typeof val === 'object') {
+        const subName = uniqueName(hintName);
+        buildTSBlock(subName, val, null, 1);
+        return subName;
+      }
+      return 'unknown';
+    }
+
+    function buildTSBlock(name, obj, counts, totalObjs) {
+      const isType = target === 'type';
+      const lines = [];
+      lines.push(isType ? `export type ${name} = {` : `export interface ${name} {`);
+      Object.entries(obj).forEach(([k, v]) => {
+        const keyStr = isValidIdent(k) ? k : JSON.stringify(k);
+        const optional = counts && counts[k] < totalObjs ? '?' : '';
+        const t = resolveTS(v, `${name}_${k}`);
+        lines.push(`  ${keyStr}${optional}: ${t};`);
+      });
+      lines.push(isType ? '};' : '}');
+      blocks.push(lines.join('\n'));
+    }
+
+    // Zod Schema
+    function resolveZod(val, hintName) {
+      if (val === null || val === undefined) return 'z.unknown()';
+      if (typeof val === 'string') return 'z.string()';
+      if (typeof val === 'number') return 'z.number()';
+      if (typeof val === 'boolean') return 'z.boolean()';
+      if (Array.isArray(val)) {
+        if (val.length === 0) return 'z.array(z.unknown())';
+        const hasObj = val.some(x => x && typeof x === 'object' && !Array.isArray(x));
+        if (hasObj) {
+          const itemSchema = uniqueName(singularize(hintName) + 'Schema');
+          const { merged, counts, totalObjs } = mergeArrayObjects(val);
+          buildZodBlock(itemSchema, merged, counts, totalObjs);
+          return `z.array(${itemSchema})`;
+        }
+        const inner = resolveZod(val[0], singularize(hintName));
+        return `z.array(${inner})`;
+      }
+      if (typeof val === 'object') {
+        const subSchema = uniqueName(hintName + 'Schema');
+        buildZodBlock(subSchema, val, null, 1);
+        return subSchema;
+      }
+      return 'z.unknown()';
+    }
+
+    function buildZodBlock(schemaName, obj, counts, totalObjs) {
+      const lines = [];
+      lines.push(`export const ${schemaName} = z.object({`);
+      Object.entries(obj).forEach(([k, v]) => {
+        const keyStr = isValidIdent(k) ? k : JSON.stringify(k);
+        let zType = resolveZod(v, `${schemaName}_${k}`);
+        if (v === null) zType += '.nullable()';
+        if (counts && counts[k] < totalObjs) zType += '.optional()';
+        lines.push(`  ${keyStr}: ${zType},`);
+      });
+      lines.push('});');
+      blocks.push(lines.join('\n'));
+    }
+
+    // Python Dataclass
+    function resolvePy(val, hintName) {
+      if (val === null || val === undefined) return 'Any';
+      if (typeof val === 'string') return 'str';
+      if (typeof val === 'number') return Number.isInteger(val) ? 'int' : 'float';
+      if (typeof val === 'boolean') return 'bool';
+      if (Array.isArray(val)) {
+        if (val.length === 0) return 'list[Any]';
+        const hasObj = val.some(x => x && typeof x === 'object' && !Array.isArray(x));
+        if (hasObj) {
+          const itemCls = uniqueName(singularize(hintName));
+          const { merged } = mergeArrayObjects(val);
+          buildPyBlock(itemCls, merged);
+          return `list[${itemCls}]`;
+        }
+        return `list[${resolvePy(val[0], singularize(hintName))}]`;
+      }
+      if (typeof val === 'object') {
+        const subCls = uniqueName(hintName);
+        buildPyBlock(subCls, val);
+        return subCls;
+      }
+      return 'Any';
+    }
+
+    function buildPyBlock(clsName, obj) {
+      const lines = [];
+      lines.push('@dataclass');
+      lines.push(`class ${clsName}:`);
+      const entries = Object.entries(obj);
+      if (entries.length === 0) {
+        lines.push('    pass');
+      } else {
+        entries.forEach(([k, v]) => {
+          const fieldName = toSnake(k);
+          const pyType = resolvePy(v, `${clsName}_${k}`);
+          lines.push(`    ${fieldName}: ${pyType}`);
+        });
+      }
+      blocks.push(lines.join('\n'));
+    }
+
+    const rName = uniqueName(rootName || 'Root');
+    if (target === 'ts' || target === 'type') {
+      if (jsonData && typeof jsonData === 'object' && !Array.isArray(jsonData)) {
+        buildTSBlock(rName, jsonData, null, 1);
+      } else {
+        const resolved = resolveTS(jsonData, rName);
+        blocks.unshift(`export type ${rName} = ${resolved};`);
+      }
+    } else if (target === 'zod') {
+      const schemaRoot = rName.endsWith('Schema') ? rName : `${rName}Schema`;
+      if (jsonData && typeof jsonData === 'object' && !Array.isArray(jsonData)) {
+        buildZodBlock(schemaRoot, jsonData, null, 1);
+      } else {
+        blocks.unshift(`export const ${schemaRoot} = ${resolveZod(jsonData, rName)};`);
+      }
+      blocks.unshift(`import { z } from 'zod';\n`);
+      blocks.push(`\nexport type ${rName} = z.infer<typeof ${schemaRoot}>;`);
+    } else if (target === 'py') {
+      if (jsonData && typeof jsonData === 'object' && !Array.isArray(jsonData)) {
+        buildPyBlock(rName, jsonData);
+      } else {
+        blocks.push(`${toSnake(rName)}: ${resolvePy(jsonData, rName)}`);
+      }
+      blocks.unshift('from dataclasses import dataclass\nfrom typing import Any\n');
+    }
+
+    return blocks.reverse().join('\n\n');
+  }
+
+  // --- State & DOM ---
+  let targetLang = 'ts';
+  const inJson = document.getElementById('in-json');
+  const inRoot = document.getElementById('in-root');
+  const outBox = document.getElementById('out-box');
+  const statusPill = document.getElementById('status-pill');
+
+  function runConversion() {
+    const raw = inJson.value.trim();
+    inJson.classList.remove('err');
+
+    if (!raw) {
+      statusPill.className = 'pill';
+      statusPill.textContent = 'Empty';
+      outBox.textContent = '';
+      return;
+    }
+
+    try {
+      const parsed = JSON.parse(raw);
+      const code = generateTypes(parsed, inRoot.value.trim() || 'Root', targetLang);
+      statusPill.className = 'pill ok';
+      statusPill.textContent = 'Valid JSON';
+      outBox.textContent = code;
+    } catch (e) {
+      inJson.classList.add('err');
+      statusPill.className = 'pill err';
+      statusPill.textContent = 'Invalid JSON';
+      outBox.textContent = `// JSON Parse Error:\n// ${e.message}`;
+    }
+  }
+
+  document.querySelectorAll('#target-seg .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      targetLang = btn.dataset.t;
+      document.querySelectorAll('#target-seg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      runConversion();
+    });
+  });
+
+  inJson.addEventListener('input', runConversion);
+  inRoot.addEventListener('input', runConversion);
+
+  document.getElementById('btn-format').addEventListener('click', () => {
+    try {
+      inJson.value = JSON.stringify(JSON.parse(inJson.value), null, 2);
+      runConversion();
+      showToast('Formatted JSON');
+    } catch { showToast('Invalid JSON'); }
+  });
+
+  document.getElementById('btn-sample').addEventListener('click', () => {
+    inJson.value = JSON.stringify(SAMPLE_JSON, null, 2);
+    inRoot.value = 'ApiResponse';
+    runConversion();
+  });
+
+  document.getElementById('btn-clear').addEventListener('click', () => {
+    inJson.value = '';
+    runConversion();
+  });
+
+  document.getElementById('btn-copy').addEventListener('click', async () => {
+    if (!outBox.textContent || outBox.textContent.startsWith('// JSON Parse Error')) return showToast('Nothing to copy');
+    try {
+      await navigator.clipboard.writeText(outBox.textContent);
+      showToast('Types copied!');
+    } catch { showToast('Clipboard blocked'); }
+  });
+
+  // --- Saved Samples (IndexedDB) ---
+  const overlay = document.getElementById('overlay');
+  const savedSheet = document.getElementById('saved-sheet');
+
+  document.getElementById('btn-save').addEventListener('click', async () => {
+    try {
+      const parsed = JSON.parse(inJson.value);
+      const label = prompt('Sample name (optional):', '') ?? '';
+      await dbOp('readwrite', s => s.put({
+        id: Date.now(),
+        label: label.trim() || inRoot.value.trim() || 'JSON Sample',
+        rootName: inRoot.value.trim() || 'Root',
+        raw: JSON.stringify(parsed, null, 2),
+        createdAt: Date.now()
+      }));
+      showToast('Sample saved');
+    } catch { showToast('Fix JSON before saving'); }
+  });
+
+  async function renderSaved() {
+    const list = document.getElementById('saved-list');
+    const items = await dbOp('readonly', s => s.getAll());
+    items.sort((a, b) => b.createdAt - a.createdAt);
+
+    if (!items.length) {
+      list.innerHTML = `<div class="empty-note">No saved JSON samples yet.</div>`;
+      return;
+    }
+
+    list.innerHTML = items.map(item => `
+      <div class="saved-item" data-sid="${item.id}">
+        <div>
+          <div class="saved-name">${escapeHTML(item.label)}</div>
+          <div class="saved-sub">Root: ${escapeHTML(item.rootName || 'Root')}</div>
+        </div>
+        <button type="button" class="del-btn s-del" data-del="${item.id}">Delete</button>
+      </div>
+    `).join('');
+
+    list.querySelectorAll('.saved-item').forEach(card => {
+      card.addEventListener('click', () => {
+        const found = items.find(i => i.id === Number(card.dataset.sid));
+        if (!found) return;
+        inJson.value = found.raw;
+        inRoot.value = found.rootName || 'Root';
+        runConversion();
+        closeSaved();
+        showToast(`Loaded ${found.label}`);
+      });
+    });
+
+    list.querySelectorAll('.s-del').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await dbOp('readwrite', s => s.delete(Number(btn.dataset.del)));
+        renderSaved();
+      });
+    });
+  }
+
+  function openSaved() {
+    overlay.classList.add('active');
+    savedSheet.classList.add('active');
+    renderSaved();
+  }
+  function closeSaved() {
+    overlay.classList.remove('active');
+    savedSheet.classList.remove('active');
+  }
+
+  document.getElementById('btn-open-saved').addEventListener('click', openSaved);
+  document.getElementById('btn-close-saved').addEventListener('click', closeSaved);
+  overlay.addEventListener('click', closeSaved);
+
+  // --- Boot ---
+  inJson.value = JSON.stringify(SAMPLE_JSON, null, 2);
+  runConversion();
+  openDB().catch(() => showToast('IndexedDB unavailable in private mode'));
+})();
+</script>
+</body>
+</html>

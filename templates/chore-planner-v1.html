@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Chore Planner</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #09090b;
+  --surface: #141418;
+  --surface-2: #1f1f26;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #fafafa;
+  --sub: #a1a1aa;
+  --muted: #71717a;
+  --primary: #3b82f6;
+  --primary-soft: rgba(59, 130, 246, 0.16);
+  --success: #22c55e;
+  --success-soft: rgba(34, 197, 94, 0.16);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.16);
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.16);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --safe-t: env(safe-area-inset-top, 12px);
+  --safe-b: env(safe-area-inset-bottom, 12px);
+}
+
+[data-theme="light"] {
+  --bg: #f4f4f6;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --border: rgba(0, 0, 0, 0.07);
+  --text: #18181b;
+  --sub: #52525b;
+  --muted: #a1a1aa;
+  --primary: #2563eb;
+  --primary-soft: rgba(37, 99, 235, 0.12);
+  --success: #16a34a;
+  --success-soft: rgba(22, 163, 74, 0.12);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.12);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.12);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.25s, color 0.25s;
+}
+
+.app {
+  max-width: 520px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-t) + 8px) 18px 10px;
+  flex-shrink: 0;
+}
+
+.header-left h1 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+}
+.header-left p {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sub);
+  margin-top: 2px;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.14s;
+}
+.icon-btn:active { transform: scale(0.9); }
+.icon-btn svg { width: 19px; height: 19px; fill: currentColor; }
+.icon-sun { display: block; }
+.icon-moon { display: none; }
+[data-theme="light"] .icon-sun { display: none; }
+[data-theme="light"] .icon-moon { display: block; }
+
+/* ── Status Summary Strip ── */
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  padding: 2px 18px 10px;
+  flex-shrink: 0;
+}
+
+.stat-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px 12px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.stat-num {
+  font-size: 20px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.stat-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.stat-card.overdue .stat-num { color: var(--danger); }
+.stat-card.today .stat-num { color: var(--warn); }
+.stat-card.done .stat-num { color: var(--success); }
+
+/* ── Filter Chips ── */
+.chips-row {
+  display: flex;
+  gap: 7px;
+  padding: 2px 18px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.chips-row::-webkit-scrollbar { display: none; }
+
+.chip {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 99px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--sub);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.14s;
+}
+.chip:active { transform: scale(0.94); }
+.chip.active {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+/* ── Chore List ── */
+.workspace {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 4px 18px calc(100px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.workspace::-webkit-scrollbar { display: none; }
+
+.chore-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 13px 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.14s, opacity 0.2s;
+  animation: fadeUp 0.24s ease both;
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.chore-card:active { transform: scale(0.985); }
+.chore-card.done-today { opacity: 0.72; }
+
+.room-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--surface-2);
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.chore-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.chore-title {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chore-card.done-today .chore-title {
+  text-decoration: line-through;
+  color: var(--sub);
+}
+
+.chore-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--sub);
+}
+
+.due-pill {
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 11px;
+  font-weight: 800;
+}
+.due-pill.overdue { background: var(--danger-soft); color: var(--danger); }
+.due-pill.today   { background: var(--warn-soft); color: var(--warn); }
+.due-pill.soon    { background: var(--primary-soft); color: var(--primary); }
+.due-pill.done    { background: var(--success-soft); color: var(--success); }
+
+.person-tag {
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: var(--surface-2);
+  color: var(--sub);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.done-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  border: 2px solid var(--border);
+  background: var(--surface-2);
+  color: transparent;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.16s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.done-btn:active { transform: scale(0.88); }
+.done-btn svg {
+  width: 21px;
+  height: 21px;
+  fill: currentColor;
+  transform: scale(0.5);
+  opacity: 0;
+  transition: all 0.16s;
+}
+.done-btn.checked {
+  background: var(--success);
+  border-color: var(--success);
+  color: #ffffff;
+}
+.done-btn.checked svg {
+  transform: scale(1);
+  opacity: 1;
+}
+
+/* Empty State */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 44px 20px;
+  gap: 10px;
+  margin-top: 12px;
+}
+.empty-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  box-shadow: var(--shadow);
+}
+.empty-state h3 { font-size: 17px; font-weight: 800; }
+.empty-state p { font-size: 13.5px; color: var(--sub); max-width: 250px; line-height: 1.45; }
+
+/* ── FAB ── */
+.fab {
+  position: absolute;
+  bottom: calc(20px + var(--safe-b));
+  right: 18px;
+  height: 54px;
+  padding: 0 20px 0 16px;
+  border-radius: 18px;
+  border: none;
+  background: var(--primary);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: 0 10px 26px var(--primary-soft);
+  transition: transform 0.14s;
+  z-index: 20;
+}
+.fab:active { transform: scale(0.93); }
+.fab svg { width: 20px; height: 20px; fill: currentColor; }
+
+/* ── Bottom Sheet ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  z-index: 40;
+}
+.overlay.active { opacity: 1; pointer-events: auto; }
+
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 520px;
+  max-height: 92dvh;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  border-radius: 26px 26px 0 0;
+  transform: translate(-50%, 100%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+.sheet.active { transform: translate(-50%, 0); }
+
+.sheet-handle {
+  width: 42px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--border);
+  margin: 10px auto 0;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.sheet-title { font-size: 17px; font-weight: 800; }
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 16px 20px calc(22px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.sheet-body::-webkit-scrollbar { display: none; }
+
+.field { display: flex; flex-direction: column; gap: 7px; }
+.label {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--sub);
+}
+.input {
+  width: 100%;
+  height: 46px;
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  padding: 0 14px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  outline: none;
+}
+.input:focus { border-color: var(--primary); }
+
+.opt-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.opt-btn {
+  height: 40px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--sub);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  transition: all 0.14s;
+}
+.opt-btn:active { transform: scale(0.95); }
+.opt-btn.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--text);
+}
+
+.sheet-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+.btn {
+  flex: 1;
+  height: 50px;
+  border-radius: 14px;
+  border: none;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.btn:active { transform: scale(0.97); }
+.btn-save { background: var(--primary); color: #ffffff; }
+.btn-del { flex: 0.42; background: var(--danger-soft); color: var(--danger); }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-t) + 12px);
+  left: 50%;
+  transform: translate(-50%, -18px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>Chore Planner</h1>
+      <p id="today-label">Offline Home Schedule</p>
+    </div>
+    <button class="icon-btn" id="btn-theme" aria-label="Toggle Theme">
+      <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+    </button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-grid">
+    <div class="stat-card overdue">
+      <div class="stat-num" id="cnt-overdue">0</div>
+      <div class="stat-lbl">Overdue</div>
+    </div>
+    <div class="stat-card today">
+      <div class="stat-num" id="cnt-today">0</div>
+      <div class="stat-lbl">Due Today</div>
+    </div>
+    <div class="stat-card done">
+      <div class="stat-num" id="cnt-done">0</div>
+      <div class="stat-lbl">Done Today</div>
+    </div>
+  </div>
+
+  <!-- Filter Chips -->
+  <div class="chips-row" id="filter-chips"></div>
+
+  <!-- Chore List -->
+  <div class="workspace" id="chore-list"></div>
+
+  <!-- FAB -->
+  <button class="fab" id="btn-add">
+    <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    Add Chore
+  </button>
+</div>
+
+<!-- Bottom Sheet -->
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title" id="sheet-title">New Chore</div>
+    <button class="icon-btn" id="btn-close-sheet" style="width:34px;height:34px;box-shadow:none;">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+
+  <div class="sheet-body">
+    <div class="field">
+      <span class="label">Chore Name</span>
+      <input type="text" class="input" id="in-name" placeholder="e.g. Wash dishes, Mop floor" maxlength="45" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <span class="label">Room / Area</span>
+      <div class="opt-grid" id="room-grid"></div>
+    </div>
+
+    <div class="field">
+      <span class="label">Repeat Frequency</span>
+      <div class="opt-grid" id="freq-grid"></div>
+    </div>
+
+    <div class="field">
+      <span class="label">Assigned To (Optional)</span>
+      <input type="text" class="input" id="in-person" placeholder="e.g. Me, Roommate, Alex" maxlength="24" autocomplete="off">
+    </div>
+
+    <div class="sheet-actions">
+      <button class="btn btn-del" id="btn-delete" style="display:none;">Delete</button>
+      <button class="btn btn-save" id="btn-save">Save Chore</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const ROOMS = [
+    { id: 'kitchen',  label: 'Kitchen',  emoji: '🍳' },
+    { id: 'living',   label: 'Living',   emoji: '🛋️' },
+    { id: 'bedroom',  label: 'Bedroom',  emoji: '🛏️' },
+    { id: 'bathroom', label: 'Bath',     emoji: '🚿' },
+    { id: 'laundry',  label: 'Laundry',  emoji: '🧺' },
+    { id: 'general',  label: 'General',  emoji: '✨' }
+  ];
+
+  const FREQS = [
+    { days: 1,  label: 'Daily' },
+    { days: 2,  label: 'Every 2d' },
+    { days: 3,  label: 'Every 3d' },
+    { days: 7,  label: 'Weekly' },
+    { days: 14, label: 'Bi-weekly' },
+    { days: 30, label: 'Monthly' }
+  ];
+
+  // --- Theme ---
+  const savedTheme = localStorage.getItem('cp_theme') || 'dark';
+  if (savedTheme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('cp_theme', 'dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      localStorage.setItem('cp_theme', 'light');
+    }
+  });
+
+  // --- Toast & Haptics ---
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+  function vibrate(ms = 14) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+  }
+
+  // --- Date Helpers ---
+  function startOfDay(date = new Date()) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
+  }
+  const todayStart = startOfDay();
+  document.getElementById('today-label').textContent =
+    new Date().toLocaleDateString(undefined, { weekday: 'long', month: 'short', day: 'numeric' });
+
+  function getChoreStatus(chore) {
+    // Never done yet -> due today (or overdue if created earlier)
+    if (!chore.lastDone) {
+      const createdDay = startOfDay(new Date(chore.createdAt || todayStart));
+      const diff = Math.round((todayStart - createdDay) / 86400000);
+      if (diff > 0) return { state: 'overdue', daysLeft: -diff, label: `${diff}d overdue` };
+      return { state: 'today', daysLeft: 0, label: 'Due today' };
+    }
+
+    const lastDay = startOfDay(new Date(chore.lastDone));
+    if (lastDay === todayStart) {
+      return { state: 'done', daysLeft: chore.freqDays, label: 'Done today' };
+    }
+
+    const nextDue = lastDay + chore.freqDays * 86400000;
+    const daysLeft = Math.round((nextDue - todayStart) / 86400000);
+
+    if (daysLeft < 0) return { state: 'overdue', daysLeft, label: `${Math.abs(daysLeft)}d overdue` };
+    if (daysLeft === 0) return { state: 'today', daysLeft: 0, label: 'Due today' };
+    if (daysLeft === 1) return { state: 'soon', daysLeft: 1, label: 'Tomorrow' };
+    return { state: 'soon', daysLeft, label: `In ${daysLeft}d` };
+  }
+
+  // --- IndexedDB ---
+  const DB_NAME = 'chore_planner_db';
+  const STORE = 'chores';
+  let db = null;
+
+  function openDB() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = e => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains(STORE)) {
+          d.createObjectStore(STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => { db = req.result; res(); };
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  function dbOp(mode, fn) {
+    return new Promise((res, rej) => {
+      const tx = db.transaction(STORE, mode);
+      const req = fn(tx.objectStore(STORE));
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  // --- State ---
+  let chores = [];
+  let activeFilter = 'due'; // 'due' | 'all' | roomId
+  let editingId = null;
+  let formRoom = 'kitchen';
+  let formFreq = 1;
+
+  function escapeHTML(str = '') {
+    return str.replace(/[&<>'"]/g, t => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[t]));
+  }
+
+  function buildFilterChips() {
+    const row = document.getElementById('filter-chips');
+    const items = [
+      { id: 'due', label: 'Due Now' },
+      { id: 'all', label: 'All Chores' },
+      ...ROOMS.map(r => ({ id: r.id, label: `${r.emoji} ${r.label}` }))
+    ];
+    row.innerHTML = items.map(it =>
+      `<button class="chip ${activeFilter === it.id ? 'active' : ''}" data-f="${it.id}">${it.label}</button>`
+    ).join('');
+
+    row.querySelectorAll('.chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeFilter = btn.dataset.f;
+        buildFilterChips();
+        render();
+      });
+    });
+  }
+
+  function render() {
+    let overdue = 0, dueToday = 0, doneToday = 0;
+
+    const enriched = chores.map(c => {
+      const st = getChoreStatus(c);
+      if (st.state === 'overdue') overdue++;
+      else if (st.state === 'today') dueToday++;
+      else if (st.state === 'done') doneToday++;
+      return { chore: c, st };
+    });
+
+    document.getElementById('cnt-overdue').textContent = overdue;
+    document.getElementById('cnt-today').textContent = dueToday;
+    document.getElementById('cnt-done').textContent = doneToday;
+
+    // Sort: Overdue -> Due Today -> Upcoming -> Done Today
+    const order = { overdue: 0, today: 1, soon: 2, done: 3 };
+    enriched.sort((a, b) => {
+      if (order[a.st.state] !== order[b.st.state]) return order[a.st.state] - order[b.st.state];
+      return a.st.daysLeft - b.st.daysLeft;
+    });
+
+    const filtered = enriched.filter(({ chore, st }) => {
+      if (activeFilter === 'due') return st.state === 'overdue' || st.state === 'today';
+      if (activeFilter === 'all') return true;
+      return chore.room === activeFilter;
+    });
+
+    const list = document.getElementById('chore-list');
+    if (filtered.length === 0) {
+      const isDueEmpty = activeFilter === 'due' && chores.length > 0;
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">${isDueEmpty ? '🎉' : '🧹'}</div>
+          <h3>${isDueEmpty ? 'All caught up!' : 'No chores here'}</h3>
+          <p>${isDueEmpty ? 'Nothing is due right now. Switch to "All Chores" to view upcoming tasks.' : 'Tap "+ Add Chore" to schedule recurring home tasks offline.'}</p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map(({ chore, st }, idx) => {
+      const roomObj = ROOMS.find(r => r.id === chore.room) || ROOMS[5];
+      const freqObj = FREQS.find(f => f.days === chore.freqDays) || { label: `Every ${chore.freqDays}d` };
+      const isDone = st.state === 'done';
+
+      return `
+        <div class="chore-card ${isDone ? 'done-today' : ''}" style="animation-delay:${Math.min(idx * 30, 220)}ms" data-id="${chore.id}">
+          <div class="room-badge">${roomObj.emoji}</div>
+          <div class="chore-info">
+            <div class="chore-title">${escapeHTML(chore.name)}</div>
+            <div class="chore-meta">
+              <span class="due-pill ${st.state}">${st.label}</span>
+              <span>${freqObj.label}</span>
+              ${chore.person ? `<span class="person-tag">${escapeHTML(chore.person)}</span>` : ''}
+            </div>
+          </div>
+          <button class="done-btn ${isDone ? 'checked' : ''}" data-done="${chore.id}" aria-label="Mark Done">
+            <svg viewBox="0 0 24 24"><path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+          </button>
+        </div>`;
+    }).join('');
+
+    list.querySelectorAll('.done-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        toggleDone(Number(btn.dataset.done));
+      });
+    });
+
+    list.querySelectorAll('.chore-card').forEach(card => {
+      card.addEventListener('click', () => openSheet(Number(card.dataset.id)));
+    });
+  }
+
+  async function loadChores() {
+    chores = await dbOp('readonly', s => s.getAll());
+    render();
+  }
+
+  async function toggleDone(id) {
+    const chore = chores.find(c => c.id === id);
+    if (!chore) return;
+
+    const st = getChoreStatus(chore);
+    if (st.state === 'done') {
+      // Undo today's completion
+      chore.lastDone = chore.prevDone || null;
+      chore.prevDone = null;
+      showToast('Marked as not done');
+    } else {
+      chore.prevDone = chore.lastDone || null;
+      chore.lastDone = Date.now();
+      chore.count = (chore.count || 0) + 1;
+      vibrate(18);
+      showToast('Chore completed!');
+    }
+
+    await dbOp('readwrite', s => s.put(chore));
+    render();
+  }
+
+  // --- Bottom Sheet ---
+  const overlay = document.getElementById('overlay');
+  const sheet = document.getElementById('sheet');
+  const inName = document.getElementById('in-name');
+  const inPerson = document.getElementById('in-person');
+  const btnDelete = document.getElementById('btn-delete');
+
+  function buildFormOptions() {
+    const rGrid = document.getElementById('room-grid');
+    rGrid.innerHTML = ROOMS.map(r =>
+      `<button type="button" class="opt-btn ${r.id === formRoom ? 'active' : ''}" data-r="${r.id}">${r.emoji} ${r.label}</button>`
+    ).join('');
+    rGrid.querySelectorAll('.opt-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        formRoom = b.dataset.r;
+        rGrid.querySelectorAll('.opt-btn').forEach(x => x.classList.toggle('active', x === b));
+      });
+    });
+
+    const fGrid = document.getElementById('freq-grid');
+    fGrid.innerHTML = FREQS.map(f =>
+      `<button type="button" class="opt-btn ${f.days === formFreq ? 'active' : ''}" data-d="${f.days}">${f.label}</button>`
+    ).join('');
+    fGrid.querySelectorAll('.opt-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        formFreq = Number(b.dataset.d);
+        fGrid.querySelectorAll('.opt-btn').forEach(x => x.classList.toggle('active', x === b));
+      });
+    });
+  }
+
+  function openSheet(id = null) {
+    editingId = id;
+    if (id !== null) {
+      const c = chores.find(x => x.id === id);
+      if (!c) return;
+      document.getElementById('sheet-title').textContent = 'Edit Chore';
+      inName.value = c.name;
+      inPerson.value = c.person || '';
+      formRoom = c.room || 'general';
+      formFreq = c.freqDays || 7;
+      btnDelete.style.display = 'block';
+    } else {
+      document.getElementById('sheet-title').textContent = 'New Chore';
+      inName.value = '';
+      inPerson.value = '';
+      formRoom = ROOMS.some(r => r.id === activeFilter) ? activeFilter : 'kitchen';
+      formFreq = 7;
+      btnDelete.style.display = 'none';
+    }
+    buildFormOptions();
+    overlay.classList.add('active');
+    sheet.classList.add('active');
+    if (id === null) setTimeout(() => inName.focus(), 260);
+  }
+
+  function closeSheet() {
+    overlay.classList.remove('active');
+    sheet.classList.remove('active');
+    editingId = null;
+    if (document.activeElement) document.activeElement.blur();
+  }
+
+  async function saveChore() {
+    const name = inName.value.trim();
+    if (!name) {
+      showToast('Enter a chore name');
+      inName.focus();
+      return;
+    }
+
+    if (editingId !== null) {
+      const c = chores.find(x => x.id === editingId);
+      if (c) {
+        c.name = name;
+        c.room = formRoom;
+        c.freqDays = formFreq;
+        c.person = inPerson.value.trim();
+        await dbOp('readwrite', s => s.put(c));
+        showToast('Chore updated');
+      }
+    } else {
+      const newChore = {
+        id: Date.now(),
+        name,
+        room: formRoom,
+        freqDays: formFreq,
+        person: inPerson.value.trim(),
+        lastDone: null,
+        prevDone: null,
+        count: 0,
+        createdAt: Date.now()
+      };
+      await dbOp('readwrite', s => s.put(newChore));
+      showToast('Chore added');
+    }
+
+    closeSheet();
+    loadChores();
+  }
+
+  async function deleteChore() {
+    if (editingId === null) return;
+    await dbOp('readwrite', s => s.delete(editingId));
+    showToast('Chore deleted');
+    closeSheet();
+    loadChores();
+  }
+
+  document.getElementById('btn-add').addEventListener('click', () => openSheet(null));
+  document.getElementById('btn-close-sheet').addEventListener('click', closeSheet);
+  overlay.addEventListener('click', closeSheet);
+  document.getElementById('btn-save').addEventListener('click', saveChore);
+  btnDelete.addEventListener('click', deleteChore);
+
+  // --- Boot ---
+  buildFilterChips();
+  openDB().then(loadChores).catch(() => showToast('IndexedDB unavailable in private mode'));
+})();
+</script>
+</body>
+</html>

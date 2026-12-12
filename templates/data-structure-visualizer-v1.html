@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Data Structure Visualizer</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #09090b;
+  --surface: #141418;
+  --surface-2: #1f1f26;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #fafafa;
+  --sub: #a1a1aa;
+  --muted: #71717a;
+  --primary: #38bdf8;
+  --primary-soft: rgba(56, 189, 248, 0.16);
+  --on-primary: #082f49;
+  --success: #22c55e;
+  --success-soft: rgba(34, 197, 94, 0.16);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.16);
+  --danger: #f43f5e;
+  --danger-soft: rgba(244, 63, 94, 0.15);
+  --purple: #a855f7;
+  --purple-soft: rgba(168, 85, 247, 0.16);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --safe-t: env(safe-area-inset-top, 12px);
+  --safe-b: env(safe-area-inset-bottom, 12px);
+}
+
+[data-theme="light"] {
+  --bg: #f4f4f6;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --border: rgba(0, 0, 0, 0.08);
+  --text: #18181b;
+  --sub: #52525b;
+  --muted: #8c8c94;
+  --primary: #0284c7;
+  --primary-soft: rgba(2, 132, 199, 0.12);
+  --on-primary: #ffffff;
+  --success: #16a34a;
+  --success-soft: rgba(22, 163, 74, 0.12);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.12);
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, 0.11);
+  --purple: #7c3aed;
+  --purple-soft: rgba(124, 58, 237, 0.12);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.25s, color 0.25s;
+}
+
+.app {
+  max-width: 580px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-t) + 8px) 16px 8px;
+  flex-shrink: 0;
+  gap: 8px;
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.header-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+}
+.header-icon svg { width: 20px; height: 20px; fill: currentColor; }
+.header-title h1 {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  line-height: 1.15;
+}
+.header-title p {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--sub);
+  margin-top: 2px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.14s;
+}
+.icon-btn:active { transform: scale(0.91); }
+.icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.icon-sun { display: block; }
+.icon-moon { display: none; }
+[data-theme="light"] .icon-sun { display: none; }
+[data-theme="light"] .icon-moon { display: block; }
+
+/* ── Structure Tabs ── */
+.ds-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
+  margin: 4px 16px 8px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  flex-shrink: 0;
+}
+.ds-tab {
+  height: 34px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--sub);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.ds-tab.active {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+/* ── Workspace ── */
+.workspace {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 4px 16px calc(24px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.workspace::-webkit-scrollbar { display: none; }
+
+/* ── Visual Stage ── */
+.stage-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.stage-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.stage-title {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--sub);
+}
+.pill {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--sub);
+}
+.pill.accent { background: var(--primary-soft); color: var(--primary); }
+
+.stage-canvas {
+  min-height: 230px;
+  max-height: 300px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 14px;
+  overflow: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.empty-stage {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* Stack Visual */
+.stack-col {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  max-width: 190px;
+  padding: 8px;
+  border-left: 2px solid var(--border);
+  border-right: 2px solid var(--border);
+  border-bottom: 2px solid var(--border);
+  border-radius: 0 0 12px 12px;
+}
+.stack-item {
+  width: 100%;
+  height: 38px;
+  border-radius: 10px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--primary);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  animation: popIn 0.22s ease;
+}
+.stack-item.top::after {
+  content: "TOP";
+  position: absolute;
+  right: 8px;
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.stack-item.hl, .queue-item.hl, .ll-node.hl {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+  transform: scale(1.05);
+}
+
+/* Queue Visual */
+.queue-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 8px;
+  border-top: 2px dashed var(--border);
+  border-bottom: 2px dashed var(--border);
+  min-width: min-content;
+}
+.queue-item {
+  min-width: 56px;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  border: 1.5px solid var(--primary);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+  position: relative;
+  animation: popIn 0.22s ease;
+}
+.queue-item.front::before {
+  content: "FRONT";
+  position: absolute;
+  top: -20px;
+  font-size: 9px;
+  font-weight: 900;
+  color: var(--success);
+}
+.queue-item.rear::after {
+  content: "REAR";
+  position: absolute;
+  bottom: -20px;
+  font-size: 9px;
+  font-weight: 900;
+  color: var(--warn);
+}
+
+/* Linked List Visual */
+.ll-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 4px;
+  min-width: min-content;
+}
+.ll-node {
+  display: flex;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1.5px solid var(--primary);
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 13.5px;
+  font-weight: 800;
+  position: relative;
+  animation: popIn 0.22s ease;
+}
+.ll-val {
+  padding: 9px 12px;
+  color: var(--text);
+}
+.ll-ptr {
+  padding: 9px 7px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-left: 1px solid var(--border);
+  font-size: 11px;
+}
+.ll-arrow {
+  color: var(--muted);
+  font-family: var(--mono);
+  font-weight: 800;
+  font-size: 14px;
+}
+.ll-null {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+  padding: 6px 8px;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+/* BST SVG */
+svg.bst-svg {
+  width: 100%;
+  height: 220px;
+  display: block;
+}
+.bst-edge {
+  stroke: var(--muted);
+  stroke-width: 2;
+  opacity: 0.6;
+}
+.bst-node-circle {
+  fill: var(--surface-2);
+  stroke: var(--primary);
+  stroke-width: 2.2;
+  transition: fill 0.2s, stroke 0.2s;
+}
+.bst-node-circle.hl {
+  fill: var(--warn);
+  stroke: var(--warn);
+}
+.bst-node-text {
+  fill: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.bst-node-text.hl { fill: #18181b; }
+
+@keyframes popIn {
+  from { opacity: 0; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* ── Controls Card ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.input-row {
+  display: flex;
+  gap: 8px;
+}
+.val-input {
+  flex: 1;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  padding: 0 13px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 700;
+  outline: none;
+}
+.val-input:focus { border-color: var(--primary); }
+.val-input::placeholder { color: var(--muted); font-weight: 500; }
+
+.ops-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.op-btn {
+  height: 40px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.op-btn:active { transform: scale(0.94); }
+.op-btn.primary { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+.op-btn.danger { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+.op-btn.purple { background: var(--purple-soft); color: var(--purple); border-color: transparent; }
+
+/* Log Bar */
+.log-bar {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.log-msg { color: var(--text); font-weight: 700; word-break: break-word; }
+.log-big-o {
+  color: var(--success);
+  background: var(--success-soft);
+  padding: 2px 8px;
+  border-radius: 7px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+/* ── Saved Sheet ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  z-index: 40;
+}
+.overlay.active { opacity: 1; pointer-events: auto; }
+
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 580px;
+  max-height: 82dvh;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  border-radius: 26px 26px 0 0;
+  transform: translate(-50%, 100%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+.sheet.active { transform: translate(-50%, 0); }
+
+.sheet-handle {
+  width: 42px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--border);
+  margin: 10px auto 0;
+}
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.sheet-title { font-size: 16.5px; font-weight: 800; }
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 14px 18px calc(20px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sheet-body::-webkit-scrollbar { display: none; }
+
+.saved-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+.saved-item:active { background: var(--surface-2); }
+.saved-meta { min-width: 0; flex: 1; }
+.saved-name { font-size: 14px; font-weight: 800; color: var(--text); }
+.saved-sub { font-family: var(--mono); font-size: 11.5px; color: var(--sub); margin-top: 2px; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-t) + 12px);
+  left: 50%;
+  transform: translate(-50%, -18px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="header-icon">
+        <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 100 6 3 3 0 000-6zM5 16a3 3 0 100 6 3 3 0 000-6zm14 0a3 3 0 100 6 3 3 0 000-6zM11 8v3.17l-4.59 4.59 1.42 1.41L12 13l4.17 4.17 1.42-1.41L13 11.17V8h-2z"/></svg>
+      </div>
+      <div class="header-title">
+        <h1>DS Visualizer</h1>
+        <p>Interactive Offline Playground</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-save-state" title="Save Current State">
+        <svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-open-saved" title="Saved States">
+        <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-theme" title="Toggle Theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Data Structure Tabs -->
+  <div class="ds-tabs" id="ds-tabs">
+    <button type="button" class="ds-tab active" data-ds="stack">Stack</button>
+    <button type="button" class="ds-tab" data-ds="queue">Queue</button>
+    <button type="button" class="ds-tab" data-ds="list">Linked List</button>
+    <button type="button" class="ds-tab" data-ds="bst">BST</button>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+
+    <!-- Visual Stage -->
+    <div class="stage-card">
+      <div class="stage-head">
+        <span class="stage-title" id="stage-title">Stack (LIFO)</span>
+        <span class="pill accent" id="size-pill">Size: 0</span>
+      </div>
+      <div class="stage-canvas" id="stage-canvas"></div>
+      <div class="log-bar">
+        <span class="log-msg" id="log-msg">Ready. Try pushing a value.</span>
+        <span class="log-big-o" id="log-o">O(1)</span>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="card">
+      <div class="input-row">
+        <input type="number" inputmode="numeric" class="val-input" id="in-val" placeholder="Enter number (e.g. 42)" autocomplete="off">
+        <button type="button" class="op-btn" id="btn-rand" style="padding:0 14px;">Random</button>
+      </div>
+      <div class="ops-grid" id="ops-grid"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Saved States Drawer -->
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="saved-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <span class="sheet-title">Saved Snapshots</span>
+    <button class="icon-btn" id="btn-close-saved" style="width:34px;height:34px;box-shadow:none;">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body" id="saved-list"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // --- Theme ---
+  const savedTheme = localStorage.getItem('dsv_theme') || 'dark';
+  if (savedTheme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('dsv_theme', 'dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      localStorage.setItem('dsv_theme', 'light');
+    }
+  });
+
+  // --- Helpers ---
+  function escapeHTML(str = '') {
+    return str.replace(/[&<>'"]/g, t => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[t]));
+  }
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  }
+  function vibrate(ms = 12) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+  }
+
+  // --- IndexedDB ---
+  const DB_NAME = 'ds_visualizer_db';
+  const STORE = 'snapshots';
+  let db = null;
+
+  function openDB() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = e => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains(STORE)) {
+          d.createObjectStore(STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => { db = req.result; res(); };
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  function dbOp(mode, fn) {
+    return new Promise((res, rej) => {
+      const tx = db.transaction(STORE, mode);
+      const req = fn(tx.objectStore(STORE));
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  // --- State ---
+  let activeDS = 'stack';
+  const data = {
+    stack: [10, 25, 40],
+    queue: [12, 34, 56],
+    list:  [15, 30, 45],
+    bst:   [50, 30, 70, 20, 40, 60, 80]
+  };
+  let highlightVal = null;
+  let highlightIdx = -1;
+
+  const inVal = document.getElementById('in-val');
+  const stage = document.getElementById('stage-canvas');
+  const stageTitle = document.getElementById('stage-title');
+  const sizePill = document.getElementById('size-pill');
+  const logMsg = document.getElementById('log-msg');
+  const logO = document.getElementById('log-o');
+  const opsGrid = document.getElementById('ops-grid');
+
+  function setLog(msg, bigO = 'O(1)') {
+    logMsg.textContent = msg;
+    logO.textContent = bigO;
+  }
+
+  function getInputNum(allowRandom = true) {
+    const raw = inVal.value.trim();
+    if (raw === '') {
+      if (!allowRandom) return null;
+      return Math.floor(Math.random() * 90) + 10;
+    }
+    const n = Number(raw);
+    return isNaN(n) ? null : n;
+  }
+
+  // --- BST Tree Builder ---
+  function buildBST(values) {
+    let root = null;
+    const insert = (node, val) => {
+      if (!node) return { val, left: null, right: null };
+      if (val < node.val) node.left = insert(node.left, val);
+      else if (val > node.val) node.right = insert(node.right, val);
+      return node;
+    };
+    values.forEach(v => { root = insert(root, v); });
+    return root;
+  }
+
+  function renderBST() {
+    const vals = data.bst;
+    sizePill.textContent = `Nodes: ${vals.length}`;
+    if (vals.length === 0) {
+      stage.innerHTML = `<div class="empty-stage">Tree is empty. Insert a number to start.</div>`;
+      return;
+    }
+    const root = buildBST(vals);
+    const nodes = [];
+    const edges = [];
+
+    function layout(node, depth, minX, maxX) {
+      if (!node) return;
+      const x = (minX + maxX) / 2;
+      const y = 26 + depth * 48;
+      nodes.push({ val: node.val, x, y });
+      if (node.left) {
+        const lx = (minX + x) / 2;
+        const ly = 26 + (depth + 1) * 48;
+        edges.push({ x1: x, y1: y, x2: lx, y2: ly });
+        layout(node.left, depth + 1, minX, x);
+      }
+      if (node.right) {
+        const rx = (x + maxX) / 2;
+        const ry = 26 + (depth + 1) * 48;
+        edges.push({ x1: x, y1: y, x2: rx, y2: ry });
+        layout(node.right, depth + 1, x, maxX);
+      }
+    }
+
+    layout(root, 0, 16, 364);
+    const maxY = Math.max(200, ...nodes.map(n => n.y + 30));
+
+    const edgesHtml = edges.map(e => `<line class="bst-edge" x1="${e.x1}" y1="${e.y1}" x2="${e.x2}" y2="${e.y2}"/>`).join('');
+    const nodesHtml = nodes.map(n => {
+      const hl = n.val === highlightVal ? 'hl' : '';
+      return `
+        <g>
+          <circle class="bst-node-circle ${hl}" cx="${n.x}" cy="${n.y}" r="16"/>
+          <text class="bst-node-text ${hl}" x="${n.x}" y="${n.y}">${n.val}</text>
+        </g>`;
+    }).join('');
+
+    stage.innerHTML = `<svg class="bst-svg" viewBox="0 0 380 ${maxY}" preserveAspectRatio="xMidYMin meet">${edgesHtml}${nodesHtml}</svg>`;
+  }
+
+  // --- Render Active Structure ---
+  function renderStage() {
+    if (activeDS === 'stack') {
+      stageTitle.textContent = 'Stack (LIFO)';
+      sizePill.textContent = `Size: ${data.stack.length}`;
+      if (!data.stack.length) {
+        stage.innerHTML = `<div class="empty-stage">Stack is empty (Underflow). Tap Push to add.</div>`;
+        return;
+      }
+      stage.innerHTML = `<div class="stack-col">${data.stack.map((v, i) => `
+        <div class="stack-item ${i === data.stack.length - 1 ? 'top' : ''} ${i === highlightIdx ? 'hl' : ''}">${v}</div>
+      `).join('')}</div>`;
+    } else if (activeDS === 'queue') {
+      stageTitle.textContent = 'Queue (FIFO)';
+      sizePill.textContent = `Size: ${data.queue.length}`;
+      if (!data.queue.length) {
+        stage.innerHTML = `<div class="empty-stage">Queue is empty. Tap Enqueue to add.</div>`;
+        return;
+      }
+      stage.innerHTML = `<div class="queue-row">${data.queue.map((v, i) => {
+        const cls = [
+          i === 0 ? 'front' : '',
+          i === data.queue.length - 1 ? 'rear' : '',
+          i === highlightIdx ? 'hl' : ''
+        ].join(' ');
+        return `<div class="queue-item ${cls}">${v}</div>`;
+      }).join('')}</div>`;
+    } else if (activeDS === 'list') {
+      stageTitle.textContent = 'Singly Linked List';
+      sizePill.textContent = `Length: ${data.list.length}`;
+      if (!data.list.length) {
+        stage.innerHTML = `<div class="empty-stage">HEAD → NULL. Insert a node to begin.</div>`;
+        return;
+      }
+      stage.innerHTML = `<div class="ll-row">${data.list.map((v, i) => `
+        <div class="ll-node ${i === highlightIdx ? 'hl' : ''}">
+          <span class="ll-val">${v}</span>
+          <span class="ll-ptr">•</span>
+        </div>
+        <span class="ll-arrow">→</span>
+      `).join('')}<span class="ll-null">NULL</span></div>`;
+    } else {
+      stageTitle.textContent = 'Binary Search Tree';
+      renderBST();
+    }
+  }
+
+  function flashHighlight(idx = -1, val = null) {
+    highlightIdx = idx;
+    highlightVal = val;
+    renderStage();
+    setTimeout(() => {
+      highlightIdx = -1;
+      highlightVal = null;
+      renderStage();
+    }, 900);
+  }
+
+  // --- Operations per DS ---
+  const OPS = {
+    stack: [
+      { label: 'Push', cls: 'primary', fn: () => {
+        if (data.stack.length >= 8) return showToast('Stack max height (8) reached');
+        const v = getInputNum();
+        data.stack.push(v);
+        inVal.value = '';
+        vibrate();
+        setLog(`Pushed ${v} onto top`, 'O(1)');
+        flashHighlight(data.stack.length - 1);
+      }},
+      { label: 'Pop', cls: 'danger', fn: () => {
+        if (!data.stack.length) return setLog('Stack Underflow — empty', 'O(1)');
+        const v = data.stack.pop();
+        vibrate();
+        setLog(`Popped ${v} from top`, 'O(1)');
+        renderStage();
+      }},
+      { label: 'Peek', cls: 'purple', fn: () => {
+        if (!data.stack.length) return setLog('Stack is empty', 'O(1)');
+        const top = data.stack[data.stack.length - 1];
+        setLog(`Top element is ${top}`, 'O(1)');
+        flashHighlight(data.stack.length - 1);
+      }},
+      { label: 'Clear', cls: '', fn: () => {
+        data.stack = [];
+        setLog('Stack cleared', 'O(1)');
+        renderStage();
+      }}
+    ],
+    queue: [
+      { label: 'Enqueue', cls: 'primary', fn: () => {
+        if (data.queue.length >= 8) return showToast('Queue max size (8) reached');
+        const v = getInputNum();
+        data.queue.push(v);
+        inVal.value = '';
+        vibrate();
+        setLog(`Enqueued ${v} at rear`, 'O(1)');
+        flashHighlight(data.queue.length - 1);
+      }},
+      { label: 'Dequeue', cls: 'danger', fn: () => {
+        if (!data.queue.length) return setLog('Queue is empty', 'O(1)');
+        const v = data.queue.shift();
+        vibrate();
+        setLog(`Dequeued ${v} from front`, 'O(1)');
+        renderStage();
+      }},
+      { label: 'Peek', cls: 'purple', fn: () => {
+        if (!data.queue.length) return setLog('Queue is empty', 'O(1)');
+        setLog(`Front element is ${data.queue[0]}`, 'O(1)');
+        flashHighlight(0);
+      }},
+      { label: 'Clear', cls: '', fn: () => {
+        data.queue = [];
+        setLog('Queue cleared', 'O(1)');
+        renderStage();
+      }}
+    ],
+    list: [
+      { label: 'Add Head', cls: 'primary', fn: () => {
+        if (data.list.length >= 8) return showToast('Max 8 nodes');
+        const v = getInputNum();
+        data.list.unshift(v);
+        inVal.value = '';
+        vibrate();
+        setLog(`Inserted ${v} at HEAD`, 'O(1)');
+        flashHighlight(0);
+      }},
+      { label: 'Add Tail', cls: 'primary', fn: () => {
+        if (data.list.length >= 8) return showToast('Max 8 nodes');
+        const v = getInputNum();
+        data.list.push(v);
+        inVal.value = '';
+        vibrate();
+        setLog(`Appended ${v} at TAIL`, 'O(n)');
+        flashHighlight(data.list.length - 1);
+      }},
+      { label: 'Delete Val', cls: 'danger', fn: () => {
+        const v = getInputNum(false);
+        if (v === null) return showToast('Enter a value to delete');
+        const idx = data.list.indexOf(v);
+        if (idx === -1) return setLog(`Value ${v} not found`, 'O(n)');
+        data.list.splice(idx, 1);
+        inVal.value = '';
+        vibrate();
+        setLog(`Deleted ${v} at index ${idx}`, 'O(n)');
+        renderStage();
+      }},
+      { label: 'Search', cls: 'purple', fn: () => {
+        const v = getInputNum(false);
+        if (v === null) return showToast('Enter a value to search');
+        const idx = data.list.indexOf(v);
+        if (idx === -1) return setLog(`${v} not found in list`, 'O(n)');
+        setLog(`Found ${v} at node #${idx}`, 'O(n)');
+        flashHighlight(idx);
+      }},
+      { label: 'Reverse', cls: '', fn: () => {
+        data.list.reverse();
+        vibrate();
+        setLog('Reversed linked list', 'O(n)');
+        renderStage();
+      }},
+      { label: 'Clear', cls: '', fn: () => {
+        data.list = [];
+        setLog('List cleared', 'O(1)');
+        renderStage();
+      }}
+    ],
+    bst: [
+      { label: 'Insert', cls: 'primary', fn: () => {
+        if (data.bst.length >= 13) return showToast('Max 13 nodes for clarity');
+        const v = getInputNum();
+        if (data.bst.includes(v)) return setLog(`${v} already exists in BST`, 'O(log n)');
+        data.bst.push(v);
+        inVal.value = '';
+        vibrate();
+        setLog(`Inserted ${v} into BST`, 'O(log n)');
+        flashHighlight(-1, v);
+      }},
+      { label: 'Delete', cls: 'danger', fn: () => {
+        const v = getInputNum(false);
+        if (v === null) return showToast('Enter a value to delete');
+        if (!data.bst.includes(v)) return setLog(`${v} not found in BST`, 'O(log n)');
+        data.bst = data.bst.filter(x => x !== v);
+        inVal.value = '';
+        vibrate();
+        setLog(`Removed ${v} from BST`, 'O(log n)');
+        renderStage();
+      }},
+      { label: 'Search', cls: 'purple', fn: () => {
+        const v = getInputNum(false);
+        if (v === null) return showToast('Enter a value to search');
+        if (!data.bst.includes(v)) return setLog(`${v} not found`, 'O(log n)');
+        setLog(`Found node ${v} in BST`, 'O(log n)');
+        flashHighlight(-1, v);
+      }},
+      { label: 'In-Order', cls: '', fn: () => {
+        if (!data.bst.length) return setLog('Tree is empty', 'O(n)');
+        const sorted = [...data.bst].sort((a, b) => a - b);
+        setLog(`In-Order: ${sorted.join(' → ')}`, 'O(n)');
+      }},
+      { label: 'Min / Max', cls: '', fn: () => {
+        if (!data.bst.length) return setLog('Tree is empty', 'O(log n)');
+        const mn = Math.min(...data.bst);
+        const mx = Math.max(...data.bst);
+        setLog(`Min: ${mn}  •  Max: ${mx}`, 'O(log n)');
+      }},
+      { label: 'Clear', cls: '', fn: () => {
+        data.bst = [];
+        setLog('BST cleared', 'O(1)');
+        renderStage();
+      }}
+    ]
+  };
+
+  function renderOps() {
+    const list = OPS[activeDS];
+    opsGrid.innerHTML = list.map((op, i) => `
+      <button type="button" class="op-btn ${op.cls}" data-idx="${i}">${op.label}</button>
+    `).join('');
+    opsGrid.querySelectorAll('.op-btn').forEach(btn => {
+      btn.addEventListener('click', () => list[Number(btn.dataset.idx)].fn());
+    });
+  }
+
+  // --- Tabs & Random ---
+  document.querySelectorAll('#ds-tabs .ds-tab').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeDS = btn.dataset.ds;
+      document.querySelectorAll('#ds-tabs .ds-tab').forEach(b => b.classList.toggle('active', b === btn));
+      highlightIdx = -1;
+      highlightVal = null;
+      renderOps();
+      renderStage();
+      setLog(`Switched to ${stageTitle.textContent}`, '—');
+    });
+  });
+
+  document.getElementById('btn-rand').addEventListener('click', () => {
+    inVal.value = Math.floor(Math.random() * 90) + 10;
+  });
+
+  // --- Saved States (IndexedDB) ---
+  const overlay = document.getElementById('overlay');
+  const savedSheet = document.getElementById('saved-sheet');
+
+  document.getElementById('btn-save-state').addEventListener('click', async () => {
+    const name = prompt('Snapshot name (optional):', '') ?? '';
+    await dbOp('readwrite', s => s.put({
+      id: Date.now(),
+      name: name.trim() || `${activeDS.toUpperCase()} Snapshot`,
+      ds: activeDS,
+      values: [...data[activeDS]],
+      createdAt: Date.now()
+    }));
+    showToast('State saved');
+  });
+
+  async function renderSaved() {
+    const list = document.getElementById('saved-list');
+    const items = await dbOp('readonly', s => s.getAll());
+    items.sort((a, b) => b.createdAt - a.createdAt);
+
+    if (!items.length) {
+      list.innerHTML = `<div class="empty-stage" style="padding:28px;">No saved states yet. Tap the bookmark icon to save one.</div>`;
+      return;
+    }
+
+    list.innerHTML = items.map(item => `
+      <div class="saved-item" data-sid="${item.id}">
+        <div class="saved-meta">
+          <div class="saved-name">${escapeHTML(item.name)}</div>
+          <div class="saved-sub">${item.ds.toUpperCase()} • [${item.values.join(', ')}]</div>
+        </div>
+        <button type="button" class="op-btn danger s-del" data-del="${item.id}" style="height:32px;padding:0 10px;font-size:11.5px;">Delete</button>
+      </div>
+    `).join('');
+
+    list.querySelectorAll('.saved-item').forEach(card => {
+      card.addEventListener('click', () => {
+        const item = items.find(i => i.id === Number(card.dataset.sid));
+        if (!item) return;
+        activeDS = item.ds;
+        data[activeDS] = [...item.values];
+        document.querySelectorAll('#ds-tabs .ds-tab').forEach(b => b.classList.toggle('active', b.dataset.ds === activeDS));
+        renderOps();
+        renderStage();
+        setLog(`Loaded "${item.name}"`, '—');
+        closeSaved();
+      });
+    });
+
+    list.querySelectorAll('.s-del').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await dbOp('readwrite', s => s.delete(Number(btn.dataset.del)));
+        showToast('Removed');
+        renderSaved();
+      });
+    });
+  }
+
+  function openSaved() {
+    overlay.classList.add('active');
+    savedSheet.classList.add('active');
+    renderSaved();
+  }
+  function closeSaved() {
+    overlay.classList.remove('active');
+    savedSheet.classList.remove('active');
+  }
+
+  document.getElementById('btn-open-saved').addEventListener('click', openSaved);
+  document.getElementById('btn-close-saved').addEventListener('click', closeSaved);
+  overlay.addEventListener('click', closeSaved);
+
+  // --- Boot ---
+  renderOps();
+  renderStage();
+  openDB().catch(() => showToast('IndexedDB unavailable in private mode'));
+})();
+</script>
+</body>
+</html>

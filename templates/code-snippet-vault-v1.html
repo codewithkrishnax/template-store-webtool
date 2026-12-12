@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Code Snippet Vault</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #09090b;
+  --surface: #141418;
+  --surface-2: #1f1f26;
+  --code-bg: #0d0d11;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #fafafa;
+  --sub: #a1a1aa;
+  --muted: #71717a;
+  --primary: #38bdf8;
+  --primary-soft: rgba(56, 189, 248, 0.16);
+  --on-primary: #082f49;
+  --success: #22c55e;
+  --success-soft: rgba(34, 197, 94, 0.15);
+  --danger: #f43f5e;
+  --danger-soft: rgba(244, 63, 94, 0.15);
+  --warn: #f59e0b;
+  --warn-soft: rgba(245, 158, 11, 0.16);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --safe-t: env(safe-area-inset-top, 12px);
+  --safe-b: env(safe-area-inset-bottom, 12px);
+
+  /* Syntax colors (Dark) */
+  --syn-kw: #c084fc;
+  --syn-str: #4ade80;
+  --syn-num: #fb923c;
+  --syn-com: #64748b;
+}
+
+[data-theme="light"] {
+  --bg: #f4f4f6;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --code-bg: #f8fafc;
+  --border: rgba(0, 0, 0, 0.08);
+  --text: #18181b;
+  --sub: #52525b;
+  --muted: #8c8c94;
+  --primary: #0284c7;
+  --primary-soft: rgba(2, 132, 199, 0.12);
+  --on-primary: #ffffff;
+  --success: #16a34a;
+  --success-soft: rgba(22, 163, 74, 0.12);
+  --danger: #e11d48;
+  --danger-soft: rgba(225, 29, 72, 0.11);
+  --warn: #d97706;
+  --warn-soft: rgba(217, 119, 6, 0.12);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+
+  /* Syntax colors (Light) */
+  --syn-kw: #7c3aed;
+  --syn-str: #15803d;
+  --syn-num: #c2410c;
+  --syn-com: #94a3b8;
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.25s, color 0.25s;
+}
+
+.app {
+  max-width: 580px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-t) + 8px) 16px 8px;
+  flex-shrink: 0;
+  gap: 8px;
+}
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.header-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 15px;
+  font-weight: 900;
+}
+.header-title h1 {
+  font-size: 19px;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+  line-height: 1.15;
+}
+.header-title p {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--sub);
+  margin-top: 2px;
+}
+
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.14s;
+}
+.icon-btn:active { transform: scale(0.91); }
+.icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.icon-sun { display: block; }
+.icon-moon { display: none; }
+[data-theme="light"] .icon-sun { display: none; }
+[data-theme="light"] .icon-moon { display: block; }
+
+/* ── Search & Language Filter ── */
+.toolbar {
+  padding: 4px 16px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex-shrink: 0;
+}
+.search-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0 12px;
+  height: 42px;
+  box-shadow: var(--shadow);
+}
+.search-wrap svg { width: 17px; height: 17px; fill: var(--muted); flex-shrink: 0; }
+.search-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  outline: none;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.search-input::placeholder { color: var(--muted); font-weight: 500; }
+
+.filter-row {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.filter-row::-webkit-scrollbar { display: none; }
+.f-chip {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--sub);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  transition: all 0.14s;
+}
+.f-chip:active { transform: scale(0.94); }
+.f-chip.active {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+/* ── Snippet List ── */
+.workspace {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 4px 16px calc(104px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.workspace::-webkit-scrollbar { display: none; }
+
+.snippet-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 0.14s, border-color 0.2s;
+  animation: fadeUp 0.24s ease both;
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.snippet-card:active { transform: scale(0.985); }
+
+.card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 14px 10px;
+}
+.card-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+.card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.card-title {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.card-desc {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--sub);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lang-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 8px;
+  flex-shrink: 0;
+  text-transform: uppercase;
+}
+
+.code-preview {
+  margin: 0 12px;
+  padding: 11px 12px;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  color: var(--text);
+  overflow: hidden;
+  white-space: pre;
+  max-height: 126px;
+  position: relative;
+}
+.code-preview::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 24px;
+  background: linear-gradient(to bottom, transparent, var(--code-bg));
+  pointer-events: none;
+}
+
+.syn-kw { color: var(--syn-kw); font-weight: 700; }
+.syn-str { color: var(--syn-str); }
+.syn-num { color: var(--syn-num); }
+.syn-com { color: var(--syn-com); font-style: italic; }
+
+.card-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 12px;
+}
+.tag-list {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1;
+}
+.tag-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--sub);
+  background: var(--surface-2);
+  padding: 2px 8px;
+  border-radius: 7px;
+}
+
+.btn-copy-card {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: none;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: transform 0.12s;
+}
+.btn-copy-card:active { transform: scale(0.92); }
+.btn-copy-card svg { width: 13px; height: 13px; fill: currentColor; }
+
+/* Empty State */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 44px 20px;
+  gap: 10px;
+}
+.empty-icon {
+  width: 66px;
+  height: 66px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 24px;
+  font-weight: 900;
+  color: var(--primary);
+  box-shadow: var(--shadow);
+}
+.empty-state h3 { font-size: 17px; font-weight: 800; }
+.empty-state p { font-size: 13.5px; color: var(--sub); max-width: 250px; line-height: 1.45; }
+
+/* ── FAB ── */
+.fab {
+  position: absolute;
+  bottom: calc(20px + var(--safe-b));
+  right: 18px;
+  height: 54px;
+  padding: 0 20px 0 16px;
+  border-radius: 18px;
+  border: none;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: 0 10px 26px var(--primary-soft);
+  transition: transform 0.14s;
+  z-index: 25;
+}
+.fab:active { transform: scale(0.93); }
+.fab svg { width: 20px; height: 20px; fill: currentColor; }
+
+/* ── Full/Bottom Sheets ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  z-index: 40;
+}
+.overlay.active { opacity: 1; pointer-events: auto; }
+
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 580px;
+  max-height: 94dvh;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  border-radius: 26px 26px 0 0;
+  transform: translate(-50%, 100%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+.sheet.active { transform: translate(-50%, 0); }
+
+.sheet-handle {
+  width: 42px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--border);
+  margin: 10px auto 0;
+}
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+  gap: 8px;
+}
+.sheet-title { font-size: 16.5px; font-weight: 800; }
+
+.sheet-tools {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.tool-btn {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--sub);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+}
+.tool-btn:active { transform: scale(0.94); }
+.tool-btn svg { width: 14px; height: 14px; fill: currentColor; }
+.tool-btn.pinned { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+.tool-btn.del { background: var(--danger-soft); color: var(--danger); border-color: transparent; }
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 16px 18px calc(22px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+.sheet-body::-webkit-scrollbar { display: none; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--sub);
+}
+.input {
+  width: 100%;
+  height: 44px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  padding: 0 13px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  outline: none;
+}
+.input:focus { border-color: var(--primary); }
+
+.lang-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.lang-row::-webkit-scrollbar { display: none; }
+.lang-opt {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--sub);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lang-opt.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.code-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.code-tabs {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 2px;
+  gap: 2px;
+}
+.code-tab {
+  height: 26px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: none;
+  background: transparent;
+  color: var(--sub);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.code-tab.active {
+  background: var(--surface-2);
+  color: var(--text);
+}
+
+.code-textarea {
+  width: 100%;
+  min-height: 190px;
+  background: var(--code-bg);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 13px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.55;
+  resize: vertical;
+  outline: none;
+  tab-size: 2;
+  white-space: pre;
+  overflow-x: auto;
+}
+.code-textarea:focus { border-color: var(--primary); }
+
+.code-full-preview {
+  display: none;
+  width: 100%;
+  min-height: 190px;
+  max-height: 340px;
+  background: var(--code-bg);
+  border: 1.5px solid var(--border);
+  border-radius: 14px;
+  padding: 13px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre;
+  overflow: auto;
+}
+
+.btn-save {
+  height: 50px;
+  border-radius: 14px;
+  border: none;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.12s;
+}
+.btn-save:active { transform: scale(0.97); }
+
+.backup-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.btn-secondary {
+  height: 48px;
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn-secondary:active { transform: scale(0.97); background: var(--surface-2); }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-t) + 12px);
+  left: 50%;
+  transform: translate(-50%, -18px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="header-icon">&lt;/&gt;</div>
+      <div class="header-title">
+        <h1>Snippet Vault</h1>
+        <p id="sub-count">0 snippets • Offline</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-backup" title="Backup / Restore JSON">
+        <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-theme" title="Toggle Theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Search & Language Chips -->
+  <div class="toolbar">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <input type="text" class="search-input" id="search-input" placeholder="Search title, code, or #tag..." autocomplete="off">
+    </div>
+    <div class="filter-row" id="filter-row"></div>
+  </div>
+
+  <!-- Snippets List -->
+  <div class="workspace" id="snippet-list"></div>
+
+  <!-- FAB -->
+  <button class="fab" id="btn-add">
+    <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    New Snippet
+  </button>
+</div>
+
+<!-- Overlay -->
+<div class="overlay" id="overlay"></div>
+
+<!-- Editor Sheet -->
+<div class="sheet" id="editor-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <span class="sheet-title" id="sheet-title">New Snippet</span>
+    <div class="sheet-tools">
+      <button type="button" class="tool-btn" id="btn-pin">📌 Pin</button>
+      <button type="button" class="tool-btn" id="btn-copy-ed">
+        <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+        Copy
+      </button>
+      <button type="button" class="tool-btn del" id="btn-delete" style="display:none;">
+        <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="sheet-body">
+    <div class="field">
+      <span class="label">Title</span>
+      <input type="text" class="input" id="ed-title" placeholder="e.g. Debounce Helper Function" maxlength="60" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <span class="label">Language</span>
+      <div class="lang-row" id="lang-row"></div>
+    </div>
+
+    <div class="field">
+      <div class="code-head">
+        <span class="label">Code</span>
+        <div class="code-tabs">
+          <button type="button" class="code-tab active" id="tab-edit-code">Edit</button>
+          <button type="button" class="code-tab" id="tab-preview-code">Preview</button>
+        </div>
+      </div>
+      <textarea class="code-textarea" id="ed-code" spellcheck="false" placeholder="// Paste or write your code snippet..."></textarea>
+      <div class="code-full-preview" id="ed-preview"></div>
+    </div>
+
+    <div class="field">
+      <span class="label">Tags (comma separated)</span>
+      <input type="text" class="input" id="ed-tags" placeholder="e.g. utils, async, frontend" maxlength="80" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <span class="label">Notes (Optional)</span>
+      <input type="text" class="input" id="ed-desc" placeholder="Short description or usage note" maxlength="100" autocomplete="off">
+    </div>
+
+    <button type="button" class="btn-save" id="btn-save">Save Snippet</button>
+  </div>
+</div>
+
+<!-- Backup / Restore Sheet -->
+<div class="sheet" id="backup-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <span class="sheet-title">Backup &amp; Restore</span>
+    <button class="icon-btn" id="btn-close-backup" style="width:34px;height:34px;box-shadow:none;">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body">
+    <p style="font-size:13px; color:var(--sub); line-height:1.5;">Export your entire snippet library as a portable JSON file, or import a backup to merge snippets offline.</p>
+    <div class="backup-actions">
+      <button type="button" class="btn-save" id="btn-export-json">Export All as JSON</button>
+      <button type="button" class="btn-secondary" id="btn-import-json">Import JSON Backup</button>
+      <input type="file" id="import-file" accept="application/json,.json" style="display:none;">
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const LANGS = [
+    { id: 'js',     name: 'JS / TS',  color: '#facc15' },
+    { id: 'python', name: 'Python',   color: '#38bdf8' },
+    { id: 'html',   name: 'HTML/CSS', color: '#f97316' },
+    { id: 'java',   name: 'Java',     color: '#fb7185' },
+    { id: 'sql',    name: 'SQL',      color: '#a855f7' },
+    { id: 'bash',   name: 'Bash',     color: '#22c55e' },
+    { id: 'json',   name: 'JSON',     color: '#14b8a6' },
+    { id: 'other',  name: 'Other',    color: '#94a3b8' }
+  ];
+
+  const STARTER_SNIPPETS = [
+    {
+      id: 1700000001001,
+      title: 'Debounce Function',
+      lang: 'js',
+      desc: 'Delays execution until user stops typing',
+      tags: ['utils', 'performance'],
+      pinned: true,
+      code: `function debounce(fn, delay = 300) {\n  let timer;\n  return (...args) => {\n    clearTimeout(timer);\n    timer = setTimeout(() => fn(...args), delay);\n  };\n}`,
+      updatedAt: Date.now()
+    },
+    {
+      id: 1700000001002,
+      title: 'Git Undo Last Commit',
+      lang: 'bash',
+      desc: 'Keep changes staged while removing last commit',
+      tags: ['git', 'cli'],
+      pinned: false,
+      code: `# Soft reset keeps all changes staged\ngit reset --soft HEAD~1`,
+      updatedAt: Date.now() - 1000
+    }
+  ];
+
+  // --- Theme ---
+  const savedTheme = localStorage.getItem('csv_theme') || 'dark';
+  if (savedTheme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('csv_theme', 'dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      localStorage.setItem('csv_theme', 'light');
+    }
+  });
+
+  // --- Helpers ---
+  function escapeHTML(str = '') {
+    return str.replace(/[&<>'"]/g, t => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[t]));
+  }
+  function hexToRgba(hex, alpha) {
+    const c = hex.replace('#', '');
+    const n = parseInt(c, 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+  }
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+  }
+  function vibrate(ms = 12) {
+    try { if (navigator.vibrate) navigator.vibrate(ms); } catch {}
+  }
+
+  // Lightweight safe offline syntax highlighter
+  function highlightCode(code = '') {
+    const tokenRe = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/|#[^\n]*)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|\b(const|let|var|function|return|if|else|for|while|async|await|import|export|from|class|new|try|catch|def|elif|True|False|None|SELECT|FROM|WHERE|INSERT|UPDATE|DELETE|JOIN|GROUP BY|ORDER BY|public|private|static|void|int|String|boolean)\b|\b(\d+(?:\.\d+)?)\b/g;
+    let out = '';
+    let last = 0;
+    let m;
+    while ((m = tokenRe.exec(code)) !== null) {
+      if (m.index > last) out += escapeHTML(code.slice(last, m.index));
+      const full = escapeHTML(m[0]);
+      if (m[1]) out += `<span class="syn-com">${full}</span>`;
+      else if (m[2]) out += `<span class="syn-str">${full}</span>`;
+      else if (m[3]) out += `<span class="syn-kw">${full}</span>`;
+      else if (m[4]) out += `<span class="syn-num">${full}</span>`;
+      else out += full;
+      last = tokenRe.lastIndex;
+    }
+    if (last < code.length) out += escapeHTML(code.slice(last));
+    return out;
+  }
+
+  // --- IndexedDB ---
+  const DB_NAME = 'code_snippet_vault_db';
+  const STORE = 'snippets';
+  let db = null;
+
+  function openDB() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = e => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains(STORE)) {
+          d.createObjectStore(STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => { db = req.result; res(); };
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  function dbOp(mode, fn) {
+    return new Promise((res, rej) => {
+      const tx = db.transaction(STORE, mode);
+      const req = fn(tx.objectStore(STORE));
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  // --- State ---
+  let snippets = [];
+  let filterLang = 'all';
+  let searchQuery = '';
+  let editingId = null;
+  let formLang = 'js';
+  let formPinned = false;
+
+  function getLangObj(id) {
+    return LANGS.find(l => l.id === id) || LANGS[LANGS.length - 1];
+  }
+
+  // --- Filter Bar ---
+  function renderFilters() {
+    const row = document.getElementById('filter-row');
+    row.innerHTML =
+      `<button class="f-chip ${filterLang === 'all' ? 'active' : ''}" data-l="all">All</button>` +
+      `<button class="f-chip ${filterLang === 'pinned' ? 'active' : ''}" data-l="pinned">📌 Pinned</button>` +
+      LANGS.map(l => `<button class="f-chip ${filterLang === l.id ? 'active' : ''}" data-l="${l.id}">${l.name}</button>`).join('');
+
+    row.querySelectorAll('.f-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterLang = btn.dataset.l;
+        renderFilters();
+        renderList();
+      });
+    });
+  }
+
+  // --- Render List ---
+  function renderList() {
+    const list = document.getElementById('snippet-list');
+    document.getElementById('sub-count').textContent = `${snippets.length} ${snippets.length === 1 ? 'snippet' : 'snippets'} • Offline`;
+
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = snippets.filter(s => {
+      if (filterLang === 'pinned' && !s.pinned) return false;
+      if (filterLang !== 'all' && filterLang !== 'pinned' && s.lang !== filterLang) return false;
+      if (q) {
+        const hay = `${s.title} ${s.desc || ''} ${s.code} ${(s.tags || []).join(' ')} ${s.lang}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (filtered.length === 0) {
+      list.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">{ }</div>
+          <h3>${snippets.length === 0 ? 'Vault is empty' : 'No matching snippets'}</h3>
+          <p>${snippets.length === 0 ? 'Tap "+ New Snippet" to store reusable code blocks offline.' : 'Try a different search term or language filter.'}</p>
+        </div>`;
+      return;
+    }
+
+    list.innerHTML = filtered.map((s, idx) => {
+      const lang = getLangObj(s.lang);
+      const previewLines = (s.code || '').split('\n').slice(0, 6).join('\n');
+      const tagsHtml = (s.tags || []).slice(0, 4).map(t => `<span class="tag-pill">#${escapeHTML(t)}</span>`).join('');
+
+      return `
+        <div class="snippet-card" style="animation-delay:${Math.min(idx * 30, 220)}ms" data-id="${s.id}">
+          <div class="card-top">
+            <div class="card-title-wrap">
+              <div class="card-title-row">
+                ${s.pinned ? '<span style="font-size:13px;">📌</span>' : ''}
+                <div class="card-title">${escapeHTML(s.title)}</div>
+              </div>
+              ${s.desc ? `<div class="card-desc">${escapeHTML(s.desc)}</div>` : ''}
+            </div>
+            <span class="lang-badge" style="background:${hexToRgba(lang.color, 0.16)}; color:${lang.color};">${lang.name}</span>
+          </div>
+
+          <div class="code-preview">${highlightCode(previewLines)}</div>
+
+          <div class="card-bottom">
+            <div class="tag-list">${tagsHtml}</div>
+            <button type="button" class="btn-copy-card" data-copy-id="${s.id}">
+              <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+              Copy
+            </button>
+          </div>
+        </div>`;
+    }).join('');
+
+    list.querySelectorAll('.btn-copy-card').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const item = snippets.find(x => x.id === Number(btn.dataset.copyId));
+        if (!item) return;
+        try {
+          await navigator.clipboard.writeText(item.code || '');
+          vibrate(14);
+          showToast('Code copied!');
+        } catch {
+          showToast('Clipboard blocked');
+        }
+      });
+    });
+
+    list.querySelectorAll('.snippet-card').forEach(card => {
+      card.addEventListener('click', () => openEditor(Number(card.dataset.id)));
+    });
+  }
+
+  async function loadSnippets() {
+    snippets = await dbOp('readonly', s => s.getAll());
+    if (snippets.length === 0 && !localStorage.getItem('csv_seeded')) {
+      for (const s of STARTER_SNIPPETS) {
+        await dbOp('readwrite', st => st.put(s));
+      }
+      localStorage.setItem('csv_seeded', '1');
+      snippets = await dbOp('readonly', s => s.getAll());
+    }
+    snippets.sort((a, b) => {
+      if (Boolean(a.pinned) !== Boolean(b.pinned)) return a.pinned ? -1 : 1;
+      return b.updatedAt - a.updatedAt;
+    });
+    renderList();
+  }
+
+  // --- Editor Sheet ---
+  const overlay = document.getElementById('overlay');
+  const editorSheet = document.getElementById('editor-sheet');
+  const backupSheet = document.getElementById('backup-sheet');
+  const edTitle = document.getElementById('ed-title');
+  const edCode = document.getElementById('ed-code');
+  const edPreview = document.getElementById('ed-preview');
+  const edTags = document.getElementById('ed-tags');
+  const edDesc = document.getElementById('ed-desc');
+  const btnPin = document.getElementById('btn-pin');
+  const btnDelete = document.getElementById('btn-delete');
+
+  function renderLangPicker() {
+    const row = document.getElementById('lang-row');
+    row.innerHTML = LANGS.map(l => `
+      <button type="button" class="lang-opt ${l.id === formLang ? 'active' : ''}" data-l="${l.id}">${l.name}</button>
+    `).join('');
+    row.querySelectorAll('.lang-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        formLang = btn.dataset.l;
+        row.querySelectorAll('.lang-opt').forEach(b => b.classList.toggle('active', b === btn));
+      });
+    });
+  }
+
+  function setCodeTab(mode) {
+    const isPrev = mode === 'preview';
+    document.getElementById('tab-edit-code').classList.toggle('active', !isPrev);
+    document.getElementById('tab-preview-code').classList.toggle('active', isPrev);
+    edCode.style.display = isPrev ? 'none' : 'block';
+    edPreview.style.display = isPrev ? 'block' : 'none';
+    if (isPrev) edPreview.innerHTML = highlightCode(edCode.value || '// Empty snippet');
+  }
+
+  function updatePinUI() {
+    btnPin.classList.toggle('pinned', formPinned);
+    btnPin.textContent = formPinned ? '📌 Pinned' : '📌 Pin';
+  }
+
+  function openEditor(id = null) {
+    editingId = id;
+    if (id !== null) {
+      const s = snippets.find(x => x.id === id);
+      if (!s) return;
+      document.getElementById('sheet-title').textContent = 'Edit Snippet';
+      edTitle.value = s.title || '';
+      edCode.value = s.code || '';
+      edTags.value = (s.tags || []).join(', ');
+      edDesc.value = s.desc || '';
+      formLang = s.lang || 'js';
+      formPinned = Boolean(s.pinned);
+      btnDelete.style.display = 'inline-flex';
+      setCodeTab('preview');
+    } else {
+      document.getElementById('sheet-title').textContent = 'New Snippet';
+      edTitle.value = '';
+      edCode.value = '';
+      edTags.value = '';
+      edDesc.value = '';
+      formLang = filterLang !== 'all' && filterLang !== 'pinned' ? filterLang : 'js';
+      formPinned = false;
+      btnDelete.style.display = 'none';
+      setCodeTab('edit');
+    }
+
+    updatePinUI();
+    renderLangPicker();
+    overlay.classList.add('active');
+    editorSheet.classList.add('active');
+    if (id === null) setTimeout(() => edTitle.focus(), 250);
+  }
+
+  function closeSheets() {
+    overlay.classList.remove('active');
+    editorSheet.classList.remove('active');
+    backupSheet.classList.remove('active');
+    editingId = null;
+    if (document.activeElement) document.activeElement.blur();
+  }
+
+  async function saveSnippet() {
+    const title = edTitle.value.trim();
+    const code = edCode.value;
+    if (!title) { showToast('Enter a snippet title'); edTitle.focus(); return; }
+    if (!code.trim()) { showToast('Code cannot be empty'); setCodeTab('edit'); edCode.focus(); return; }
+
+    const tags = edTags.value
+      .split(',')
+      .map(t => t.trim().replace(/^#/, ''))
+      .filter(Boolean);
+
+    const record = {
+      id: editingId || Date.now(),
+      title,
+      lang: formLang,
+      code,
+      tags,
+      desc: edDesc.value.trim(),
+      pinned: formPinned,
+      updatedAt: Date.now()
+    };
+
+    await dbOp('readwrite', s => s.put(record));
+    vibrate(15);
+    showToast(editingId ? 'Snippet updated' : 'Snippet saved');
+    closeSheets();
+    loadSnippets();
+  }
+
+  async function deleteSnippet() {
+    if (editingId === null) return;
+    await dbOp('readwrite', s => s.delete(editingId));
+    showToast('Snippet deleted');
+    closeSheets();
+    loadSnippets();
+  }
+
+  // Tab key inserts 2 spaces inside code textarea
+  edCode.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const s = edCode.selectionStart;
+      const end = edCode.selectionEnd;
+      edCode.value = edCode.value.substring(0, s) + '  ' + edCode.value.substring(end);
+      edCode.selectionStart = edCode.selectionEnd = s + 2;
+    }
+  });
+
+  // --- Backup / Restore ---
+  document.getElementById('btn-backup').addEventListener('click', () => {
+    overlay.classList.add('active');
+    backupSheet.classList.add('active');
+  });
+  document.getElementById('btn-close-backup').addEventListener('click', closeSheets);
+
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(snippets, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `SnippetVault_${Date.now()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Backup exported');
+    closeSheets();
+  });
+
+  const importFile = document.getElementById('import-file');
+  document.getElementById('btn-import-json').addEventListener('click', () => importFile.click());
+  importFile.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = async (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target.result);
+        if (!Array.isArray(parsed)) throw new Error('Invalid');
+        let count = 0;
+        for (const item of parsed) {
+          if (item && item.title && item.code) {
+            await dbOp('readwrite', s => s.put({
+              id: item.id || (Date.now() + count),
+              title: String(item.title),
+              lang: item.lang || 'other',
+              code: String(item.code),
+              tags: Array.isArray(item.tags) ? item.tags : [],
+              desc: item.desc ? String(item.desc) : '',
+              pinned: Boolean(item.pinned),
+              updatedAt: item.updatedAt || Date.now()
+            }));
+            count++;
+          }
+        }
+        showToast(`Imported ${count} snippets`);
+        closeSheets();
+        loadSnippets();
+      } catch {
+        showToast('Invalid JSON backup file');
+      }
+    };
+    reader.readAsText(file);
+    importFile.value = '';
+  });
+
+  // --- Events ---
+  document.getElementById('btn-add').addEventListener('click', () => openEditor(null));
+  document.getElementById('btn-save').addEventListener('click', saveSnippet);
+  btnDelete.addEventListener('click', deleteSnippet);
+  overlay.addEventListener('click', closeSheets);
+
+  btnPin.addEventListener('click', () => {
+    formPinned = !formPinned;
+    updatePinUI();
+  });
+
+  document.getElementById('btn-copy-ed').addEventListener('click', async () => {
+    if (!edCode.value) return showToast('Nothing to copy');
+    try {
+      await navigator.clipboard.writeText(edCode.value);
+      showToast('Code copied!');
+    } catch {
+      showToast('Clipboard blocked');
+    }
+  });
+
+  document.getElementById('tab-edit-code').addEventListener('click', () => setCodeTab('edit'));
+  document.getElementById('tab-preview-code').addEventListener('click', () => setCodeTab('preview'));
+
+  document.getElementById('search-input').addEventListener('input', (e) => {
+    searchQuery = e.target.value;
+    renderList();
+  });
+
+  // --- Boot ---
+  renderFilters();
+  openDB().then(loadSnippets).catch(() => showToast('IndexedDB unavailable in private mode'));
+})();
+</script>
+</body>
+</html>

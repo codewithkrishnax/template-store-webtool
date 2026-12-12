@@ -1,0 +1,1341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>JSON Schema Builder</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #060913;
+      --bg-surface: #0d1424;
+      --bg-card: #131d33;
+      --bg-card-alt: #18243f;
+      --bg-input: #080d1a;
+      --border: #233354;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #a855f7;
+      --accent-hover: #9333ea;
+      --accent-soft: rgba(168, 85, 247, 0.16);
+
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.15);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+      --bad: #ef4444;
+      --bad-soft: rgba(239, 68, 68, 0.15);
+
+      --t-string: #38bdf8;
+      --t-number: #34d399;
+      --t-boolean: #fbbf24;
+      --t-object: #c084fc;
+      --t-array: #fb7185;
+
+      --shadow-lg: 0 22px 46px -12px rgba(0, 0, 0, 0.72);
+      --radius-md: 12px;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    body.light-theme {
+      --bg-app: #e2e8f0;
+      --bg-surface: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-alt: #f1f5f9;
+      --bg-input: #f1f5f9;
+      --border: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #7e22ce;
+      --accent-hover: #6b21a8;
+      --accent-soft: rgba(126, 34, 206, 0.12);
+      --shadow-lg: 0 22px 46px -12px rgba(15, 23, 42, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      height: 100dvh;
+      max-width: 560px;
+      margin: 0 auto;
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    @media (max-width: 560px) {
+      .app-shell {
+        border-left: none;
+        border-right: none;
+      }
+    }
+
+    /* Header */
+    .app-header {
+      padding: calc(env(safe-area-inset-top, 12px) + 12px) 16px 10px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), #38bdf8);
+      color: #ffffff;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(168, 85, 247, 0.32);
+    }
+
+    .brand-text h1 {
+      font-size: 1.04rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .brand-text span {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Mode Tabs */
+    .mode-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: var(--bg-input);
+      padding: 4px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+    }
+
+    .mode-tab {
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mode-tab.active {
+      background: var(--bg-card);
+      color: var(--accent);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+    }
+
+    /* Scroll Body */
+    .scroll-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px calc(env(safe-area-inset-bottom, 16px) + 86px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overscroll-behavior: contain;
+    }
+
+    .panel {
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .panel.active {
+      display: flex;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-label {
+      font-size: 0.71rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    /* Property Items */
+    .prop-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .prop-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 13px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.14s ease;
+    }
+
+    .prop-card:active {
+      transform: scale(0.985);
+    }
+
+    .prop-main {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .prop-header-line {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .prop-key {
+      font-family: var(--font-mono);
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .type-pill {
+      font-family: var(--font-mono);
+      font-size: 0.67rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      text-transform: lowercase;
+    }
+
+    .tp-string { background: rgba(56, 189, 248, 0.15); color: var(--t-string); }
+    .tp-number, .tp-integer { background: rgba(52, 211, 153, 0.15); color: var(--t-number); }
+    .tp-boolean { background: rgba(251, 191, 36, 0.15); color: var(--t-boolean); }
+    .tp-object { background: rgba(192, 132, 252, 0.15); color: var(--t-object); }
+    .tp-array { background: rgba(251, 113, 133, 0.15); color: var(--t-array); }
+
+    .req-badge {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .opt-badge {
+      font-family: var(--font-mono);
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 99px;
+      background: var(--bg-input);
+      color: var(--text-muted);
+    }
+
+    .prop-desc {
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .prop-constraints {
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      color: var(--accent);
+    }
+
+    .del-icon-btn {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      background: var(--bad-soft);
+      color: var(--bad);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    /* Form Controls */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    label {
+      font-size: 0.71rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.85rem;
+      outline: none;
+    }
+
+    input.mono, select.mono {
+      font-family: var(--font-mono);
+      font-size: 0.81rem;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+    }
+
+    .toggle-check {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .toggle-check input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    /* Code Output */
+    .code-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      line-height: 1.5;
+      color: var(--text-primary);
+      overflow-x: auto;
+      white-space: pre;
+      max-height: 46dvh;
+    }
+
+    .val-status {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 9px 11px;
+      border-radius: 9px;
+      line-height: 1.4;
+    }
+
+    .val-ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    .val-err {
+      background: var(--bad-soft);
+      color: var(--bad);
+    }
+
+    /* Bottom Sheet */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bottom-sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 90dvh;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      transform: translateY(100%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .sheet-backdrop.open .bottom-sheet {
+      transform: translateY(0);
+    }
+
+    .sheet-header {
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sheet-header h2 {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .sheet-body {
+      padding: 16px 18px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sheet-footer {
+      padding: 12px 18px calc(env(safe-area-inset-bottom, 12px) + 12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+
+    .preset-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px;
+      cursor: pointer;
+    }
+
+    .preset-card strong {
+      font-size: 0.85rem;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .preset-card span {
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    /* Bottom Action Bar */
+    .bottom-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 16px calc(env(safe-area-inset-bottom, 12px) + 10px);
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 12px) + 14px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: var(--text-primary);
+      color: var(--bg-surface);
+      padding: 10px 16px;
+      border-radius: 99px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      z-index: 100;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-badge">{ }</div>
+          <div class="brand-text">
+            <h1>JSON Schema Builder</h1>
+            <span>Draft 2020-12 Schema &amp; Sample Validator</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="btnTemplates" title="Starter Schemas" aria-label="Starter Schemas">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          </button>
+          <button class="icon-btn" id="btnTheme" title="Toggle Theme" aria-label="Toggle Theme">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="mode-tabs" role="tablist">
+        <button class="mode-tab active" data-tab="fields">Fields (<span id="fieldCountTab">0</span>)</button>
+        <button class="mode-tab" data-tab="schema">Schema JSON</button>
+        <button class="mode-tab" data-tab="test">Sample Test</button>
+      </div>
+    </header>
+
+    <main class="scroll-body">
+      <!-- TAB 1: Fields -->
+      <section class="panel active" id="tab-fields">
+        <div class="card">
+          <div class="form-row">
+            <div class="form-group">
+              <label for="metaTitle">Schema Title</label>
+              <input type="text" id="metaTitle" placeholder="UserProfile" />
+            </div>
+            <div class="form-group">
+              <label for="metaStrict">Additional Props</label>
+              <select id="metaStrict">
+                <option value="false">Allow extra fields</option>
+                <option value="true">Strict (false)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="metaDesc">Schema Description</label>
+            <input type="text" id="metaDesc" placeholder="Describes the payload structure..." />
+          </div>
+        </div>
+
+        <div class="card-row">
+          <span class="section-label">Defined Properties</span>
+          <span class="section-label" id="reqCountLabel">0 required</span>
+        </div>
+
+        <div class="prop-list" id="propList"></div>
+      </section>
+
+      <!-- TAB 2: Generated JSON Schema -->
+      <section class="panel" id="tab-schema">
+        <div class="card">
+          <div class="card-row">
+            <span class="section-label">JSON Schema (Draft 2020-12)</span>
+            <button class="btn btn-secondary" id="btnDownloadSchema" style="flex:0 0 auto; height:32px; padding:0 12px; font-size:0.74rem;">Download .json</button>
+          </div>
+          <pre class="code-box" id="schemaOutput"></pre>
+        </div>
+      </section>
+
+      <!-- TAB 3: Sample Payload Validator -->
+      <section class="panel" id="tab-test">
+        <div class="card">
+          <div class="card-row">
+            <span class="section-label">Test JSON Payload</span>
+            <button class="btn btn-secondary" id="btnGenSample" style="flex:0 0 auto; height:32px; padding:0 12px; font-size:0.74rem;">Generate Sample</button>
+          </div>
+          <textarea class="mono" id="samplePayload" style="min-height:170px; font-family:var(--font-mono); font-size:0.76rem;"></textarea>
+          <div class="val-status" id="valResult">Ready to validate payload against schema.</div>
+        </div>
+      </section>
+    </main>
+
+    <div class="bottom-bar">
+      <button class="btn btn-secondary" id="btnCopySchema">Copy Schema</button>
+      <button class="btn btn-primary" id="btnAddProp">+ Add Field</button>
+    </div>
+  </div>
+
+  <!-- Property Editor Sheet -->
+  <div class="sheet-backdrop" id="propSheet">
+    <div class="bottom-sheet">
+      <div class="sheet-header">
+        <h2 id="propSheetTitle">Add Property</h2>
+        <button class="icon-btn" id="closePropSheet" aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-body">
+        <input type="hidden" id="editPropId" />
+        <div class="form-row">
+          <div class="form-group">
+            <label for="pName">Field Name *</label>
+            <input type="text" class="mono" id="pName" placeholder="email" />
+          </div>
+          <div class="form-group">
+            <label for="pType">Data Type</label>
+            <select class="mono" id="pType">
+              <option value="string">string</option>
+              <option value="integer">integer</option>
+              <option value="number">number</option>
+              <option value="boolean">boolean</option>
+              <option value="array">array</option>
+              <option value="object">object</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="toggle-check">
+          <span>Required Property</span>
+          <input type="checkbox" id="pRequired" checked />
+        </label>
+
+        <div class="form-group">
+          <label for="pDesc">Description</label>
+          <input type="text" id="pDesc" placeholder="What this field represents..." />
+        </div>
+
+        <div class="form-row" id="stringOpts">
+          <div class="form-group">
+            <label for="pFormat">String Format</label>
+            <select class="mono" id="pFormat">
+              <option value="">none</option>
+              <option value="email">email</option>
+              <option value="uri">uri</option>
+              <option value="uuid">uuid</option>
+              <option value="date">date</option>
+              <option value="date-time">date-time</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="pPattern">Regex Pattern</label>
+            <input type="text" class="mono" id="pPattern" placeholder="^[a-z0-9_]+$" />
+          </div>
+        </div>
+
+        <div class="form-row" id="numOpts" style="display:none;">
+          <div class="form-group">
+            <label for="pMin">Minimum</label>
+            <input type="number" class="mono" id="pMin" placeholder="0" />
+          </div>
+          <div class="form-group">
+            <label for="pMax">Maximum</label>
+            <input type="number" class="mono" id="pMax" placeholder="100" />
+          </div>
+        </div>
+
+        <div class="form-group" id="arrOpts" style="display:none;">
+          <label for="pItemType">Array Item Type</label>
+          <select class="mono" id="pItemType">
+            <option value="string">string</option>
+            <option value="integer">integer</option>
+            <option value="number">number</option>
+            <option value="boolean">boolean</option>
+            <option value="object">object</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="pEnum">Allowed Enum Values (Comma-separated)</label>
+          <input type="text" class="mono" id="pEnum" placeholder="active, pending, archived" />
+        </div>
+      </div>
+      <div class="sheet-footer">
+        <button class="btn btn-secondary" id="cancelPropSheet">Cancel</button>
+        <button class="btn btn-primary" id="savePropBtn">Save Field</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Templates Sheet -->
+  <div class="sheet-backdrop" id="tplSheet">
+    <div class="bottom-sheet">
+      <div class="sheet-header">
+        <h2>Starter Schema Templates</h2>
+        <button class="icon-btn" id="closeTplSheet" aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-body" id="tplList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'json_schema_builder_v1';
+
+      const starterSchema = {
+        title: 'ApiWebhookEvent',
+        description: 'Payload schema for incoming event notifications',
+        additionalProperties: false,
+        properties: [
+          {
+            id: 1,
+            name: 'event_id',
+            type: 'string',
+            required: true,
+            description: 'Unique event identifier',
+            format: 'uuid',
+            pattern: '',
+            min: '',
+            max: '',
+            itemType: 'string',
+            enumValues: ''
+          },
+          {
+            id: 2,
+            name: 'event_type',
+            type: 'string',
+            required: true,
+            description: 'Webhook event name',
+            format: '',
+            pattern: '',
+            min: '',
+            max: '',
+            itemType: 'string',
+            enumValues: 'order.created, order.paid, refund.issued'
+          },
+          {
+            id: 3,
+            name: 'amount_cents',
+            type: 'integer',
+            required: true,
+            description: 'Transaction amount in minor currency units',
+            format: '',
+            pattern: '',
+            min: '0',
+            max: '',
+            itemType: 'string',
+            enumValues: ''
+          },
+          {
+            id: 4,
+            name: 'tags',
+            type: 'array',
+            required: false,
+            description: 'Optional routing tags',
+            format: '',
+            pattern: '',
+            min: '',
+            max: '',
+            itemType: 'string',
+            enumValues: ''
+          }
+        ]
+      };
+
+      const templates = [
+        {
+          label: 'Webhook Event Payload',
+          summary: 'UUID event_id, enum event_type, min integer amount, tags array',
+          data: JSON.parse(JSON.stringify(starterSchema))
+        },
+        {
+          label: 'User Account Registration',
+          summary: 'Email format, username regex, active boolean, role enum',
+          data: {
+            title: 'UserRegistration',
+            description: 'New user sign-up payload',
+            additionalProperties: false,
+            properties: [
+              { id: 101, name: 'email', type: 'string', required: true, description: 'Primary account email', format: 'email', pattern: '', min: '', max: '', itemType: 'string', enumValues: '' },
+              { id: 102, name: 'username', type: 'string', required: true, description: 'Public handle', format: '', pattern: '^[a-z0-9_]{3,20}$', min: '', max: '', itemType: 'string', enumValues: '' },
+              { id: 103, name: 'is_verified', type: 'boolean', required: true, description: 'Email verification status', format: '', pattern: '', min: '', max: '', itemType: 'string', enumValues: '' },
+              { id: 104, name: 'role', type: 'string', required: false, description: 'Assigned member role', format: '', pattern: '', min: '', max: '', itemType: 'string', enumValues: 'member, editor, admin' }
+            ]
+          }
+        },
+        {
+          label: 'Product Catalog Item',
+          summary: 'SKU string, price number, stock integer, metadata object',
+          data: {
+            title: 'CatalogProduct',
+            description: 'Catalog inventory record',
+            additionalProperties: true,
+            properties: [
+              { id: 201, name: 'sku', type: 'string', required: true, description: 'Stock keeping unit', format: '', pattern: '^[A-Z0-9-]+$', min: '', max: '', itemType: 'string', enumValues: '' },
+              { id: 202, name: 'price', type: 'number', required: true, description: 'Unit price', format: '', pattern: '', min: '0', max: '', itemType: 'string', enumValues: '' },
+              { id: 203, name: 'stock_qty', type: 'integer', required: true, description: 'Available units', format: '', pattern: '', min: '0', max: '', itemType: 'string', enumValues: '' },
+              { id: 204, name: 'attributes', type: 'object', required: false, description: 'Key-value product attributes', format: '', pattern: '', min: '', max: '', itemType: 'string', enumValues: '' }
+            ]
+          }
+        }
+      ];
+
+      let model = JSON.parse(JSON.stringify(starterSchema));
+      const toastEl = document.getElementById('toast');
+      let toastTimer;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2200);
+      }
+
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Theme
+      if (localStorage.getItem('jsb_theme') === 'light') {
+        document.body.classList.add('light-theme');
+      }
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        const light = document.body.classList.toggle('light-theme');
+        localStorage.setItem('jsb_theme', light ? 'light' : 'dark');
+        showToast(light ? 'Light theme active' : 'Dark theme active');
+      });
+
+      // Tabs
+      document.querySelectorAll('.mode-tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+          tab.classList.add('active');
+          document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+          if (tab.dataset.tab === 'test') validateSample();
+        });
+      });
+
+      const metaTitle = document.getElementById('metaTitle');
+      const metaDesc = document.getElementById('metaDesc');
+      const metaStrict = document.getElementById('metaStrict');
+
+      function syncMetaInputs() {
+        metaTitle.value = model.title;
+        metaDesc.value = model.description;
+        metaStrict.value = String(Boolean(model.additionalProperties));
+      }
+
+      [metaTitle, metaDesc, metaStrict].forEach(el => {
+        el.addEventListener('input', () => {
+          model.title = metaTitle.value;
+          model.description = metaDesc.value;
+          model.additionalProperties = metaStrict.value === 'true';
+          render();
+        });
+      });
+
+      function parseEnum(raw) {
+        return String(raw || '')
+          .split(',')
+          .map(s => s.trim())
+          .filter(Boolean);
+      }
+
+      function buildJsonSchemaObject() {
+        const propsObj = {};
+        const requiredList = [];
+
+        for (const p of model.properties) {
+          if (!p.name) continue;
+          if (p.required) requiredList.push(p.name);
+
+          const def = { type: p.type };
+          if (p.description) def.description = p.description;
+
+          if (p.type === 'string') {
+            if (p.format) def.format = p.format;
+            if (p.pattern) def.pattern = p.pattern;
+          } else if (p.type === 'number' || p.type === 'integer') {
+            if (p.min !== '' && p.min !== undefined) def.minimum = Number(p.min);
+            if (p.max !== '' && p.max !== undefined) def.maximum = Number(p.max);
+          } else if (p.type === 'array') {
+            def.items = { type: p.itemType || 'string' };
+          }
+
+          const enums = parseEnum(p.enumValues);
+          if (enums.length) {
+            def.enum = enums.map(val => {
+              if (p.type === 'integer' || p.type === 'number') {
+                const n = Number(val);
+                return Number.isNaN(n) ? val : n;
+              }
+              if (p.type === 'boolean') {
+                if (val.toLowerCase() === 'true') return true;
+                if (val.toLowerCase() === 'false') return false;
+              }
+              return val;
+            });
+          }
+
+          propsObj[p.name] = def;
+        }
+
+        const out = {
+          $schema: 'https://json-schema.org/draft/2020-12/schema',
+          type: 'object'
+        };
+        if (model.title.trim()) out.title = model.title.trim();
+        if (model.description.trim()) out.description = model.description.trim();
+        out.properties = propsObj;
+        if (requiredList.length) out.required = requiredList;
+        out.additionalProperties = Boolean(model.additionalProperties);
+        return out;
+      }
+
+      function buildSampleData() {
+        const sample = {};
+        for (const p of model.properties) {
+          if (!p.name) continue;
+          const enums = parseEnum(p.enumValues);
+          if (enums.length) {
+            sample[p.name] = enums[0];
+            continue;
+          }
+          if (p.type === 'string') {
+            if (p.format === 'email') sample[p.name] = 'developer@example.com';
+            else if (p.format === 'uri') sample[p.name] = 'https://example.com';
+            else if (p.format === 'uuid') sample[p.name] = '550e8400-e29b-41d4-a716-446655440000';
+            else if (p.format === 'date') sample[p.name] = '2026-12-05';
+            else if (p.format === 'date-time') sample[p.name] = '2026-12-05T18:08:00Z';
+            else sample[p.name] = 'sample_value';
+          } else if (p.type === 'integer') {
+            const min = p.min !== '' ? Number(p.min) : 1;
+            sample[p.name] = Number.isFinite(min) ? min : 1;
+          } else if (p.type === 'number') {
+            const min = p.min !== '' ? Number(p.min) : 9.99;
+            sample[p.name] = Number.isFinite(min) ? min : 9.99;
+          } else if (p.type === 'boolean') {
+            sample[p.name] = true;
+          } else if (p.type === 'array') {
+            const itemVal = p.itemType === 'integer' ? 1 : p.itemType === 'boolean' ? true : 'item_1';
+            sample[p.name] = [itemVal];
+          } else if (p.type === 'object') {
+            sample[p.name] = {};
+          }
+        }
+        return sample;
+      }
+
+      function validateSample() {
+        const ta = document.getElementById('samplePayload');
+        const resEl = document.getElementById('valResult');
+        let parsed;
+        try {
+          parsed = JSON.parse(ta.value);
+        } catch (err) {
+          resEl.className = 'val-status val-err';
+          resEl.textContent = `Invalid JSON syntax: ${err.message}`;
+          return;
+        }
+
+        if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+          resEl.className = 'val-status val-err';
+          resEl.textContent = 'Root payload must be a JSON object ({...}).';
+          return;
+        }
+
+        const errors = [];
+        for (const p of model.properties) {
+          const val = parsed[p.name];
+          if (val === undefined) {
+            if (p.required) errors.push(`Missing required property "${p.name}".`);
+            continue;
+          }
+
+          if (p.type === 'string' && typeof val !== 'string') {
+            errors.push(`"${p.name}" must be a string.`);
+          } else if (p.type === 'integer' && (typeof val !== 'number' || !Number.isInteger(val))) {
+            errors.push(`"${p.name}" must be an integer.`);
+          } else if (p.type === 'number' && (typeof val !== 'number' || Number.isNaN(val))) {
+            errors.push(`"${p.name}" must be a number.`);
+          } else if (p.type === 'boolean' && typeof val !== 'boolean') {
+            errors.push(`"${p.name}" must be a boolean.`);
+          } else if (p.type === 'array' && !Array.isArray(val)) {
+            errors.push(`"${p.name}" must be an array.`);
+          } else if (p.type === 'object' && (typeof val !== 'object' || val === null || Array.isArray(val))) {
+            errors.push(`"${p.name}" must be an object.`);
+          }
+
+          if ((p.type === 'number' || p.type === 'integer') && typeof val === 'number') {
+            if (p.min !== '' && val < Number(p.min)) errors.push(`"${p.name}" is below minimum ${p.min}.`);
+            if (p.max !== '' && val > Number(p.max)) errors.push(`"${p.name}" exceeds maximum ${p.max}.`);
+          }
+
+          const enums = parseEnum(p.enumValues);
+          if (enums.length && !enums.includes(String(val))) {
+            errors.push(`"${p.name}" value "${val}" is not in allowed enum [${enums.join(', ')}].`);
+          }
+        }
+
+        if (!model.additionalProperties) {
+          const known = new Set(model.properties.map(p => p.name));
+          for (const key of Object.keys(parsed)) {
+            if (!known.has(key)) errors.push(`Unexpected property "${key}" (additionalProperties is false).`);
+          }
+        }
+
+        if (errors.length) {
+          resEl.className = 'val-status val-err';
+          resEl.textContent = errors.join('\n');
+        } else {
+          resEl.className = 'val-status val-ok';
+          resEl.textContent = 'Payload is valid against the generated schema.';
+        }
+      }
+
+      document.getElementById('btnGenSample').addEventListener('click', () => {
+        document.getElementById('samplePayload').value = JSON.stringify(buildSampleData(), null, 2);
+        validateSample();
+        showToast('Sample payload generated');
+      });
+
+      document.getElementById('samplePayload').addEventListener('input', validateSample);
+
+      function render() {
+        document.getElementById('fieldCountTab').textContent = model.properties.length;
+        const reqCount = model.properties.filter(p => p.required).length;
+        document.getElementById('reqCountLabel').textContent = `${reqCount} required`;
+
+        const listEl = document.getElementById('propList');
+        if (!model.properties.length) {
+          listEl.innerHTML = `<div class="card" style="text-align:center; color:var(--text-secondary);">No properties yet. Tap "+ Add Field" below.</div>`;
+        } else {
+          listEl.innerHTML = model.properties.map(p => {
+            const metaBits = [];
+            if (p.format) metaBits.push(`format:${p.format}`);
+            if (p.pattern) metaBits.push(`pattern:${p.pattern}`);
+            if (p.min !== '') metaBits.push(`min:${p.min}`);
+            if (p.max !== '') metaBits.push(`max:${p.max}`);
+            if (p.type === 'array') metaBits.push(`items:${p.itemType}`);
+            if (p.enumValues) metaBits.push(`enum:[${p.enumValues}]`);
+
+            return `
+              <div class="prop-card" data-id="${p.id}">
+                <div class="prop-main">
+                  <div class="prop-header-line">
+                    <span class="prop-key">${esc(p.name)}</span>
+                    <span class="type-pill tp-${esc(p.type)}">${esc(p.type)}</span>
+                    <span class="${p.required ? 'req-badge' : 'opt-badge'}">${p.required ? 'required' : 'optional'}</span>
+                  </div>
+                  ${p.description ? `<div class="prop-desc">${esc(p.description)}</div>` : ''}
+                  ${metaBits.length ? `<div class="prop-constraints">${esc(metaBits.join(' · '))}</div>` : ''}
+                </div>
+                <button class="del-icon-btn" data-del="${p.id}" aria-label="Delete field">✕</button>
+              </div>
+            `;
+          }).join('');
+        }
+
+        document.getElementById('schemaOutput').textContent = JSON.stringify(buildJsonSchemaObject(), null, 2);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(model));
+      }
+
+      // Property Sheet
+      const propSheet = document.getElementById('propSheet');
+      const pType = document.getElementById('pType');
+
+      function syncTypeSections() {
+        const t = pType.value;
+        document.getElementById('stringOpts').style.display = t === 'string' ? 'grid' : 'none';
+        document.getElementById('numOpts').style.display = (t === 'integer' || t === 'number') ? 'grid' : 'none';
+        document.getElementById('arrOpts').style.display = t === 'array' ? 'flex' : 'none';
+      }
+      pType.addEventListener('change', syncTypeSections);
+
+      document.getElementById('btnAddProp').addEventListener('click', () => {
+        document.getElementById('propSheetTitle').textContent = 'Add Property';
+        document.getElementById('editPropId').value = '';
+        document.getElementById('pName').value = '';
+        pType.value = 'string';
+        document.getElementById('pRequired').checked = true;
+        document.getElementById('pDesc').value = '';
+        document.getElementById('pFormat').value = '';
+        document.getElementById('pPattern').value = '';
+        document.getElementById('pMin').value = '';
+        document.getElementById('pMax').value = '';
+        document.getElementById('pItemType').value = 'string';
+        document.getElementById('pEnum').value = '';
+        syncTypeSections();
+        propSheet.classList.add('open');
+      });
+
+      function closePropSheet() { propSheet.classList.remove('open'); }
+      document.getElementById('closePropSheet').addEventListener('click', closePropSheet);
+      document.getElementById('cancelPropSheet').addEventListener('click', closePropSheet);
+      propSheet.addEventListener('click', (e) => { if (e.target === propSheet) closePropSheet(); });
+
+      document.getElementById('savePropBtn').addEventListener('click', () => {
+        const rawName = document.getElementById('pName').value.trim();
+        if (!rawName) {
+          showToast('Enter a property name');
+          document.getElementById('pName').focus();
+          return;
+        }
+
+        const editId = document.getElementById('editPropId').value;
+        const entry = {
+          id: editId ? Number(editId) : Date.now(),
+          name: rawName,
+          type: pType.value,
+          required: document.getElementById('pRequired').checked,
+          description: document.getElementById('pDesc').value.trim(),
+          format: document.getElementById('pFormat').value,
+          pattern: document.getElementById('pPattern').value.trim(),
+          min: document.getElementById('pMin').value,
+          max: document.getElementById('pMax').value,
+          itemType: document.getElementById('pItemType').value,
+          enumValues: document.getElementById('pEnum').value.trim()
+        };
+
+        if (editId) {
+          model.properties = model.properties.map(p => p.id === entry.id ? entry : p);
+          showToast('Field updated');
+        } else {
+          model.properties.push(entry);
+          showToast('Field added');
+        }
+
+        closePropSheet();
+        render();
+      });
+
+      document.getElementById('propList').addEventListener('click', (e) => {
+        const delBtn = e.target.closest('[data-del]');
+        if (delBtn) {
+          const delId = Number(delBtn.dataset.del);
+          model.properties = model.properties.filter(p => p.id !== delId);
+          render();
+          showToast('Field removed');
+          return;
+        }
+
+        const card = e.target.closest('.prop-card');
+        if (!card) return;
+        const prop = model.properties.find(p => p.id === Number(card.dataset.id));
+        if (!prop) return;
+
+        document.getElementById('propSheetTitle').textContent = `Edit "${prop.name}"`;
+        document.getElementById('editPropId').value = prop.id;
+        document.getElementById('pName').value = prop.name;
+        pType.value = prop.type;
+        document.getElementById('pRequired').checked = Boolean(prop.required);
+        document.getElementById('pDesc').value = prop.description || '';
+        document.getElementById('pFormat').value = prop.format || '';
+        document.getElementById('pPattern').value = prop.pattern || '';
+        document.getElementById('pMin').value = prop.min !== undefined ? prop.min : '';
+        document.getElementById('pMax').value = prop.max !== undefined ? prop.max : '';
+        document.getElementById('pItemType').value = prop.itemType || 'string';
+        document.getElementById('pEnum').value = prop.enumValues || '';
+        syncTypeSections();
+        propSheet.classList.add('open');
+      });
+
+      // Copy & Download
+      async function copyText(text, msg) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(msg);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          showToast(msg);
+        }
+      }
+
+      document.getElementById('btnCopySchema').addEventListener('click', () => {
+        copyText(JSON.stringify(buildJsonSchemaObject(), null, 2), 'JSON Schema copied');
+      });
+
+      document.getElementById('btnDownloadSchema').addEventListener('click', () => {
+        const content = JSON.stringify(buildJsonSchemaObject(), null, 2);
+        const blob = new Blob([content], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${(model.title || 'schema').toLowerCase().replace(/[^a-z0-9-_]+/g, '-')}.schema.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Schema file downloaded');
+      });
+
+      // Starter Templates Sheet
+      const tplSheet = document.getElementById('tplSheet');
+      const tplList = document.getElementById('tplList');
+
+      tplList.innerHTML = templates.map((t, idx) => `
+        <div class="preset-card" data-idx="${idx}">
+          <strong>${esc(t.label)}</strong>
+          <span>${esc(t.summary)}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('btnTemplates').addEventListener('click', () => tplSheet.classList.add('open'));
+      document.getElementById('closeTplSheet').addEventListener('click', () => tplSheet.classList.remove('open'));
+      tplSheet.addEventListener('click', (e) => { if (e.target === tplSheet) tplSheet.classList.remove('open'); });
+
+      tplList.addEventListener('click', (e) => {
+        const card = e.target.closest('.preset-card');
+        if (!card) return;
+        const chosen = templates[Number(card.dataset.idx)];
+        if (!chosen) return;
+        model = JSON.parse(JSON.stringify(chosen.data));
+        syncMetaInputs();
+        document.getElementById('samplePayload').value = JSON.stringify(buildSampleData(), null, 2);
+        render();
+        validateSample();
+        tplSheet.classList.remove('open');
+        showToast(`Loaded "${chosen.label}"`);
+      });
+
+      // Init
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && Array.isArray(saved.properties)) {
+          model = saved;
+        }
+      } catch {}
+      syncMetaInputs();
+      document.getElementById('samplePayload').value = JSON.stringify(buildSampleData(), null, 2);
+      render();
+      validateSample();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b1120" />
+  <title>Unit Converter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #060913;
+      --bg-surface: #0d1424;
+      --bg-card: #131d33;
+      --bg-card-alt: #18243f;
+      --bg-input: #080d1a;
+      --border: #233354;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+      --accent-soft: rgba(56, 189, 248, 0.15);
+
+      --ok: #10b981;
+      --ok-soft: rgba(16, 185, 129, 0.15);
+      --warn: #f59e0b;
+      --warn-soft: rgba(245, 158, 11, 0.15);
+
+      --shadow-lg: 0 22px 46px -12px rgba(0, 0, 0, 0.72);
+      --radius-md: 12px;
+      --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace;
+    }
+
+    body.light-theme {
+      --bg-app: #e2e8f0;
+      --bg-surface: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-card-alt: #f1f5f9;
+      --bg-input: #f1f5f9;
+      --border: #cbd5e1;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --accent: #0284c7;
+      --accent-hover: #0369a1;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --shadow-lg: 0 22px 46px -12px rgba(15, 23, 42, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      background-color: var(--bg-app);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      height: 100dvh;
+      max-width: 560px;
+      margin: 0 auto;
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    @media (max-width: 560px) {
+      .app-shell {
+        border-left: none;
+        border-right: none;
+      }
+    }
+
+    /* Header */
+    .app-header {
+      padding: calc(env(safe-area-inset-top, 12px) + 12px) 16px 10px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      z-index: 10;
+    }
+
+    .header-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-badge {
+      width: 38px;
+      height: 38px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--accent), #10b981);
+      color: #06101d;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.28);
+    }
+
+    .brand-text h1 {
+      font-size: 1.04rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+    }
+
+    .brand-text span {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.12s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    /* Category Pills */
+    .cat-strip {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .cat-strip::-webkit-scrollbar {
+      display: none;
+    }
+
+    .cat-pill {
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 7px 12px;
+      border-radius: 99px;
+      cursor: pointer;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.14s ease;
+    }
+
+    .cat-pill.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Scroll Body */
+    .scroll-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px calc(env(safe-area-inset-bottom, 16px) + 86px);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      overscroll-behavior: contain;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .section-label {
+      font-size: 0.71rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .pill {
+      font-family: var(--font-mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 99px;
+    }
+
+    .p-info {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .p-ok {
+      background: var(--ok-soft);
+      color: var(--ok);
+    }
+
+    /* Converter Blocks */
+    .unit-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .unit-box-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .unit-box-label {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    select {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      outline: none;
+      max-width: 68%;
+    }
+
+    .num-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      outline: none;
+    }
+
+    .result-display {
+      font-family: var(--font-mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: var(--accent);
+      word-break: break-all;
+      line-height: 1.25;
+    }
+
+    .swap-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .formula-text {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .swap-btn {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-card-alt);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-shrink: 0;
+    }
+
+    .swap-btn:active {
+      transform: scale(0.95);
+    }
+
+    /* All Units Breakdown Table */
+    .ref-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ref-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 11px;
+      border-radius: 9px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .ref-name {
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+
+    .ref-sym {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      margin-left: 5px;
+    }
+
+    .ref-val {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--text-primary);
+      text-align: right;
+      word-break: break-word;
+    }
+
+    /* History Sheet */
+    .sheet-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.75);
+      backdrop-filter: blur(4px);
+      z-index: 40;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+    }
+
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .bottom-sheet {
+      width: 100%;
+      max-width: 560px;
+      max-height: 84dvh;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      border-radius: 22px 22px 0 0;
+      display: flex;
+      flex-direction: column;
+      transform: translateY(100%);
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+
+    .sheet-backdrop.open .bottom-sheet {
+      transform: translateY(0);
+    }
+
+    .sheet-header {
+      padding: 14px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .sheet-header h2 {
+      font-size: 1rem;
+      font-weight: 800;
+    }
+
+    .sheet-body {
+      padding: 16px 18px calc(env(safe-area-inset-bottom, 16px) + 16px);
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hist-item {
+      padding: 11px 12px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .hist-item strong {
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      display: block;
+      color: var(--accent);
+    }
+
+    .hist-item span {
+      font-size: 0.72rem;
+      color: var(--text-secondary);
+    }
+
+    /* Bottom Action Bar */
+    .bottom-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 16px calc(env(safe-area-inset-bottom, 12px) + 10px);
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+      z-index: 20;
+    }
+
+    .btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      font-family: var(--font-sans);
+      font-size: 0.84rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.12s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #06101d;
+    }
+
+    .btn-secondary {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(env(safe-area-inset-top, 12px) + 14px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-80px);
+      background: var(--text-primary);
+      color: var(--bg-surface);
+      padding: 10px 16px;
+      border-radius: 99px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      z-index: 100;
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-badge">UC</div>
+          <div class="brand-text">
+            <h1>Unit Converter</h1>
+            <span>Length, Mass, Data, Temp &amp; Speed</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="btnHistory" title="Recent Conversions" aria-label="Recent Conversions">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+          </button>
+          <button class="icon-btn" id="btnTheme" title="Toggle Theme" aria-label="Toggle Theme">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="cat-strip" id="catStrip" role="tablist"></div>
+    </header>
+
+    <main class="scroll-body">
+      <div class="card">
+        <div class="unit-box">
+          <div class="unit-box-top">
+            <span class="unit-box-label">From</span>
+            <select id="fromUnit"></select>
+          </div>
+          <input type="number" step="any" class="num-input" id="fromValue" value="100" />
+        </div>
+
+        <div class="swap-row">
+          <span class="formula-text" id="rateSummary">1 unit = ...</span>
+          <button class="swap-btn" id="btnSwap" aria-label="Swap units">⇅ Swap</button>
+        </div>
+
+        <div class="unit-box">
+          <div class="unit-box-top">
+            <span class="unit-box-label">To</span>
+            <select id="toUnit"></select>
+          </div>
+          <div class="result-display" id="toValue">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-row">
+          <span class="section-label">All Units in Category</span>
+          <span class="pill p-info">Tap row to set target</span>
+        </div>
+        <div class="ref-list" id="refList"></div>
+      </div>
+    </main>
+
+    <div class="bottom-bar">
+      <button class="btn btn-secondary" id="btnClear">Clear</button>
+      <button class="btn btn-primary" id="btnCopyResult">Copy Result</button>
+    </div>
+  </div>
+
+  <!-- History Sheet -->
+  <div class="sheet-backdrop" id="historySheet">
+    <div class="bottom-sheet">
+      <div class="sheet-header">
+        <h2>Recent Conversions</h2>
+        <button class="icon-btn" id="closeHistory" aria-label="Close">✕</button>
+      </div>
+      <div class="sheet-body" id="historyList"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'unit_converter_v1';
+
+      const categories = {
+        length: {
+          label: 'Length',
+          units: {
+            m: { name: 'Meter', sym: 'm', toBase: v => v },
+            km: { name: 'Kilometer', sym: 'km', toBase: v => v * 1000, fromBase: v => v / 1000 },
+            cm: { name: 'Centimeter', sym: 'cm', toBase: v => v / 100, fromBase: v => v * 100 },
+            mm: { name: 'Millimeter', sym: 'mm', toBase: v => v / 1000, fromBase: v => v * 1000 },
+            mi: { name: 'Mile', sym: 'mi', toBase: v => v * 1609.344, fromBase: v => v / 1609.344 },
+            ft: { name: 'Foot', sym: 'ft', toBase: v => v * 0.3048, fromBase: v => v / 0.3048 },
+            in: { name: 'Inch', sym: 'in', toBase: v => v * 0.0254, fromBase: v => v / 0.0254 }
+          },
+          defaults: { from: 'km', to: 'mi' }
+        },
+        mass: {
+          label: 'Mass',
+          units: {
+            kg: { name: 'Kilogram', sym: 'kg', toBase: v => v, fromBase: v => v },
+            g: { name: 'Gram', sym: 'g', toBase: v => v / 1000, fromBase: v => v * 1000 },
+            mg: { name: 'Milligram', sym: 'mg', toBase: v => v / 1e6, fromBase: v => v * 1e6 },
+            lb: { name: 'Pound', sym: 'lb', toBase: v => v * 0.45359237, fromBase: v => v / 0.45359237 },
+            oz: { name: 'Ounce', sym: 'oz', toBase: v => v * 0.028349523125, fromBase: v => v / 0.028349523125 },
+            t: { name: 'Metric Ton', sym: 't', toBase: v => v * 1000, fromBase: v => v / 1000 }
+          },
+          defaults: { from: 'kg', to: 'lb' }
+        },
+        temperature: {
+          label: 'Temperature',
+          units: {
+            c: {
+              name: 'Celsius',
+              sym: '°C',
+              toBase: v => v,
+              fromBase: v => v
+            },
+            f: {
+              name: 'Fahrenheit',
+              sym: '°F',
+              toBase: v => (v - 32) * (5 / 9),
+              fromBase: v => v * (9 / 5) + 32
+            },
+            k: {
+              name: 'Kelvin',
+              sym: 'K',
+              toBase: v => v - 273.15,
+              fromBase: v => v + 273.15
+            }
+          },
+          defaults: { from: 'c', to: 'f' }
+        },
+        data: {
+          label: 'Digital Data',
+          units: {
+            b: { name: 'Byte', sym: 'B', toBase: v => v, fromBase: v => v },
+            kb: { name: 'Kilobyte (10³)', sym: 'KB', toBase: v => v * 1e3, fromBase: v => v / 1e3 },
+            mb: { name: 'Megabyte (10⁶)', sym: 'MB', toBase: v => v * 1e6, fromBase: v => v / 1e6 },
+            gb: { name: 'Gigabyte (10⁹)', sym: 'GB', toBase: v => v * 1e9, fromBase: v => v / 1e9 },
+            tb: { name: 'Terabyte (10¹²)', sym: 'TB', toBase: v => v * 1e12, fromBase: v => v / 1e12 },
+            kib: { name: 'Kibibyte (2¹⁰)', sym: 'KiB', toBase: v => v * 1024, fromBase: v => v / 1024 },
+            mib: { name: 'Mebibyte (2²⁰)', sym: 'MiB', toBase: v => v * 1048576, fromBase: v => v / 1048576 },
+            gib: { name: 'Gibibyte (2³⁰)', sym: 'GiB', toBase: v => v * 1073741824, fromBase: v => v / 1073741824 }
+          },
+          defaults: { from: 'gb', to: 'gib' }
+        },
+        speed: {
+          label: 'Speed',
+          units: {
+            mps: { name: 'Meters / sec', sym: 'm/s', toBase: v => v, fromBase: v => v },
+            kmh: { name: 'Kilometers / hr', sym: 'km/h', toBase: v => v / 3.6, fromBase: v => v * 3.6 },
+            mph: { name: 'Miles / hr', sym: 'mph', toBase: v => v * 0.44704, fromBase: v => v / 0.44704 },
+            kn: { name: 'Knot', sym: 'kn', toBase: v => v * 0.514444444, fromBase: v => v / 0.514444444 }
+          },
+          defaults: { from: 'kmh', to: 'mph' }
+        }
+      };
+
+      let state = {
+        cat: 'length',
+        from: 'km',
+        to: 'mi',
+        value: '100',
+        history: []
+      };
+
+      const toastEl = document.getElementById('toast');
+      let toastTimer;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2100);
+      }
+
+      function esc(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function fmtNumber(num) {
+        if (!Number.isFinite(num)) return '—';
+        if (Math.abs(num) === 0) return '0';
+        if (Math.abs(num) >= 1e9 || (Math.abs(num) < 1e-4 && num !== 0)) {
+          return num.toExponential(6);
+        }
+        return Number(num.toPrecision(8)).toString();
+      }
+
+      function convertUnit(catKey, fromKey, toKey, rawVal) {
+        const num = Number(rawVal);
+        if (rawVal === '' || !Number.isFinite(num)) return NaN;
+        const cat = categories[catKey];
+        const uFrom = cat.units[fromKey];
+        const uTo = cat.units[toKey];
+        if (!uFrom || !uTo) return NaN;
+        const base = uFrom.toBase(num);
+        return uTo.fromBase ? uTo.fromBase(base) : base;
+      }
+
+      // Theme
+      if (localStorage.getItem('uc_theme') === 'light') {
+        document.body.classList.add('light-theme');
+      }
+      document.getElementById('btnTheme').addEventListener('click', () => {
+        const light = document.body.classList.toggle('light-theme');
+        localStorage.setItem('uc_theme', light ? 'light' : 'dark');
+        showToast(light ? 'Light theme active' : 'Dark theme active');
+      });
+
+      const catStrip = document.getElementById('catStrip');
+      const fromSelect = document.getElementById('fromUnit');
+      const toSelect = document.getElementById('toUnit');
+      const fromValueInput = document.getElementById('fromValue');
+
+      function renderCategories() {
+        catStrip.innerHTML = Object.entries(categories).map(([key, cfg]) => `
+          <button class="cat-pill ${state.cat === key ? 'active' : ''}" data-cat="${key}">${esc(cfg.label)}</button>
+        `).join('');
+      }
+
+      function populateUnitSelects() {
+        const units = categories[state.cat].units;
+        const optsHtml = Object.entries(units).map(([key, u]) => `
+          <option value="${key}">${esc(u.name)} (${esc(u.sym)})</option>
+        `).join('');
+        fromSelect.innerHTML = optsHtml;
+        toSelect.innerHTML = optsHtml;
+        fromSelect.value = units[state.from] ? state.from : categories[state.cat].defaults.from;
+        toSelect.value = units[state.to] ? state.to : categories[state.cat].defaults.to;
+      }
+
+      function recordHistory(summaryText, catLabel) {
+        if (!summaryText || state.history[0]?.text === summaryText) return;
+        state.history.unshift({ text: summaryText, cat: catLabel, ts: Date.now() });
+        state.history = state.history.slice(0, 15);
+      }
+
+      function renderConversion() {
+        const catObj = categories[state.cat];
+        const uFrom = catObj.units[state.from];
+        const uTo = catObj.units[state.to];
+        const rawStr = fromValueInput.value;
+
+        const outNum = convertUnit(state.cat, state.from, state.to, rawStr);
+        const formattedOut = Number.isNaN(outNum) ? '—' : fmtNumber(outNum);
+        document.getElementById('toValue').textContent = `${formattedOut} ${uTo.sym}`;
+
+        const oneUnitOut = convertUnit(state.cat, state.from, state.to, 1);
+        document.getElementById('rateSummary').textContent =
+          `1 ${uFrom.sym} = ${fmtNumber(oneUnitOut)} ${uTo.sym}`;
+
+        const refList = document.getElementById('refList');
+        const baseNum = Number(rawStr);
+        refList.innerHTML = Object.entries(catObj.units).map(([key, u]) => {
+          const val = rawStr !== '' && Number.isFinite(baseNum)
+            ? fmtNumber(convertUnit(state.cat, state.from, key, baseNum))
+            : '—';
+          return `
+            <div class="ref-row" data-target="${key}">
+              <div>
+                <span class="ref-name">${esc(u.name)}</span>
+                <span class="ref-sym">${esc(u.sym)}</span>
+              </div>
+              <div class="ref-val">${esc(val)} ${esc(u.sym)}</div>
+            </div>
+          `;
+        }).join('');
+
+        if (rawStr !== '' && Number.isFinite(baseNum) && !Number.isNaN(outNum)) {
+          recordHistory(`${rawStr} ${uFrom.sym} → ${formattedOut} ${uTo.sym}`, catObj.label);
+        }
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      }
+
+      catStrip.addEventListener('click', (e) => {
+        const pill = e.target.closest('.cat-pill');
+        if (!pill) return;
+        state.cat = pill.dataset.cat;
+        state.from = categories[state.cat].defaults.from;
+        state.to = categories[state.cat].defaults.to;
+        renderCategories();
+        populateUnitSelects();
+        renderConversion();
+      });
+
+      fromSelect.addEventListener('change', () => {
+        state.from = fromSelect.value;
+        renderConversion();
+      });
+
+      toSelect.addEventListener('change', () => {
+        state.to = toSelect.value;
+        renderConversion();
+      });
+
+      fromValueInput.addEventListener('input', () => {
+        state.value = fromValueInput.value;
+        renderConversion();
+      });
+
+      document.getElementById('btnSwap').addEventListener('click', () => {
+        const prevFrom = state.from;
+        state.from = state.to;
+        state.to = prevFrom;
+        populateUnitSelects();
+        renderConversion();
+        showToast('Swapped units');
+      });
+
+      document.getElementById('refList').addEventListener('click', (e) => {
+        const row = e.target.closest('.ref-row');
+        if (!row) return;
+        state.to = row.dataset.target;
+        populateUnitSelects();
+        renderConversion();
+        showToast(`Target set to ${categories[state.cat].units[state.to].name}`);
+      });
+
+      document.getElementById('btnClear').addEventListener('click', () => {
+        state.value = '';
+        fromValueInput.value = '';
+        renderConversion();
+      });
+
+      document.getElementById('btnCopyResult').addEventListener('click', async () => {
+        const text = document.getElementById('toValue').textContent.trim();
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        showToast(`Copied "${text}"`);
+      });
+
+      // History Sheet
+      const historySheet = document.getElementById('historySheet');
+      const historyList = document.getElementById('historyList');
+
+      document.getElementById('btnHistory').addEventListener('click', () => {
+        historyList.innerHTML = state.history.length
+          ? state.history.map((h, i) => `
+              <div class="hist-item" data-idx="${i}">
+                <strong>${esc(h.text)}</strong>
+                <span>${esc(h.cat)}</span>
+              </div>
+            `).join('')
+          : `<div style="text-align:center; color:var(--text-secondary); padding:16px;">No recent conversions yet.</div>`;
+        historySheet.classList.add('open');
+      });
+
+      document.getElementById('closeHistory').addEventListener('click', () => historySheet.classList.remove('open'));
+      historySheet.addEventListener('click', (e) => { if (e.target === historySheet) historySheet.classList.remove('open'); });
+
+      historyList.addEventListener('click', (e) => {
+        const item = e.target.closest('.hist-item');
+        if (!item) return;
+        const entry = state.history[Number(item.dataset.idx)];
+        if (!entry) return;
+        const parts = entry.text.split('→')[0].trim().split(/\s+/);
+        if (parts.length >= 2) {
+          fromValueInput.value = parts[0];
+          state.value = parts[0];
+          renderConversion();
+        }
+        historySheet.classList.remove('open');
+      });
+
+      // Init
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && categories[saved.cat]) {
+          state = { ...state, ...saved };
+        }
+      } catch {}
+      fromValueInput.value = state.value;
+      renderCategories();
+      populateUnitSelects();
+      renderConversion();
+    })();
+  </script>
+</body>
+</html>

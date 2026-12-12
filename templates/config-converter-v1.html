@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Config Converter</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #09090b;
+  --surface: #141418;
+  --surface-2: #1f1f26;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #fafafa;
+  --sub: #a1a1aa;
+  --muted: #71717a;
+  --primary: #38bdf8;
+  --primary-soft: rgba(56, 189, 248, 0.16);
+  --on-primary: #082f49;
+  --ok: #22c55e;
+  --ok-soft: rgba(34, 197, 94, 0.15);
+  --err: #f43f5e;
+  --err-soft: rgba(244, 63, 94, 0.15);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --safe-t: env(safe-area-inset-top, 12px);
+  --safe-b: env(safe-area-inset-bottom, 12px);
+}
+
+[data-theme="light"] {
+  --bg: #f4f4f6;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --border: rgba(0, 0, 0, 0.08);
+  --text: #18181b;
+  --sub: #52525b;
+  --muted: #8c8c94;
+  --primary: #0284c7;
+  --primary-soft: rgba(2, 132, 199, 0.12);
+  --on-primary: #ffffff;
+  --ok: #16a34a;
+  --ok-soft: rgba(22, 163, 74, 0.12);
+  --err: #e11d48;
+  --err-soft: rgba(225, 29, 72, 0.11);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.25s, color 0.25s;
+}
+
+.app {
+  max-width: 640px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-t) + 8px) 16px 8px;
+  flex-shrink: 0;
+  gap: 8px;
+}
+.header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.header-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.header-title h1 { font-size: 19px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.15; }
+.header-title p { font-size: 11.5px; font-weight: 600; color: var(--sub); margin-top: 2px; }
+
+.header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.14s;
+}
+.icon-btn:active { transform: scale(0.91); }
+.icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.icon-sun { display: block; }
+.icon-moon { display: none; }
+[data-theme="light"] .icon-sun { display: none; }
+[data-theme="light"] .icon-moon { display: block; }
+
+/* ── Workspace ── */
+.workspace {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 6px 16px calc(28px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.workspace::-webkit-scrollbar { display: none; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.card-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--sub);
+}
+
+.format-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.seg-group {
+  display: flex;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  padding: 3px;
+  gap: 3px;
+}
+.seg-btn {
+  height: 28px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--sub);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.seg-btn.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.code-area {
+  width: 100%;
+  min-height: 150px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  padding: 12px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  resize: vertical;
+  outline: none;
+  tab-size: 2;
+  white-space: pre;
+  overflow-x: auto;
+}
+.code-area:focus { border-color: var(--primary); }
+.code-area.err { border-color: var(--err); }
+
+.out-box {
+  width: 100%;
+  min-height: 155px;
+  max-height: 300px;
+  border-radius: 13px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  padding: 12px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.55;
+  white-space: pre;
+  overflow: auto;
+}
+
+.mini-btn {
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.mini-btn:active { transform: scale(0.94); }
+.mini-btn.primary {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.pill {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 99px;
+  background: var(--surface-2);
+  color: var(--sub);
+}
+.pill.ok { background: var(--ok-soft); color: var(--ok); }
+.pill.err { background: var(--err-soft); color: var(--err); }
+
+/* Bottom Sheet (Saved Configs) */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  z-index: 40;
+}
+.overlay.active { opacity: 1; pointer-events: auto; }
+
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 640px;
+  max-height: 82dvh;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  border-radius: 26px 26px 0 0;
+  transform: translate(-50%, 100%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+.sheet.active { transform: translate(-50%, 0); }
+
+.sheet-handle { width: 42px; height: 5px; border-radius: 99px; background: var(--border); margin: 10px auto 0; }
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
+}
+.sheet-title { font-size: 16.5px; font-weight: 800; }
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 14px 18px calc(20px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sheet-body::-webkit-scrollbar { display: none; }
+
+.saved-item {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+.saved-item:active { background: var(--surface-2); }
+.saved-name { font-size: 14px; font-weight: 800; color: var(--text); }
+.saved-sub { font-family: var(--mono); font-size: 11.5px; color: var(--sub); margin-top: 2px; }
+.del-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: none;
+  background: var(--err-soft);
+  color: var(--err);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.empty-note { text-align: center; padding: 28px 12px; color: var(--muted); font-size: 13px; font-weight: 600; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-t) + 12px);
+  left: 50%;
+  transform: translate(-50%, -18px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="header-icon">CFG</div>
+      <div class="header-title">
+        <h1>Config Converter</h1>
+        <p>JSON, YAML, TOML, ENV &amp; INI</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-save" title="Save Config">
+        <svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-open-saved" title="Saved Configs">
+        <svg viewBox="0 0 24 24"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9h-4v4h-2v-4H9V9h4V5h2v4h4v2z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-theme" title="Toggle Theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Workspace -->
+  <div class="workspace">
+
+    <!-- Input Card -->
+    <div class="card">
+      <div class="card-head">
+        <span class="card-label">Input Format</span>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="mini-btn" id="btn-sample">Sample</button>
+          <button type="button" class="mini-btn" id="btn-clear">Clear</button>
+        </div>
+      </div>
+
+      <div class="format-bar">
+        <div class="seg-group" id="in-fmt-seg">
+          <button type="button" class="seg-btn active" data-f="json">JSON</button>
+          <button type="button" class="seg-btn" data-f="yaml">YAML</button>
+          <button type="button" class="seg-btn" data-f="toml">TOML</button>
+          <button type="button" class="seg-btn" data-f="env">ENV</button>
+          <button type="button" class="seg-btn" data-f="ini">INI</button>
+        </div>
+      </div>
+
+      <textarea class="code-area" id="in-config" spellcheck="false" placeholder="Paste config here..."></textarea>
+    </div>
+
+    <!-- Output Card -->
+    <div class="card">
+      <div class="card-head">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="card-label">Output Format</span>
+          <span class="pill ok" id="status-pill">Converted</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" class="mini-btn" id="btn-swap-io">Use as Input</button>
+          <button type="button" class="mini-btn primary" id="btn-copy">Copy</button>
+        </div>
+      </div>
+
+      <div class="format-bar">
+        <div class="seg-group" id="out-fmt-seg">
+          <button type="button" class="seg-btn" data-f="json">JSON</button>
+          <button type="button" class="seg-btn active" data-f="yaml">YAML</button>
+          <button type="button" class="seg-btn" data-f="toml">TOML</button>
+          <button type="button" class="seg-btn" data-f="env">ENV</button>
+          <button type="button" class="seg-btn" data-f="ini">INI</button>
+        </div>
+      </div>
+
+      <div class="out-box" id="out-config"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Saved Drawer -->
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="saved-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <span class="sheet-title">Saved Configs</span>
+    <button class="icon-btn" id="btn-close-saved" style="width:34px;height:34px;box-shadow:none;">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body" id="saved-list"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const SAMPLE_JSON = {
+    app_name: "TemplateStore",
+    port: 8080,
+    debug: false,
+    database: {
+      host: "localhost",
+      name: "app_db",
+      ssl: true
+    },
+    tags: ["web", "offline", "pwa"]
+  };
+
+  // --- Theme ---
+  const savedTheme = localStorage.getItem('cfg_theme') || 'dark';
+  if (savedTheme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('cfg_theme', 'dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      localStorage.setItem('cfg_theme', 'light');
+    }
+  });
+
+  // --- Helpers ---
+  function escapeHTML(str = '') {
+    return str.replace(/[&<>'"]/g, t => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[t]));
+  }
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  }
+
+  function parseScalar(raw) {
+    const s = raw.trim();
+    if ((s.startsWith('"') && s.endsWith('"')) || (s.startsWith("'") && s.endsWith("'"))) {
+      return s.slice(1, -1);
+    }
+    if (s === 'true') return true;
+    if (s === 'false') return false;
+    if (s === 'null' || s === '~') return null;
+    if (/^-?\d+$/.test(s)) return parseInt(s, 10);
+    if (/^-?\d+\.\d+$/.test(s)) return parseFloat(s);
+    if (s.startsWith('[') && s.endsWith(']')) {
+      try { return JSON.parse(s.replace(/'/g, '"')); } catch {}
+    }
+    return s;
+  }
+
+  // --- Parsers ---
+  function parseJSON(text) {
+    return JSON.parse(text);
+  }
+
+  function parseYAML(text) {
+    const root = {};
+    const stack = [{ indent: -1, obj: root, key: null }];
+    const lines = text.split(/\r?\n/);
+
+    for (let i = 0; i < lines.length; i++) {
+      const raw = lines[i];
+      const noComment = raw.replace(/\s+#.*$/, '');
+      if (!noComment.trim() || noComment.trim() === '---') continue;
+      const indent = noComment.search(/\S/);
+      const trimmed = noComment.trim();
+
+      while (stack.length > 1 && indent <= stack[stack.length - 1].indent) {
+        stack.pop();
+      }
+      const parentFrame = stack[stack.length - 1];
+
+      if (trimmed.startsWith('- ')) {
+        const itemRaw = trimmed.slice(2).trim();
+        if (!Array.isArray(parentFrame.targetArr)) {
+          const arr = [];
+          if (parentFrame.key && parentFrame.parentObj) {
+            parentFrame.parentObj[parentFrame.key] = arr;
+          }
+          parentFrame.targetArr = arr;
+        }
+        parentFrame.targetArr.push(itemRaw ? parseScalar(itemRaw) : {});
+      } else {
+        const colonIdx = trimmed.indexOf(':');
+        if (colonIdx === -1) continue;
+        const k = trimmed.slice(0, colonIdx).trim().replace(/^["']|["']$/g, '');
+        const rest = trimmed.slice(colonIdx + 1).trim();
+
+        if (rest === '') {
+          const nextLine = lines[i + 1] ? lines[i + 1].replace(/\s+#.*$/, '') : '';
+          const nextTrim = nextLine.trim();
+          const nextIndent = nextTrim ? nextLine.search(/\S/) : 0;
+          if (nextTrim.startsWith('- ') && nextIndent >= indent) {
+            const arr = [];
+            parentFrame.obj[k] = arr;
+            stack.push({ indent, obj: parentFrame.obj, parentObj: parentFrame.obj, key: k, targetArr: arr });
+          } else {
+            const subObj = {};
+            parentFrame.obj[k] = subObj;
+            stack.push({ indent, obj: subObj, parentObj: parentFrame.obj, key: k, targetArr: null });
+          }
+        } else {
+          parentFrame.obj[k] = parseScalar(rest);
+        }
+      }
+    }
+    return root;
+  }
+
+  function parseTOML(text) {
+    const root = {};
+    let current = root;
+    const lines = text.split(/\r?\n/);
+
+    for (const raw of lines) {
+      const line = raw.replace(/\s+#.*$/, '').trim();
+      if (!line) continue;
+
+      if (line.startsWith('[') && line.endsWith(']')) {
+        const sec = line.slice(1, -1).trim().replace(/^["']|["']$/g, '');
+        if (!root[sec] || typeof root[sec] !== 'object' || Array.isArray(root[sec])) {
+          root[sec] = {};
+        }
+        current = root[sec];
+        continue;
+      }
+
+      const eq = line.indexOf('=');
+      if (eq !== -1) {
+        const k = line.slice(0, eq).trim().replace(/^["']|["']$/g, '');
+        const v = line.slice(eq + 1).trim();
+        current[k] = parseScalar(v);
+      }
+    }
+    return root;
+  }
+
+  function parseENV(text) {
+    const out = {};
+    for (const raw of text.split(/\r?\n/)) {
+      const trimmed = raw.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const clean = trimmed.replace(/^export\s+/, '');
+      const eq = clean.indexOf('=');
+      if (eq === -1) continue;
+      const k = clean.slice(0, eq).trim();
+      let v = clean.slice(eq + 1).trim();
+      if ((v.startsWith('"') && v.endsWith('"')) || (v.startsWith("'") && v.endsWith("'"))) {
+        v = v.slice(1, -1);
+      }
+      out[k] = parseScalar(v);
+    }
+    return out;
+  }
+
+  function parseINI(text) {
+    const root = {};
+    let section = null;
+    for (const raw of text.split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line || line.startsWith(';') || line.startsWith('#')) continue;
+      if (line.startsWith('[') && line.endsWith(']')) {
+        section = line.slice(1, -1).trim();
+        if (!root[section]) root[section] = {};
+        continue;
+      }
+      const eq = line.indexOf('=');
+      if (eq !== -1) {
+        const k = line.slice(0, eq).trim();
+        const v = parseScalar(line.slice(eq + 1).trim());
+        if (section) root[section][k] = v;
+        else root[k] = v;
+      }
+    }
+    return root;
+  }
+
+  function parseInput(text, fmt) {
+    if (fmt === 'json') return parseJSON(text);
+    if (fmt === 'yaml') return parseYAML(text);
+    if (fmt === 'toml') return parseTOML(text);
+    if (fmt === 'env')  return parseENV(text);
+    if (fmt === 'ini')  return parseINI(text);
+    return parseJSON(text);
+  }
+
+  // --- Serializers ---
+  function toJSONOut(obj) {
+    return JSON.stringify(obj, null, 2);
+  }
+
+  function toYAMLOut(obj, indent = 0) {
+    const pad = '  '.repeat(indent);
+    if (Array.isArray(obj)) {
+      if (!obj.length) return `${pad}[]`;
+      return obj.map(item => {
+        if (item && typeof item === 'object') {
+          return `${pad}-\n${toYAMLOut(item, indent + 1)}`;
+        }
+        return `${pad}- ${formatYAMLVal(item)}`;
+      }).join('\n');
+    }
+    if (obj && typeof obj === 'object') {
+      const entries = Object.entries(obj);
+      if (!entries.length) return `${pad}{}`;
+      return entries.map(([k, v]) => {
+        if (v && typeof v === 'object') {
+          if (Array.isArray(v) && v.length === 0) return `${pad}${k}: []`;
+          if (!Array.isArray(v) && Object.keys(v).length === 0) return `${pad}${k}: {}`;
+          return `${pad}${k}:\n${toYAMLOut(v, indent + 1)}`;
+        }
+        return `${pad}${k}: ${formatYAMLVal(v)}`;
+      }).join('\n');
+    }
+    return `${pad}${formatYAMLVal(obj)}`;
+  }
+
+  function formatYAMLVal(v) {
+    if (v === null || v === undefined) return 'null';
+    if (typeof v === 'boolean' || typeof v === 'number') return String(v);
+    if (/[:#\[\]{}&*!|>'"%@`]/.test(v) || v.trim() !== v || v === '') return JSON.stringify(v);
+    return v;
+  }
+
+  function formatTOMLVal(v) {
+    if (v === null || v === undefined) return '""';
+    if (typeof v === 'boolean' || typeof v === 'number') return String(v);
+    if (Array.isArray(v)) return `[${v.map(formatTOMLVal).join(', ')}]`;
+    return JSON.stringify(String(v));
+  }
+
+  function toTOMLOut(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+      return `value = ${formatTOMLVal(obj)}`;
+    }
+    const topLines = [];
+    const sections = [];
+
+    Object.entries(obj).forEach(([k, v]) => {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        const subLines = [`[${k}]`];
+        Object.entries(v).forEach(([sk, sv]) => {
+          if (sv && typeof sv === 'object' && !Array.isArray(sv)) {
+            subLines.push(`\n[${k}.${sk}]`);
+            Object.entries(sv).forEach(([nk, nv]) => subLines.push(`${nk} = ${formatTOMLVal(nv)}`));
+          } else {
+            subLines.push(`${sk} = ${formatTOMLVal(sv)}`);
+          }
+        });
+        sections.push(subLines.join('\n'));
+      } else {
+        topLines.push(`${k} = ${formatTOMLVal(v)}`);
+      }
+    });
+
+    return [...topLines, ...sections].join('\n\n');
+  }
+
+  function toENVOut(obj, prefix = '') {
+    const lines = [];
+    function flatten(curr, pfx) {
+      if (!curr || typeof curr !== 'object') {
+        const key = (pfx || 'VALUE').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+        const str = curr === null || curr === undefined ? '' : String(curr);
+        const needsQuotes = /[\s"'#]/.test(str);
+        lines.push(`${key}=${needsQuotes ? JSON.stringify(str) : str}`);
+        return;
+      }
+      if (Array.isArray(curr)) {
+        const key = (pfx || 'LIST').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+        lines.push(`${key}=${JSON.stringify(curr)}`);
+        return;
+      }
+      Object.entries(curr).forEach(([k, v]) => {
+        const nextPfx = pfx ? `${pfx}_${k}` : k;
+        flatten(v, nextPfx);
+      });
+    }
+    flatten(obj, prefix);
+    return lines.join('\n');
+  }
+
+  function toINIOut(obj) {
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) {
+      return `value = ${obj ?? ''}`;
+    }
+    const rootLines = [];
+    const secBlocks = [];
+
+    Object.entries(obj).forEach(([k, v]) => {
+      if (v && typeof v === 'object' && !Array.isArray(v)) {
+        const lines = [`[${k}]`];
+        Object.entries(v).forEach(([sk, sv]) => {
+          lines.push(`${sk} = ${Array.isArray(sv) ? JSON.stringify(sv) : (sv ?? '')}`);
+        });
+        secBlocks.push(lines.join('\n'));
+      } else {
+        rootLines.push(`${k} = ${Array.isArray(v) ? JSON.stringify(v) : (v ?? '')}`);
+      }
+    });
+
+    return [...rootLines, ...secBlocks].join('\n\n');
+  }
+
+  function serializeOutput(obj, fmt) {
+    if (fmt === 'json') return toJSONOut(obj);
+    if (fmt === 'yaml') return toYAMLOut(obj);
+    if (fmt === 'toml') return toTOMLOut(obj);
+    if (fmt === 'env')  return toENVOut(obj);
+    if (fmt === 'ini')  return toINIOut(obj);
+    return toJSONOut(obj);
+  }
+
+  // --- IndexedDB ---
+  const DB_NAME = 'config_converter_db';
+  const STORE = 'configs';
+  let db = null;
+
+  function openDB() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = e => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains(STORE)) {
+          d.createObjectStore(STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => { db = req.result; res(); };
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  function dbOp(mode, fn) {
+    return new Promise((res, rej) => {
+      const tx = db.transaction(STORE, mode);
+      const req = fn(tx.objectStore(STORE));
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  // --- State & DOM ---
+  let inFmt = 'json';
+  let outFmt = 'yaml';
+  const inConfig = document.getElementById('in-config');
+  const outConfig = document.getElementById('out-config');
+  const statusPill = document.getElementById('status-pill');
+
+  function convert() {
+    const raw = inConfig.value.trim();
+    inConfig.classList.remove('err');
+
+    if (!raw) {
+      statusPill.className = 'pill';
+      statusPill.textContent = 'Empty';
+      outConfig.textContent = '';
+      return;
+    }
+
+    try {
+      const parsed = parseInput(raw, inFmt);
+      const result = serializeOutput(parsed, outFmt);
+      statusPill.className = 'pill ok';
+      statusPill.textContent = `${inFmt.toUpperCase()} → ${outFmt.toUpperCase()}`;
+      outConfig.textContent = result;
+    } catch (e) {
+      inConfig.classList.add('err');
+      statusPill.className = 'pill err';
+      statusPill.textContent = 'Parse Error';
+      outConfig.textContent = `Error: ${e.message}`;
+    }
+  }
+
+  document.querySelectorAll('#in-fmt-seg .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      inFmt = btn.dataset.f;
+      document.querySelectorAll('#in-fmt-seg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      convert();
+    });
+  });
+
+  document.querySelectorAll('#out-fmt-seg .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      outFmt = btn.dataset.f;
+      document.querySelectorAll('#out-fmt-seg .seg-btn').forEach(b => b.classList.toggle('active', b === btn));
+      convert();
+    });
+  });
+
+  inConfig.addEventListener('input', convert);
+
+  document.getElementById('btn-sample').addEventListener('click', () => {
+    inFmt = 'json';
+    document.querySelectorAll('#in-fmt-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.f === 'json'));
+    inConfig.value = JSON.stringify(SAMPLE_JSON, null, 2);
+    convert();
+  });
+
+  document.getElementById('btn-clear').addEventListener('click', () => {
+    inConfig.value = '';
+    convert();
+  });
+
+  document.getElementById('btn-swap-io').addEventListener('click', () => {
+    if (!outConfig.textContent || outConfig.textContent.startsWith('Error:')) return showToast('Nothing valid to use');
+    inConfig.value = outConfig.textContent;
+    inFmt = outFmt;
+    document.querySelectorAll('#in-fmt-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.f === inFmt));
+    convert();
+    showToast(`Set input to ${inFmt.toUpperCase()}`);
+  });
+
+  document.getElementById('btn-copy').addEventListener('click', async () => {
+    if (!outConfig.textContent || outConfig.textContent.startsWith('Error:')) return showToast('Nothing to copy');
+    try {
+      await navigator.clipboard.writeText(outConfig.textContent);
+      showToast('Copied!');
+    } catch { showToast('Clipboard blocked'); }
+  });
+
+  // --- Saved Configs ---
+  const overlay = document.getElementById('overlay');
+  const savedSheet = document.getElementById('saved-sheet');
+
+  document.getElementById('btn-save').addEventListener('click', async () => {
+    if (!inConfig.value.trim()) return showToast('Nothing to save');
+    const name = prompt('Config name (optional):', '') ?? '';
+    await dbOp('readwrite', s => s.put({
+      id: Date.now(),
+      name: name.trim() || `${inFmt.toUpperCase()} Config`,
+      fmt: inFmt,
+      raw: inConfig.value,
+      createdAt: Date.now()
+    }));
+    showToast('Config saved');
+  });
+
+  async function renderSaved() {
+    const list = document.getElementById('saved-list');
+    const items = await dbOp('readonly', s => s.getAll());
+    items.sort((a, b) => b.createdAt - a.createdAt);
+
+    if (!items.length) {
+      list.innerHTML = `<div class="empty-note">No saved configs yet.</div>`;
+      return;
+    }
+
+    list.innerHTML = items.map(item => `
+      <div class="saved-item" data-cid="${item.id}">
+        <div>
+          <div class="saved-name">${escapeHTML(item.name)}</div>
+          <div class="saved-sub">${(item.fmt || 'json').toUpperCase()} • ${new Date(item.createdAt).toLocaleDateString('en-IN', { day:'numeric', month:'short' })}</div>
+        </div>
+        <button type="button" class="del-btn c-del" data-del="${item.id}">Delete</button>
+      </div>
+    `).join('');
+
+    list.querySelectorAll('.saved-item').forEach(card => {
+      card.addEventListener('click', () => {
+        const found = items.find(i => i.id === Number(card.dataset.cid));
+        if (!found) return;
+        inFmt = found.fmt || 'json';
+        document.querySelectorAll('#in-fmt-seg .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.f === inFmt));
+        inConfig.value = found.raw;
+        convert();
+        closeSaved();
+        showToast(`Loaded ${found.name}`);
+      });
+    });
+
+    list.querySelectorAll('.c-del').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await dbOp('readwrite', s => s.delete(Number(btn.dataset.del)));
+        renderSaved();
+      });
+    });
+  }
+
+  function openSaved() {
+    overlay.classList.add('active');
+    savedSheet.classList.add('active');
+    renderSaved();
+  }
+  function closeSaved() {
+    overlay.classList.remove('active');
+    savedSheet.classList.remove('active');
+  }
+
+  document.getElementById('btn-open-saved').addEventListener('click', openSaved);
+  document.getElementById('btn-close-saved').addEventListener('click', closeSaved);
+  overlay.addEventListener('click', closeSaved);
+
+  // --- Boot ---
+  inConfig.value = JSON.stringify(SAMPLE_JSON, null, 2);
+  convert();
+  openDB().catch(() => showToast('IndexedDB unavailable in private mode'));
+})();
+</script>
+</body>
+</html>

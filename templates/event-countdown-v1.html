@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Event Countdown</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #09090b;
+  --surface: #141418;
+  --surface-2: #1f1f26;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #fafafa;
+  --sub: #a1a1aa;
+  --muted: #71717a;
+  --primary: #3b82f6;
+  --primary-soft: rgba(59, 130, 246, 0.16);
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.15);
+  --shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --safe-t: env(safe-area-inset-top, 12px);
+  --safe-b: env(safe-area-inset-bottom, 12px);
+}
+
+[data-theme="light"] {
+  --bg: #f4f4f6;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --border: rgba(0, 0, 0, 0.07);
+  --text: #18181b;
+  --sub: #52525b;
+  --muted: #8c8c94;
+  --primary: #2563eb;
+  --primary-soft: rgba(37, 99, 235, 0.12);
+  --danger: #dc2626;
+  --danger-soft: rgba(220, 38, 38, 0.12);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.25s, color 0.25s;
+}
+
+.app {
+  max-width: 500px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-t) + 8px) 18px 10px;
+  flex-shrink: 0;
+}
+
+.header-left h1 {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
+  line-height: 1.15;
+}
+.header-left p {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--sub);
+  margin-top: 2px;
+}
+
+.icon-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s;
+}
+.icon-btn:active { transform: scale(0.9); }
+.icon-btn svg { width: 19px; height: 19px; fill: currentColor; }
+.icon-sun { display: block; }
+.icon-moon { display: none; }
+[data-theme="light"] .icon-sun { display: none; }
+[data-theme="light"] .icon-moon { display: block; }
+
+/* ── Filter Bar ── */
+.filters {
+  display: flex;
+  gap: 8px;
+  padding: 2px 18px 10px;
+  flex-shrink: 0;
+}
+.chip {
+  height: 32px;
+  padding: 0 14px;
+  border-radius: 99px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--sub);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.16s;
+}
+.chip:active { transform: scale(0.94); }
+.chip.active {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+/* ── Workspace ── */
+.workspace {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 4px 18px calc(100px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.workspace::-webkit-scrollbar { display: none; }
+
+/* ── Hero Featured Card ── */
+.hero-card {
+  border-radius: 24px;
+  padding: 18px;
+  color: #ffffff;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.32);
+  transition: transform 0.16s;
+  flex-shrink: 0;
+}
+.hero-card:active { transform: scale(0.985); }
+.hero-card::after {
+  content: "";
+  position: absolute;
+  top: -40px;
+  right: -40px;
+  width: 150px;
+  height: 150px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 99px;
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+.hero-date {
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.88;
+}
+
+.hero-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 12px;
+}
+.hero-emoji {
+  font-size: 28px;
+  line-height: 1;
+}
+.hero-title {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -0.3px;
+  line-height: 1.2;
+}
+
+.hero-timer {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+.t-box {
+  background: rgba(0, 0, 0, 0.22);
+  border-radius: 14px;
+  padding: 10px 4px;
+  text-align: center;
+  backdrop-filter: blur(6px);
+}
+.t-num {
+  font-size: 24px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+.t-lbl {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.8;
+  margin-top: 3px;
+}
+
+.hero-progress {
+  margin-top: 14px;
+  height: 5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+}
+.hero-progress-fill {
+  height: 100%;
+  background: #ffffff;
+  border-radius: 99px;
+  transition: width 0.5s linear;
+}
+
+/* ── Event Card ── */
+.event-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: transform 0.14s;
+  animation: fadeUp 0.24s ease both;
+}
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+.event-card:active { transform: scale(0.985); }
+
+.ev-emoji {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  flex-shrink: 0;
+}
+
+.ev-info {
+  flex: 1;
+  min-width: 0;
+}
+.ev-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.ev-title {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ev-sub {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sub);
+  margin-top: 3px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ev-right {
+  text-align: right;
+  flex-shrink: 0;
+}
+.ev-count {
+  font-size: 17px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+.ev-unit {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* Empty State */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 46px 20px;
+  gap: 10px;
+  margin-top: 20px;
+}
+.empty-icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: grid;
+  place-items: center;
+  font-size: 30px;
+  box-shadow: var(--shadow);
+}
+.empty-state h3 { font-size: 17px; font-weight: 800; }
+.empty-state p { font-size: 13.5px; color: var(--sub); max-width: 245px; line-height: 1.45; }
+
+/* ── FAB ── */
+.fab {
+  position: absolute;
+  bottom: calc(20px + var(--safe-b));
+  right: 18px;
+  height: 54px;
+  padding: 0 20px 0 16px;
+  border-radius: 18px;
+  border: none;
+  background: var(--primary);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: 0 10px 26px var(--primary-soft);
+  transition: transform 0.14s;
+  z-index: 20;
+}
+.fab:active { transform: scale(0.94); }
+.fab svg { width: 20px; height: 20px; fill: currentColor; }
+
+/* ── Bottom Sheet ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.58);
+  backdrop-filter: blur(3px);
+  -webkit-backdrop-filter: blur(3px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  z-index: 40;
+}
+.overlay.active { opacity: 1; pointer-events: auto; }
+
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  width: 100%;
+  max-width: 500px;
+  max-height: 92dvh;
+  background: var(--bg);
+  border-top: 1px solid var(--border);
+  border-radius: 26px 26px 0 0;
+  transform: translate(-50%, 100%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+}
+.sheet.active { transform: translate(-50%, 0); }
+
+.sheet-handle {
+  width: 42px;
+  height: 5px;
+  border-radius: 99px;
+  background: var(--border);
+  margin: 10px auto 0;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.sheet-title { font-size: 17px; font-weight: 800; }
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 16px 20px calc(22px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.sheet-body::-webkit-scrollbar { display: none; }
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+.label {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--sub);
+}
+.input {
+  width: 100%;
+  height: 46px;
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  padding: 0 13px;
+  color: var(--text);
+  font-family: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  outline: none;
+}
+.input:focus { border-color: var(--primary); }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.emoji-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+}
+.emoji-opt {
+  height: 40px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  font-size: 19px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.emoji-opt.active { border-color: var(--primary); background: var(--primary-soft); }
+
+.color-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.color-dot {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid transparent;
+  cursor: pointer;
+}
+.color-dot.active { border-color: var(--text); transform: scale(1.08); }
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 13px;
+  padding: 11px 14px;
+  cursor: pointer;
+}
+.toggle-row span { font-size: 13.5px; font-weight: 700; }
+.switch {
+  width: 44px;
+  height: 24px;
+  background: var(--surface-2);
+  border-radius: 99px;
+  position: relative;
+  transition: background 0.2s;
+}
+.switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 0.2s;
+}
+.toggle-row input { display: none; }
+.toggle-row input:checked + .switch { background: var(--primary); }
+.toggle-row input:checked + .switch::after { transform: translateX(20px); }
+
+.sheet-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+.btn {
+  flex: 1;
+  height: 50px;
+  border-radius: 14px;
+  border: none;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn:active { transform: scale(0.97); }
+.btn-save { background: var(--primary); color: #ffffff; }
+.btn-del { flex: 0.42; background: var(--danger-soft); color: var(--danger); }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-t) + 12px);
+  left: 50%;
+  transform: translate(-50%, -18px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <h1>Event Countdown</h1>
+      <p id="header-sub">0 events • Offline</p>
+    </div>
+    <button class="icon-btn" id="btn-theme" aria-label="Toggle Theme">
+      <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+      <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+    </button>
+  </div>
+
+  <!-- Filter Chips -->
+  <div class="filters">
+    <button class="chip active" data-f="all">All</button>
+    <button class="chip" data-f="upcoming">Upcoming</button>
+    <button class="chip" data-f="past">Past</button>
+  </div>
+
+  <!-- Workspace -->
+  <div class="workspace" id="workspace"></div>
+
+  <!-- FAB -->
+  <button class="fab" id="btn-add">
+    <svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+    New Event
+  </button>
+</div>
+
+<!-- Sheet -->
+<div class="overlay" id="overlay"></div>
+<div class="sheet" id="sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title" id="sheet-title">New Event</div>
+    <button class="icon-btn" id="btn-close" style="width:34px;height:34px;box-shadow:none;">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    </button>
+  </div>
+
+  <div class="sheet-body">
+    <div class="field">
+      <span class="label">Event Name</span>
+      <input type="text" class="input" id="in-title" placeholder="e.g. Product Launch, Trip to Goa" maxlength="44" autocomplete="off">
+    </div>
+
+    <div class="two-col">
+      <div class="field">
+        <span class="label">Target Date</span>
+        <input type="date" class="input" id="in-date">
+      </div>
+      <div class="field">
+        <span class="label">Target Time</span>
+        <input type="time" class="input" id="in-time" value="09:00">
+      </div>
+    </div>
+
+    <div class="field">
+      <span class="label">Note (Optional)</span>
+      <input type="text" class="input" id="in-note" placeholder="Venue, checklist, or reminder..." maxlength="60" autocomplete="off">
+    </div>
+
+    <div class="field">
+      <span class="label">Icon</span>
+      <div class="emoji-grid" id="emoji-grid"></div>
+    </div>
+
+    <div class="field">
+      <span class="label">Theme Colour</span>
+      <div class="color-row" id="color-row"></div>
+    </div>
+
+    <label class="toggle-row">
+      <span>Pin as Featured Countdown</span>
+      <input type="checkbox" id="in-pin">
+      <div class="switch"></div>
+    </label>
+
+    <div class="sheet-actions">
+      <button class="btn btn-del" id="btn-delete" style="display:none;">Delete</button>
+      <button class="btn btn-save" id="btn-save">Save Event</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const EMOJIS = ['🎉','✈️','🎂','🚀','🎓','💍','🏖️','🏆','🎸','📅','💼','❤️'];
+  const COLORS = [
+    { hex: '#3b82f6', grad: 'linear-gradient(135deg, #2563eb, #7c3aed)' },
+    { hex: '#ec4899', grad: 'linear-gradient(135deg, #db2777, #f97316)' },
+    { hex: '#10b981', grad: 'linear-gradient(135deg, #059669, #06b6d4)' },
+    { hex: '#f59e0b', grad: 'linear-gradient(135deg, #d97706, #ef4444)' },
+    { hex: '#8b5cf6', grad: 'linear-gradient(135deg, #7c3aed, #ec4899)' },
+    { hex: '#06b6d4', grad: 'linear-gradient(135deg, #0891b2, #3b82f6)' }
+  ];
+
+  // --- Theme ---
+  const savedTheme = localStorage.getItem('ec_theme') || 'dark';
+  if (savedTheme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('ec_theme', 'dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      localStorage.setItem('ec_theme', 'light');
+    }
+  });
+
+  // --- Toast ---
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2200);
+  }
+
+  // --- IndexedDB ---
+  const DB_NAME = 'event_countdown_db';
+  const STORE = 'events';
+  let db = null;
+
+  function openDB() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = e => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains(STORE)) {
+          d.createObjectStore(STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => { db = req.result; res(); };
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  function dbOp(mode, fn) {
+    return new Promise((res, rej) => {
+      const tx = db.transaction(STORE, mode);
+      const req = fn(tx.objectStore(STORE));
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  // --- State ---
+  let events = [];
+  let filter = 'all';
+  let editingId = null;
+  let formEmoji = EMOJIS[0];
+  let formColor = COLORS[0].hex;
+
+  function escapeHTML(str = '') {
+    return str.replace(/[&<>'"]/g, t => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[t]));
+  }
+
+  function hexToRgba(hex, alpha) {
+    const c = hex.replace('#', '');
+    const n = parseInt(c, 16);
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+  }
+
+  function getGrad(hex) {
+    const found = COLORS.find(c => c.hex === hex);
+    return found ? found.grad : `linear-gradient(135deg, ${hex}, #18181b)`;
+  }
+
+  function splitTime(diffMs) {
+    const abs = Math.abs(diffMs);
+    const totalSec = Math.floor(abs / 1000);
+    const days = Math.floor(totalSec / 86400);
+    const hours = Math.floor((totalSec % 86400) / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    const secs = totalSec % 60;
+    return { days, hours, mins, secs };
+  }
+
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
+  function formatTargetDate(ts) {
+    return new Date(ts).toLocaleString(undefined, {
+      month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  function compactLabel(diffMs) {
+    const isPast = diffMs <= 0;
+    const { days, hours, mins, secs } = splitTime(diffMs);
+    if (days > 0) return { val: `${days}d ${hours}h`, unit: isPast ? 'ago' : 'left' };
+    if (hours > 0) return { val: `${hours}h ${mins}m`, unit: isPast ? 'ago' : 'left' };
+    if (mins > 0) return { val: `${mins}m ${secs}s`, unit: isPast ? 'ago' : 'left' };
+    return { val: `${secs}s`, unit: isPast ? 'ago' : 'left' };
+  }
+
+  // --- Render ---
+  function render() {
+    const ws = document.getElementById('workspace');
+    const now = Date.now();
+
+    const upcoming = events.filter(e => e.targetAt > now).sort((a, b) => a.targetAt - b.targetAt);
+    const past = events.filter(e => e.targetAt <= now).sort((a, b) => b.targetAt - a.targetAt);
+
+    document.getElementById('header-sub').textContent =
+      `${upcoming.length} upcoming • ${past.length} past`;
+
+    let list = filter === 'upcoming' ? upcoming : filter === 'past' ? past : [...upcoming, ...past];
+
+    if (list.length === 0) {
+      ws.innerHTML = `
+        <div class="empty-state">
+          <div class="empty-icon">⏳</div>
+          <h3>${filter === 'past' ? 'No past events' : 'No countdowns yet'}</h3>
+          <p>Tap "+ New Event" to track birthdays, trips, launches, or deadlines offline.</p>
+        </div>`;
+      return;
+    }
+
+    // Pick Hero: pinned upcoming > nearest upcoming > first item
+    let hero = null;
+    if (filter !== 'past' && upcoming.length > 0) {
+      hero = upcoming.find(e => e.pinned) || upcoming[0];
+    }
+
+    const rest = hero ? list.filter(e => e.id !== hero.id) : list;
+    let html = '';
+
+    if (hero) {
+      const diff = hero.targetAt - now;
+      const t = splitTime(diff);
+      const totalSpan = Math.max(1, hero.targetAt - hero.createdAt);
+      const elapsed = Math.max(0, Math.min(totalSpan, now - hero.createdAt));
+      const pct = Math.round((elapsed / totalSpan) * 100);
+
+      html += `
+        <div class="hero-card" data-id="${hero.id}" style="background:${getGrad(hero.color)}">
+          <div class="hero-top">
+            <span class="hero-badge">${hero.pinned ? '📌 Featured' : '⏳ Next Up'}</span>
+            <span class="hero-date">${formatTargetDate(hero.targetAt)}</span>
+          </div>
+          <div class="hero-title-row">
+            <span class="hero-emoji">${hero.emoji}</span>
+            <div class="hero-title">${escapeHTML(hero.title)}</div>
+          </div>
+          <div class="hero-timer" data-hero-target="${hero.targetAt}" data-hero-created="${hero.createdAt}">
+            <div class="t-box"><div class="t-num" data-u="d">${t.days}</div><div class="t-lbl">Days</div></div>
+            <div class="t-box"><div class="t-num" data-u="h">${pad2(t.hours)}</div><div class="t-lbl">Hours</div></div>
+            <div class="t-box"><div class="t-num" data-u="m">${pad2(t.mins)}</div><div class="t-lbl">Mins</div></div>
+            <div class="t-box"><div class="t-num" data-u="s">${pad2(t.secs)}</div><div class="t-lbl">Secs</div></div>
+          </div>
+          <div class="hero-progress"><div class="hero-progress-fill" id="hero-prog" style="width:${pct}%"></div></div>
+        </div>`;
+    }
+
+    html += rest.map((e, idx) => {
+      const diff = e.targetAt - now;
+      const c = compactLabel(diff);
+      const isPast = diff <= 0;
+      return `
+        <div class="event-card" data-id="${e.id}" style="animation-delay:${Math.min(idx * 35, 220)}ms">
+          <div class="ev-emoji" style="background:${hexToRgba(e.color, 0.16)}">${e.emoji}</div>
+          <div class="ev-info">
+            <div class="ev-title-row">
+              <div class="ev-title">${escapeHTML(e.title)}</div>
+              ${e.pinned ? '<span style="font-size:12px;">📌</span>' : ''}
+            </div>
+            <div class="ev-sub">${e.note ? escapeHTML(e.note) + ' • ' : ''}${formatTargetDate(e.targetAt)}</div>
+          </div>
+          <div class="ev-right" data-card-target="${e.targetAt}">
+            <div class="ev-count" style="color:${isPast ? 'var(--muted)' : e.color}">${c.val}</div>
+            <div class="ev-unit">${c.unit}</div>
+          </div>
+        </div>`;
+    }).join('');
+
+    ws.innerHTML = html;
+
+    ws.querySelectorAll('[data-id]').forEach(el => {
+      el.addEventListener('click', () => openSheet(Number(el.dataset.id)));
+    });
+  }
+
+  // Live 1-second ticker (updates DOM without rebuilding cards)
+  function tick() {
+    const now = Date.now();
+    const heroTimer = document.querySelector('[data-hero-target]');
+    if (heroTimer) {
+      const target = Number(heroTimer.dataset.heroTarget);
+      const created = Number(heroTimer.dataset.heroCreated);
+      const diff = target - now;
+      if (diff <= 0) { render(); return; }
+      const t = splitTime(diff);
+      heroTimer.querySelector('[data-u="d"]').textContent = t.days;
+      heroTimer.querySelector('[data-u="h"]').textContent = pad2(t.hours);
+      heroTimer.querySelector('[data-u="m"]').textContent = pad2(t.mins);
+      heroTimer.querySelector('[data-u="s"]').textContent = pad2(t.secs);
+      const prog = document.getElementById('hero-prog');
+      if (prog) {
+        const total = Math.max(1, target - created);
+        const pct = Math.min(100, Math.max(0, ((now - created) / total) * 100));
+        prog.style.width = pct.toFixed(1) + '%';
+      }
+    }
+
+    document.querySelectorAll('[data-card-target]').forEach(el => {
+      const target = Number(el.dataset.cardTarget);
+      const c = compactLabel(target - now);
+      el.querySelector('.ev-count').textContent = c.val;
+      el.querySelector('.ev-unit').textContent = c.unit;
+    });
+  }
+
+  async function loadEvents() {
+    events = await dbOp('readonly', s => s.getAll());
+    render();
+  }
+
+  // --- Sheet & Form ---
+  const overlay = document.getElementById('overlay');
+  const sheet = document.getElementById('sheet');
+  const inTitle = document.getElementById('in-title');
+  const inDate = document.getElementById('in-date');
+  const inTime = document.getElementById('in-time');
+  const inNote = document.getElementById('in-note');
+  const inPin = document.getElementById('in-pin');
+  const btnDelete = document.getElementById('btn-delete');
+
+  function buildPickers() {
+    const eGrid = document.getElementById('emoji-grid');
+    eGrid.innerHTML = EMOJIS.map(e => `<button type="button" class="emoji-opt ${e === formEmoji ? 'active' : ''}" data-e="${e}">${e}</button>`).join('');
+    eGrid.querySelectorAll('.emoji-opt').forEach(b => {
+      b.addEventListener('click', () => {
+        formEmoji = b.dataset.e;
+        eGrid.querySelectorAll('.emoji-opt').forEach(x => x.classList.toggle('active', x === b));
+      });
+    });
+
+    const cRow = document.getElementById('color-row');
+    cRow.innerHTML = COLORS.map(c => `<button type="button" class="color-dot ${c.hex === formColor ? 'active' : ''}" data-c="${c.hex}" style="background:${c.grad}"></button>`).join('');
+    cRow.querySelectorAll('.color-dot').forEach(b => {
+      b.addEventListener('click', () => {
+        formColor = b.dataset.c;
+        cRow.querySelectorAll('.color-dot').forEach(x => x.classList.toggle('active', x === b));
+      });
+    });
+  }
+
+  function toInputDate(ts) {
+    const d = new Date(ts);
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+  function toInputTime(ts) {
+    const d = new Date(ts);
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function openSheet(id = null) {
+    editingId = id;
+    if (id !== null) {
+      const ev = events.find(x => x.id === id);
+      if (!ev) return;
+      document.getElementById('sheet-title').textContent = 'Edit Event';
+      inTitle.value = ev.title;
+      inDate.value = toInputDate(ev.targetAt);
+      inTime.value = toInputTime(ev.targetAt);
+      inNote.value = ev.note || '';
+      inPin.checked = Boolean(ev.pinned);
+      formEmoji = ev.emoji;
+      formColor = ev.color;
+      btnDelete.style.display = 'block';
+    } else {
+      document.getElementById('sheet-title').textContent = 'New Event';
+      inTitle.value = '';
+      const nextWeek = Date.now() + 7 * 86400000;
+      inDate.value = toInputDate(nextWeek);
+      inTime.value = '09:00';
+      inNote.value = '';
+      inPin.checked = false;
+      formEmoji = EMOJIS[events.length % EMOJIS.length];
+      formColor = COLORS[events.length % COLORS.length].hex;
+      btnDelete.style.display = 'none';
+    }
+
+    buildPickers();
+    overlay.classList.add('active');
+    sheet.classList.add('active');
+    if (id === null) setTimeout(() => inTitle.focus(), 260);
+  }
+
+  function closeSheet() {
+    overlay.classList.remove('active');
+    sheet.classList.remove('active');
+    editingId = null;
+    if (document.activeElement) document.activeElement.blur();
+  }
+
+  async function saveEvent() {
+    const title = inTitle.value.trim();
+    const dateVal = inDate.value;
+    const timeVal = inTime.value || '00:00';
+    if (!title) { showToast('Enter an event name'); inTitle.focus(); return; }
+    if (!dateVal) { showToast('Pick a target date'); return; }
+
+    const targetAt = new Date(`${dateVal}T${timeVal}:00`).getTime();
+    if (isNaN(targetAt)) { showToast('Invalid date or time'); return; }
+
+    const pinned = inPin.checked;
+    // If pinning this one, unpin others so there is one clear featured event
+    if (pinned) {
+      for (const ev of events) {
+        if (ev.pinned && ev.id !== editingId) {
+          ev.pinned = false;
+          await dbOp('readwrite', s => s.put(ev));
+        }
+      }
+    }
+
+    if (editingId !== null) {
+      const ev = events.find(x => x.id === editingId);
+      if (ev) {
+        ev.title = title;
+        ev.targetAt = targetAt;
+        ev.note = inNote.value.trim();
+        ev.emoji = formEmoji;
+        ev.color = formColor;
+        ev.pinned = pinned;
+        await dbOp('readwrite', s => s.put(ev));
+        showToast('Event updated');
+      }
+    } else {
+      const newEv = {
+        id: Date.now(),
+        title,
+        targetAt,
+        note: inNote.value.trim(),
+        emoji: formEmoji,
+        color: formColor,
+        pinned,
+        createdAt: Date.now()
+      };
+      await dbOp('readwrite', s => s.put(newEv));
+      showToast('Countdown created');
+    }
+
+    closeSheet();
+    loadEvents();
+  }
+
+  async function deleteEvent() {
+    if (editingId === null) return;
+    await dbOp('readwrite', s => s.delete(editingId));
+    showToast('Event deleted');
+    closeSheet();
+    loadEvents();
+  }
+
+  document.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      filter = btn.dataset.f;
+      render();
+    });
+  });
+
+  document.getElementById('btn-add').addEventListener('click', () => openSheet(null));
+  document.getElementById('btn-close').addEventListener('click', closeSheet);
+  overlay.addEventListener('click', closeSheet);
+  document.getElementById('btn-save').addEventListener('click', saveEvent);
+  btnDelete.addEventListener('click', deleteEvent);
+
+  // --- Boot ---
+  openDB().then(() => {
+    loadEvents();
+    setInterval(tick, 1000);
+  }).catch(() => showToast('IndexedDB unavailable in private mode'));
+})();
+</script>
+</body>
+</html>

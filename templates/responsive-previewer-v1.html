@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#09090b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Responsive Previewer</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #09090b;
+  --surface: #141418;
+  --surface-2: #1f1f26;
+  --border: rgba(255, 255, 255, 0.08);
+  --text: #fafafa;
+  --sub: #a1a1aa;
+  --muted: #71717a;
+  --primary: #38bdf8;
+  --primary-soft: rgba(56, 189, 248, 0.16);
+  --on-primary: #082f49;
+  --err: #f43f5e;
+  --err-soft: rgba(244, 63, 94, 0.15);
+  --shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, "Cascadia Code", "SF Mono", Menlo, Consolas, monospace;
+  --safe-t: env(safe-area-inset-top, 12px);
+  --safe-b: env(safe-area-inset-bottom, 12px);
+}
+
+[data-theme="light"] {
+  --bg: #f4f4f6;
+  --surface: #ffffff;
+  --surface-2: #eef0f4;
+  --border: rgba(0, 0, 0, 0.08);
+  --text: #18181b;
+  --sub: #52525b;
+  --muted: #8c8c94;
+  --primary: #0284c7;
+  --primary-soft: rgba(2, 132, 199, 0.12);
+  --on-primary: #ffffff;
+  --err: #e11d48;
+  --err-soft: rgba(225, 29, 72, 0.11);
+  --shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.25s, color 0.25s;
+}
+
+.app {
+  max-width: 960px;
+  height: 100dvh;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* ── Header ── */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: calc(var(--safe-t) + 8px) 16px 8px;
+  flex-shrink: 0;
+  gap: 8px;
+}
+.header-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.header-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.header-icon svg { width: 20px; height: 20px; fill: currentColor; }
+.header-title h1 { font-size: 18px; font-weight: 800; letter-spacing: -0.4px; line-height: 1.15; }
+.header-title p { font-size: 11.5px; font-weight: 600; color: var(--sub); margin-top: 2px; }
+
+.header-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.icon-btn {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.14s;
+}
+.icon-btn:active { transform: scale(0.91); }
+.icon-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.icon-sun { display: block; }
+.icon-moon { display: none; }
+[data-theme="light"] .icon-sun { display: none; }
+[data-theme="light"] .icon-moon { display: block; }
+
+/* ── Top Tabs ── */
+.tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin: 4px 16px 8px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  flex-shrink: 0;
+}
+.tab-btn {
+  height: 34px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--sub);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.tab-btn.active { background: var(--surface-2); color: var(--text); }
+
+/* ── Workspace ── */
+.workspace {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 4px 16px calc(28px + var(--safe-b));
+  -webkit-overflow-scrolling: touch;
+}
+.workspace::-webkit-scrollbar { display: none; }
+
+.panel { display: none; flex-direction: column; gap: 12px; }
+.panel.active { display: flex; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.card-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--sub);
+}
+
+/* Device Chips */
+.dev-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.dev-row::-webkit-scrollbar { display: none; }
+.d-chip {
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 99px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  color: var(--sub);
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.d-chip.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+
+.size-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.num-in {
+  width: 78px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  padding: 0 8px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 800;
+  text-align: center;
+  outline: none;
+}
+.num-in:focus { border-color: var(--primary); }
+
+.mini-btn {
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.mini-btn:active { transform: scale(0.94); }
+.mini-btn.primary { background: var(--primary); color: var(--on-primary); border-color: transparent; }
+
+/* True-Scale Viewport Stage */
+.stage-frame-wrap {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  overflow: hidden;
+}
+.vp-badge {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--sub);
+  background: var(--surface-2);
+  padding: 3px 10px;
+  border-radius: 99px;
+}
+.device-bezel {
+  position: relative;
+  background: #ffffff;
+  border: 2px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  flex-shrink: 0;
+}
+.preview-iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: none;
+  display: block;
+  background: #ffffff;
+  transform-origin: top left;
+}
+
+/* Code Editor */
+.code-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.code-area {
+  width: 100%;
+  min-height: 170px;
+  border-radius: 13px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  padding: 12px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+  outline: none;
+  tab-size: 2;
+  white-space: pre;
+  overflow-x: auto;
+}
+.code-area:focus { border-color: var(--primary); }
+
+/* All Breakpoints Grid */
+.all-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 14px;
+}
+@media (min-width: 720px) {
+  .all-grid { grid-template-columns: 1fr 1fr; }
+}
+.mini-frame-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 10px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.mini-frame-box {
+  position: relative;
+  width: 100%;
+  height: 260px;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #ffffff;
+}
+.mini-frame-box iframe {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border: none;
+  transform-origin: top left;
+  background: #ffffff;
+}
+
+/* Saved List */
+.saved-list { display: flex; flex-direction: column; gap: 10px; }
+.saved-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 13px 14px;
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+}
+.saved-card:active { background: var(--surface-2); }
+.saved-title { font-size: 14px; font-weight: 800; color: var(--text); }
+.saved-sub { font-family: var(--mono); font-size: 11.5px; color: var(--sub); margin-top: 2px; }
+.del-btn {
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: none;
+  background: var(--err-soft);
+  color: var(--err);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.empty-note { text-align: center; padding: 36px 16px; color: var(--muted); font-size: 13.5px; font-weight: 600; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: calc(var(--safe-t) + 12px);
+  left: 50%;
+  transform: translate(-50%, -18px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 9px 18px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 800;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.22s;
+  z-index: 100;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-left">
+      <div class="header-icon">
+        <svg viewBox="0 0 24 24"><path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/></svg>
+      </div>
+      <div class="header-title">
+        <h1>Responsive Preview</h1>
+        <p>True Viewport Tester · Offline</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button class="icon-btn" id="btn-save" title="Save Preview">
+        <svg viewBox="0 0 24 24"><path d="M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-theme" title="Toggle Theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3a9 9 0 109 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 01-4.4 2.26 5.403 5.403 0 01-3.14-9.8c-.44-.06-.9-.1-1.36-.1z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button type="button" class="tab-btn active" data-tab="single">Single View</button>
+    <button type="button" class="tab-btn" data-tab="all">All Sizes</button>
+    <button type="button" class="tab-btn" data-tab="saved">Saved</button>
+  </div>
+
+  <!-- Workspace -->
+  <div class="workspace">
+
+    <!-- PANEL 1: SINGLE VIEWPORT -->
+    <div class="panel active" id="panel-single">
+
+      <!-- Device & Dimensions -->
+      <div class="card">
+        <div class="dev-row" id="dev-row"></div>
+        <div class="size-controls">
+          <input type="number" class="num-in" id="in-w" value="390" min="240" max="1920" aria-label="Width">
+          <span style="font-family:var(--mono); color:var(--muted); font-weight:800;">×</span>
+          <input type="number" class="num-in" id="in-h" value="640" min="240" max="1200" aria-label="Height">
+          <button type="button" class="mini-btn" id="btn-rotate">Rotate ↻</button>
+        </div>
+      </div>
+
+      <!-- Live Frame Stage -->
+      <div class="card">
+        <div class="stage-frame-wrap" id="stage-wrap">
+          <span class="vp-badge" id="vp-badge">iPhone • 390 × 640</span>
+          <div class="device-bezel" id="device-bezel">
+            <iframe class="preview-iframe" id="main-frame" sandbox="allow-scripts allow-forms"></iframe>
+          </div>
+        </div>
+      </div>
+
+      <!-- HTML Code Source -->
+      <div class="card">
+        <div class="card-head">
+          <span class="card-label">HTML Code</span>
+          <div class="code-actions">
+            <button type="button" class="mini-btn" id="btn-upload" style="height:28px;font-size:11.5px;">Open .html</button>
+            <button type="button" class="mini-btn" id="btn-paste" style="height:28px;font-size:11.5px;">Paste</button>
+            <button type="button" class="mini-btn" id="btn-sample" style="height:28px;font-size:11.5px;">Sample</button>
+          </div>
+        </div>
+        <input type="file" id="file-html" accept=".html,.htm,text/html" hidden>
+        <textarea class="code-area" id="in-html" spellcheck="false" placeholder="Paste or type your HTML here..."></textarea>
+      </div>
+
+    </div>
+
+    <!-- PANEL 2: ALL BREAKPOINTS -->
+    <div class="panel" id="panel-all">
+      <div class="all-grid" id="all-grid"></div>
+    </div>
+
+    <!-- PANEL 3: SAVED -->
+    <div class="panel" id="panel-saved">
+      <div class="saved-list" id="saved-list"></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const DEVICES = [
+    { name: 'Mobile S', w: 360,  h: 640 },
+    { name: 'iPhone',   w: 390,  h: 680 },
+    { name: 'Tablet',   w: 768,  h: 900 },
+    { name: 'Laptop',   w: 1024, h: 720 },
+    { name: 'Desktop',  w: 1280, h: 760 }
+  ];
+
+  const SAMPLE_HTML = `<!DOCTYPE html>
+<html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+  body { background: #f8fafc; color: #0f172a; padding: 16px; }
+  .nav { display: flex; justify-content: space-between; align-items: center; background: #0f172a; color: #fff; padding: 14px 18px; border-radius: 12px; margin-bottom: 16px; }
+  .brand { font-weight: 800; font-size: 16px; }
+  .links { display: none; gap: 16px; font-size: 13px; color: #cbd5e1; }
+  .pill { background: #38bdf8; color: #082f49; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 99px; }
+  .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+  .box { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 16px; }
+  .box h3 { font-size: 15px; margin-bottom: 6px; }
+  .box p { font-size: 13px; color: #475569; line-height: 1.45; }
+  @media (min-width: 640px) {
+    .grid { grid-template-columns: repeat(2, 1fr); }
+    .links { display: flex; }
+  }
+  @media (min-width: 1024px) {
+    .grid { grid-template-columns: repeat(3, 1fr); }
+  }
+</style>
+</head>
+<body>
+  <div class="nav">
+    <span class="brand">BrandUI</span>
+    <div class="links"><span>Home</span><span>Features</span><span>Pricing</span></div>
+    <span class="pill">Responsive</span>
+  </div>
+  <div class="grid">
+    <div class="box"><h3>Card One</h3><p>Adapts smoothly across mobile, tablet, and desktop viewports.</p></div>
+    <div class="box"><h3>Card Two</h3><p>Switch devices above to see 1-col, 2-col, and 3-col breakpoints trigger.</p></div>
+    <div class="box"><h3>Card Three</h3><p>Navigation links appear automatically at 640px and wider.</p></div>
+  </div>
+</body>
+</html>`;
+
+  // --- Theme ---
+  const savedTheme = localStorage.getItem('rp_theme') || 'dark';
+  if (savedTheme === 'light') document.documentElement.setAttribute('data-theme', 'light');
+  document.getElementById('btn-theme').addEventListener('click', () => {
+    const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+    if (isLight) {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('rp_theme', 'dark');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'light');
+      localStorage.setItem('rp_theme', 'light');
+    }
+  });
+
+  // --- Helpers ---
+  function escapeHTML(str = '') {
+    return str.replace(/[&<>'"]/g, t => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[t]));
+  }
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  }
+
+  // --- IndexedDB ---
+  const DB_NAME = 'responsive_previewer_db';
+  const STORE = 'previews';
+  let db = null;
+
+  function openDB() {
+    return new Promise((res, rej) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = e => {
+        const d = e.target.result;
+        if (!d.objectStoreNames.contains(STORE)) {
+          d.createObjectStore(STORE, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => { db = req.result; res(); };
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  function dbOp(mode, fn) {
+    return new Promise((res, rej) => {
+      const tx = db.transaction(STORE, mode);
+      const req = fn(tx.objectStore(STORE));
+      req.onsuccess = () => res(req.result);
+      req.onerror = () => rej(req.error);
+    });
+  }
+
+  // --- State ---
+  let vpW = 390;
+  let vpH = 680;
+  let activeDevName = 'iPhone';
+  let activeTab = 'single';
+
+  const inW = document.getElementById('in-w');
+  const inH = document.getElementById('in-h');
+  const inHtml = document.getElementById('in-html');
+  const stageWrap = document.getElementById('stage-wrap');
+  const bezel = document.getElementById('device-bezel');
+  const mainFrame = document.getElementById('main-frame');
+  const vpBadge = document.getElementById('vp-badge');
+
+  function syncViewportBox() {
+    vpW = Math.max(240, Math.min(1920, parseInt(inW.value, 10) || 390));
+    vpH = Math.max(240, Math.min(1200, parseInt(inH.value, 10) || 640));
+
+    const availW = Math.max(240, stageWrap.clientWidth - 20);
+    const scale = Math.min(1, availW / vpW);
+
+    mainFrame.style.width = vpW + 'px';
+    mainFrame.style.height = vpH + 'px';
+    mainFrame.style.transform = `scale(${scale})`;
+
+    bezel.style.width = Math.round(vpW * scale) + 'px';
+    bezel.style.height = Math.round(vpH * scale) + 'px';
+
+    const pct = Math.round(scale * 100);
+    vpBadge.textContent = `${activeDevName} • ${vpW} × ${vpH} px (${pct}%)`;
+  }
+
+  let renderDebounce = null;
+  function refreshPreview() {
+    mainFrame.srcdoc = inHtml.value;
+  }
+
+  // --- Device Chips ---
+  const devRow = document.getElementById('dev-row');
+  function renderDevChips() {
+    devRow.innerHTML = DEVICES.map(d => `
+      <button type="button" class="d-chip ${d.name === activeDevName ? 'active' : ''}" data-name="${d.name}" data-w="${d.w}" data-h="${d.h}">
+        ${d.name} (${d.w})
+      </button>
+    `).join('');
+
+    devRow.querySelectorAll('.d-chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeDevName = btn.dataset.name;
+        inW.value = btn.dataset.w;
+        inH.value = btn.dataset.h;
+        renderDevChips();
+        syncViewportBox();
+      });
+    });
+  }
+
+  inW.addEventListener('input', () => { activeDevName = 'Custom'; renderDevChips(); syncViewportBox(); });
+  inH.addEventListener('input', () => { activeDevName = 'Custom'; renderDevChips(); syncViewportBox(); });
+
+  document.getElementById('btn-rotate').addEventListener('click', () => {
+    const tmp = inW.value;
+    inW.value = inH.value;
+    inH.value = tmp;
+    activeDevName = 'Rotated';
+    renderDevChips();
+    syncViewportBox();
+  });
+
+  // --- HTML Source Actions ---
+  inHtml.addEventListener('input', () => {
+    clearTimeout(renderDebounce);
+    renderDebounce = setTimeout(refreshPreview, 180);
+  });
+
+  document.getElementById('btn-sample').addEventListener('click', () => {
+    inHtml.value = SAMPLE_HTML;
+    refreshPreview();
+    showToast('Sample loaded');
+  });
+
+  document.getElementById('btn-paste').addEventListener('click', async () => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (!txt) { showToast('Clipboard is empty'); return; }
+      inHtml.value = txt;
+      refreshPreview();
+      showToast('HTML pasted');
+    } catch {
+      showToast('Clipboard access denied');
+    }
+  });
+
+  const fileInput = document.getElementById('file-html');
+  document.getElementById('btn-upload').addEventListener('click', () => fileInput.click());
+  fileInput.addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    inHtml.value = await file.text();
+    refreshPreview();
+    showToast(`Loaded ${file.name}`);
+    e.target.value = '';
+  });
+
+  // --- All Breakpoints Grid (True Scaled Viewports) ---
+  function renderAllSizes() {
+    const grid = document.getElementById('all-grid');
+    const sizes = [
+      { label: 'Mobile',  w: 375 },
+      { label: 'Phablet', w: 428 },
+      { label: 'Tablet',  w: 768 },
+      { label: 'Desktop', w: 1280 }
+    ];
+
+    grid.innerHTML = sizes.map((s, i) => `
+      <div class="mini-frame-card">
+        <div class="card-head">
+          <span class="card-label">${s.label}</span>
+          <span class="vp-badge" id="mini-badge-${i}">${s.w}px</span>
+        </div>
+        <div class="mini-frame-box" id="mini-box-${i}">
+          <iframe id="mini-f-${i}" sandbox="allow-scripts allow-forms"></iframe>
+        </div>
+      </div>
+    `).join('');
+
+    requestAnimationFrame(() => {
+      sizes.forEach((s, i) => {
+        const box = document.getElementById(`mini-box-${i}`);
+        const f = document.getElementById(`mini-f-${i}`);
+        const badge = document.getElementById(`mini-badge-${i}`);
+        if (!box || !f) return;
+
+        const boxW = Math.max(200, box.clientWidth);
+        const boxH = box.clientHeight || 260;
+        const scale = Math.min(1, boxW / s.w);
+
+        f.style.width = s.w + 'px';
+        f.style.height = Math.round(boxH / scale) + 'px';
+        f.style.transform = `scale(${scale})`;
+        f.srcdoc = inHtml.value;
+
+        if (badge) badge.textContent = `${s.w}px (${Math.round(scale * 100)}%)`;
+      });
+    });
+  }
+
+  function switchTab(name) {
+    activeTab = name;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+    document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'panel-' + name));
+    if (name === 'single') requestAnimationFrame(syncViewportBox);
+    if (name === 'all') renderAllSizes();
+    if (name === 'saved') renderSaved();
+  }
+
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  window.addEventListener('resize', () => {
+    if (activeTab === 'single') syncViewportBox();
+    else if (activeTab === 'all') renderAllSizes();
+  });
+
+  // --- Saved Previews (IndexedDB) ---
+  document.getElementById('btn-save').addEventListener('click', async () => {
+    if (!db) { showToast('Storage unavailable'); return; }
+    const html = inHtml.value.trim();
+    if (!html) { showToast('Nothing to save'); return; }
+    const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
+    const defaultName = titleMatch ? titleMatch[1].trim() : `${activeDevName} (${vpW}×${vpH})`;
+
+    await dbOp('readwrite', s => s.put({
+      id: Date.now(),
+      name: defaultName,
+      html: inHtml.value,
+      w: vpW,
+      h: vpH,
+      createdAt: Date.now()
+    }));
+    showToast('Preview saved');
+  });
+
+  async function renderSaved() {
+    const list = document.getElementById('saved-list');
+    if (!db) {
+      list.innerHTML = `<div class="empty-note">Storage unavailable in private mode.</div>`;
+      return;
+    }
+    const items = await dbOp('readonly', s => s.getAll());
+    items.sort((a, b) => b.createdAt - a.createdAt);
+
+    if (!items.length) {
+      list.innerHTML = `<div class="empty-note">No saved previews yet. Tap the bookmark icon to save one.</div>`;
+      return;
+    }
+
+    list.innerHTML = items.map(item => `
+      <div class="saved-card" data-pid="${item.id}">
+        <div>
+          <div class="saved-title">${escapeHTML(item.name)}</div>
+          <div class="saved-sub">${item.w} × ${item.h} px • ${new Date(item.createdAt).toLocaleDateString()}</div>
+        </div>
+        <button type="button" class="del-btn p-del" data-del="${item.id}">Delete</button>
+      </div>
+    `).join('');
+
+    list.querySelectorAll('.saved-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const found = items.find(i => i.id === Number(card.dataset.pid));
+        if (!found) return;
+        inHtml.value = found.html || '';
+        inW.value = found.w || 390;
+        inH.value = found.h || 640;
+        activeDevName = 'Saved';
+        renderDevChips();
+        switchTab('single');
+        refreshPreview();
+        showToast(`Loaded ${found.name}`);
+      });
+    });
+
+    list.querySelectorAll('.p-del').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        await dbOp('readwrite', s => s.delete(Number(btn.dataset.del)));
+        renderSaved();
+      });
+    });
+  }
+
+  // --- Boot ---
+  inHtml.value = SAMPLE_HTML;
+  renderDevChips();
+  requestAnimationFrame(syncViewportBox);
+  refreshPreview();
+  openDB().catch(() => showToast('IndexedDB unavailable in private mode'));
+})();
+</script>
+</body>
+</html>
