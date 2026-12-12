@@ -898,7 +898,7 @@
     "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/responsive-previewer-v1.html",
     "date": "2026-12-12",
     "isPremium": true,
-    "show": true
+    "show": false
   },
   {
     "appId": "seo-meta-previewer-v1",
