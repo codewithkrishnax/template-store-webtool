@@ -1,0 +1,1580 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <title>Audio Ringtone Cutter</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      :root {
+        --bg: #f3f5f8;
+        --surface: #ffffff;
+        --surface-variant: #e8ecf2;
+        --border: rgba(15, 23, 42, 0.09);
+        --text: #0f172a;
+        --sub: #64748b;
+        --primary: #e11d48;
+        --primary-soft: rgba(225, 29, 72, 0.14);
+        --on-primary: #ffffff;
+        --wave-muted: #cbd5e1;
+        --wave-active: #e11d48;
+        --shadow: 0 6px 24px rgba(15, 23, 42, 0.07);
+        --sans:
+          system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        --mono:
+          ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        --safe-t: env(safe-area-inset-top, 14px);
+        --safe-b: env(safe-area-inset-bottom, 14px);
+      }
+
+      [data-theme="dark"] {
+        --bg: #0b0f19;
+        --surface: #151c2c;
+        --surface-variant: #222d44;
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #f8fafc;
+        --sub: #94a3b8;
+        --primary: #fb7185;
+        --primary-soft: rgba(251, 113, 133, 0.18);
+        --on-primary: #0b0f19;
+        --wave-muted: #334155;
+        --wave-active: #fb7185;
+        --shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      }
+
+      html,
+      body {
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        transition:
+          background 0.25s,
+          color 0.25s;
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        max-width: 580px;
+        margin: 0 auto;
+        position: relative;
+      }
+
+      /* ── Top Bar ── */
+      .top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: max(12px, var(--safe-t)) 16px 10px;
+        flex-shrink: 0;
+        z-index: 15;
+      }
+
+      .file-pill {
+        flex: 1;
+        min-width: 0;
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 13.5px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        transition: transform 0.15s;
+      }
+      .file-pill:active {
+        transform: scale(0.97);
+      }
+      .file-pill svg {
+        width: 18px;
+        height: 18px;
+        fill: var(--primary);
+        flex-shrink: 0;
+      }
+      .file-pill span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .top-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .dur-badge {
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--primary);
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 800;
+        display: flex;
+        align-items: center;
+        white-space: nowrap;
+      }
+
+      .icon-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        flex-shrink: 0;
+        transition: transform 0.15s;
+      }
+      .icon-btn:active {
+        transform: scale(0.92);
+      }
+      .icon-btn svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+
+      .icon-moon {
+        display: none;
+      }
+      [data-theme="dark"] .icon-sun {
+        display: none;
+      }
+      [data-theme="dark"] .icon-moon {
+        display: block;
+      }
+
+      /* ── Empty State ── */
+      .empty-state {
+        position: absolute;
+        inset: 0;
+        background: var(--bg);
+        z-index: 25;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 28px;
+        text-align: center;
+        gap: 14px;
+        transition: opacity 0.25s;
+      }
+      .empty-state.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .empty-icon {
+        width: 80px;
+        height: 80px;
+        border-radius: 24px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--primary);
+      }
+      .empty-icon svg {
+        width: 38px;
+        height: 38px;
+        fill: currentColor;
+      }
+      .empty-title {
+        font-size: 21px;
+        font-weight: 800;
+      }
+      .empty-sub {
+        font-size: 14px;
+        color: var(--sub);
+        max-width: 290px;
+        line-height: 1.5;
+      }
+
+      .btn-hero {
+        margin-top: 8px;
+        height: 54px;
+        padding: 0 28px;
+        border-radius: 16px;
+        background: var(--primary);
+        color: var(--on-primary);
+        border: none;
+        font-family: var(--sans);
+        font-size: 15px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        cursor: pointer;
+        box-shadow: 0 8px 24px var(--primary-soft);
+        transition: transform 0.15s;
+      }
+      .btn-hero:active {
+        transform: scale(0.96);
+      }
+      .btn-hero svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+
+      /* ── Waveform Stage ── */
+      .wave-card {
+        margin: 0 16px 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 14px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .wave-wrap {
+        width: 100%;
+        height: 138px;
+        background: var(--surface-variant);
+        border-radius: 14px;
+        position: relative;
+        overflow: hidden;
+        touch-action: none;
+        user-select: none;
+      }
+      canvas#wave-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        cursor: ew-resize;
+      }
+
+      .wave-hint {
+        position: absolute;
+        bottom: 6px;
+        left: 50%;
+        transform: translateX(-50%);
+        padding: 3px 10px;
+        border-radius: 99px;
+        background: rgba(15, 23, 42, 0.65);
+        color: #fff;
+        font-size: 10.5px;
+        font-weight: 700;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+
+      .transport-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        flex-direction: column;
+      }
+
+      .btn-play {
+        height: 46px;
+        padding: 0 20px;
+        border-radius: 14px;
+        background: var(--primary);
+        color: var(--on-primary);
+        border: none;
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        box-shadow: 0 6px 18px var(--primary-soft);
+        transition: transform 0.15s;
+        width: 100%;
+      }
+      .btn-play:active {
+        transform: scale(0.95);
+      }
+      .btn-play svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+
+      .time-readout {
+        font-family: var(--mono);
+        font-size: 13px;
+        font-weight: 800;
+        color: var(--text);
+        background: var(--surface-variant);
+        padding: 10px 14px;
+        border-radius: 12px;
+        flex: 1;
+        text-align: center;
+        white-space: nowrap;
+      }
+
+      .btn-loop {
+        height: 46px;
+        padding: 0 16px;
+        border-radius: 14px;
+        background: var(--surface-variant);
+        border: 1.5px solid transparent;
+        color: var(--sub);
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: all 0.15s;
+        width: 100%;
+        justify-content: center;
+      }
+      .btn-loop:active {
+        transform: scale(0.95);
+      }
+      .btn-loop.active {
+        background: var(--primary-soft);
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .btn-loop svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+      }
+
+      /* ── Workspace Controls ── */
+      .workspace {
+        flex: 1;
+        overflow-y: auto;
+        scrollbar-width: none;
+        padding: 2px 16px calc(94px + var(--safe-b));
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      .workspace::-webkit-scrollbar {
+        display: none;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 16px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .card-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+      }
+      .card-title {
+        font-size: 14px;
+        font-weight: 800;
+        color: var(--text);
+      }
+
+      .btn-mini {
+        padding: 7px 14px;
+        border-radius: 10px;
+        background: var(--primary-soft);
+        color: var(--primary);
+        border: none;
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .btn-mini:active {
+        transform: scale(0.95);
+      }
+
+      /* Quick Ringtone Presets */
+      .chip-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .chip {
+        flex: 1 1 auto;
+        min-height: 40px;
+        padding: 9px 14px;
+        border-radius: 12px;
+        background: var(--surface-variant);
+        border: 1.5px solid transparent;
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: all 0.15s;
+      }
+      .chip:active {
+        transform: scale(0.95);
+      }
+      .chip.active {
+        background: var(--primary-soft);
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+
+      /* Precision Trim Controls */
+      .trim-grid {
+        display: grid;
+        /* grid-template-columns: 1fr 1fr; */
+        gap: 10px;
+      }
+
+      .trim-box {
+        background: var(--surface-variant);
+        border-radius: 14px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .trim-label {
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--sub);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+      .trim-time {
+        font-family: var(--mono);
+        font-size: 17px;
+        font-weight: 800;
+        color: var(--text);
+      }
+
+      .nudge-row {
+        display: flex;
+        gap: 6px;
+      }
+      .nudge-btn {
+        flex: 1;
+        height: 36px;
+        padding: 0 8px;
+        border-radius: 10px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .nudge-btn:active {
+        transform: scale(0.93);
+      }
+
+      /* Sliders */
+      .slider-group {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .slider-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .slider-label {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--sub);
+      }
+      .slider-val {
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--primary);
+        background: var(--primary-soft);
+        padding: 4px 10px;
+        border-radius: 8px;
+        font-family: var(--mono);
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        width: 100%;
+        height: 28px;
+        background: transparent;
+        cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        width: 100%;
+        height: 6px;
+        background: var(--surface-variant);
+        border-radius: 99px;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--primary);
+        border: 3px solid var(--surface);
+        margin-top: -8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      }
+
+      /* Toggle Switch */
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: var(--surface-variant);
+        cursor: pointer;
+      }
+      .toggle-text {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--text);
+      }
+      .toggle-switch {
+        width: 46px;
+        height: 26px;
+        background: #94a3b8;
+        border-radius: 99px;
+        position: relative;
+        flex-shrink: 0;
+        transition: background 0.2s;
+      }
+      .toggle-switch::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #ffffff;
+        transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+      }
+      input[type="checkbox"] {
+        display: none;
+      }
+      input[type="checkbox"]:checked + .toggle-switch {
+        background: var(--primary);
+      }
+      input[type="checkbox"]:checked + .toggle-switch::after {
+        transform: translateX(20px);
+      }
+
+      /* ── Bottom Bar ── */
+      .bottom-bar {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 12px 16px calc(14px + var(--safe-b));
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        display: flex;
+        gap: 10px;
+        z-index: 20;
+      }
+
+      .btn-export {
+        flex: 1;
+        height: 52px;
+        padding: 0 20px;
+        border-radius: 16px;
+        background: var(--primary);
+        color: var(--on-primary);
+        border: none;
+        font-family: var(--sans);
+        font-size: 15px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        box-shadow: 0 6px 20px var(--primary-soft);
+        transition:
+          transform 0.15s,
+          opacity 0.2s;
+      }
+      .btn-export:active {
+        transform: scale(0.96);
+      }
+      .btn-export:disabled {
+        opacity: 0.55;
+        pointer-events: none;
+      }
+      .btn-export svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+
+      input[type="file"] {
+        display: none;
+      }
+
+      /* Loading Overlay */
+      .loading-mask {
+        position: fixed;
+        inset: 0;
+        background: rgba(11, 15, 25, 0.72);
+        backdrop-filter: blur(4px);
+        display: none;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        z-index: 80;
+        color: #fff;
+        font-size: 15px;
+        font-weight: 700;
+      }
+      .loading-mask.active {
+        display: flex;
+      }
+      .spinner {
+        width: 44px;
+        height: 44px;
+        border: 4px solid rgba(255, 255, 255, 0.2);
+        border-top-color: var(--primary);
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        top: max(18px, var(--safe-t));
+        left: 50%;
+        transform: translate(-50%, -24px);
+        background: var(--text);
+        color: var(--bg);
+        padding: 11px 22px;
+        border-radius: 99px;
+        font-size: 13px;
+        font-weight: 700;
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.25s;
+        z-index: 120;
+        white-space: nowrap;
+      }
+      .toast.show {
+        transform: translate(-50%, 0);
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Empty State -->
+      <div class="empty-state" id="empty-state">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"
+            />
+          </svg>
+        </div>
+        <div class="empty-title">Audio Ringtone Cutter</div>
+        <div class="empty-sub">
+          Import any MP3, WAV, M4A, or OGG file to trim, add smooth fades, and
+          export offline.
+        </div>
+        <button
+          class="btn-hero"
+          onclick="document.getElementById('audio-input').click()"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z" />
+          </svg>
+          Select Audio File
+        </button>
+      </div>
+
+      <input type="file" id="audio-input" accept="audio/*" />
+
+      <!-- Top Utility Bar -->
+      <div class="top-bar">
+        <button
+          class="file-pill"
+          onclick="document.getElementById('audio-input').click()"
+        >
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"
+            />
+          </svg>
+          <span id="file-name">Select Audio</span>
+        </button>
+        <div class="top-right">
+          <div class="dur-badge" id="sel-dur-badge">00:00.0</div>
+          <button
+            class="icon-btn"
+            onclick="toggleTheme()"
+            aria-label="Toggle Theme"
+          >
+            <svg class="icon-sun" viewBox="0 0 24 24">
+              <path
+                d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"
+              />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24">
+              <path
+                d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-3.03 0-5.5-2.47-5.5-5.5 0-1.82.89-3.42 2.26-4.4C12.92 3.04 12.46 3 12 3zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7c.19 0 .38.02.57.04C11.02 6.55 10 8.65 10 11s1.02 4.45 2.57 5.96c-.19.02-.38.04-.57.04z"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Waveform & Transport -->
+      <div class="wave-card">
+        <div class="wave-wrap">
+          <canvas id="wave-canvas"></canvas>
+          <div class="wave-hint">Drag handles to trim</div>
+        </div>
+        <div class="transport-row">
+          <div style="width: 100%">
+            <div class="time-readout" id="playhead-readout">
+              00:00.0 / 00:00.0
+            </div>
+          </div>
+          <div style="width: 100%; gap: 10px; display: flex">
+            <button class="btn-play" id="btn-play" onclick="togglePlay()">
+              <svg id="icon-play" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <svg id="icon-stop" style="display: none" viewBox="0 0 24 24">
+                <path d="M6 6h12v12H6z" />
+              </svg>
+              <span id="play-label">Play</span>
+            </button>
+
+            <button
+              class="btn-loop active"
+              id="btn-loop"
+              onclick="toggleLoop()"
+            >
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"
+                />
+              </svg>
+              Loop
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controls Workspace -->
+      <div class="workspace">
+        <!-- Trim Range & Ringtone Presets -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Ringtone Length Presets</span>
+            <button class="btn-mini" onclick="resetRange()">Full Track</button>
+          </div>
+          <div class="chip-row">
+            <button class="chip" onclick="applyDurationPreset(15)">
+              15 sec
+            </button>
+            <button class="chip" onclick="applyDurationPreset(30)">
+              30 sec (Ringtone)
+            </button>
+            <button class="chip" onclick="applyDurationPreset(40)">
+              40 sec
+            </button>
+          </div>
+
+          <div class="trim-grid">
+            <div class="trim-box">
+              <span class="trim-label">Start Time</span>
+              <span class="trim-time" id="start-time-val">00:00.0</span>
+              <div class="nudge-row">
+                <button class="nudge-btn" onclick="nudge('start', -1)">
+                  -1s
+                </button>
+                <button class="nudge-btn" onclick="nudge('start', -0.1)">
+                  -.1
+                </button>
+                <button class="nudge-btn" onclick="nudge('start', 0.1)">
+                  +.1
+                </button>
+                <button class="nudge-btn" onclick="nudge('start', 1)">
+                  +1s
+                </button>
+              </div>
+            </div>
+            <div class="trim-box">
+              <span class="trim-label">End Time</span>
+              <span class="trim-time" id="end-time-val">00:00.0</span>
+              <div class="nudge-row">
+                <button class="nudge-btn" onclick="nudge('end', -1)">
+                  -1s
+                </button>
+                <button class="nudge-btn" onclick="nudge('end', -0.1)">
+                  -.1
+                </button>
+                <button class="nudge-btn" onclick="nudge('end', 0.1)">
+                  +.1
+                </button>
+                <button class="nudge-btn" onclick="nudge('end', 1)">+1s</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Audio Mastering & Fades -->
+        <div class="card">
+          <div class="card-head">
+            <span class="card-title">Fades, Volume & Speed</span>
+            <button class="btn-mini" onclick="resetEffects()">Reset</button>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <span class="slider-label">Fade In</span>
+              <span class="slider-val" id="v-fadeIn">0.5 s</span>
+            </div>
+            <input
+              type="range"
+              id="c-fadeIn"
+              min="0"
+              max="5"
+              step="0.1"
+              value="0.5"
+              oninput="updateEffects()"
+            />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <span class="slider-label">Fade Out</span>
+              <span class="slider-val" id="v-fadeOut">1.0 s</span>
+            </div>
+            <input
+              type="range"
+              id="c-fadeOut"
+              min="0"
+              max="5"
+              step="0.1"
+              value="1.0"
+              oninput="updateEffects()"
+            />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <span class="slider-label">Volume Boost</span>
+              <span class="slider-val" id="v-gain">100%</span>
+            </div>
+            <input
+              type="range"
+              id="c-gain"
+              min="50"
+              max="200"
+              step="5"
+              value="100"
+              oninput="updateEffects()"
+            />
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-row">
+              <span class="slider-label">Playback Speed</span>
+              <span class="slider-val" id="v-speed">1.00x</span>
+            </div>
+            <input
+              type="range"
+              id="c-speed"
+              min="0.5"
+              max="2.0"
+              step="0.05"
+              value="1.0"
+              oninput="updateEffects()"
+            />
+          </div>
+
+          <label class="toggle-row">
+            <span class="toggle-text"
+              >Compact Mono Export (Smaller File Size)</span
+            >
+            <input type="checkbox" id="c-mono" />
+            <div class="toggle-switch"></div>
+          </label>
+        </div>
+      </div>
+
+      <!-- Bottom Action Bar -->
+      <div class="bottom-bar">
+        <button class="btn-export" id="btn-export" onclick="exportRingtone()">
+          <svg viewBox="0 0 24 24">
+            <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+          </svg>
+          Export Trimmed WAV
+        </button>
+      </div>
+    </div>
+
+    <div class="loading-mask" id="loading-mask">
+      <div class="spinner"></div>
+      <span id="loading-text">Decoding audio...</span>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      // ── Theme ──
+      function initTheme() {
+        const saved = localStorage.getItem("theme");
+        if (
+          saved === "dark" ||
+          (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)
+        ) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      }
+      initTheme();
+
+      function toggleTheme() {
+        const isDark =
+          document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+          localStorage.setItem("theme", "light");
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          localStorage.setItem("theme", "dark");
+        }
+        drawWaveform();
+      }
+
+      // ── Toast & Loader ──
+      let toastTimer;
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove("show"), 2500);
+      }
+
+      function setLoading(show, text = "Processing...") {
+        document.getElementById("loading-text").textContent = text;
+        document
+          .getElementById("loading-mask")
+          .classList.toggle("active", show);
+      }
+
+      // ── Audio State ──
+      let audioCtx = null;
+      let audioBuffer = null;
+      let peaks = [];
+      let rawFileName = "ringtone";
+
+      let startTime = 0;
+      let endTime = 0;
+      let loopEnabled = true;
+
+      let isPlaying = false;
+      let activeSource = null;
+      let playStartCtxTime = 0;
+      let playOffset = 0;
+      let rafId = null;
+
+      // Effects
+      let fadeIn = 0.5;
+      let fadeOut = 1.0;
+      let gainVal = 1.0;
+      let speedVal = 1.0;
+
+      const waveCanvas = document.getElementById("wave-canvas");
+      const wctx = waveCanvas.getContext("2d");
+      let dragTarget = null; // 'start' | 'end' | 'region'
+      let dragInitialX = 0;
+      let dragInitialStart = 0;
+      let dragInitialEnd = 0;
+
+      // ── File Loading ──
+      document
+        .getElementById("audio-input")
+        .addEventListener("change", async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          stopPlayback();
+          setLoading(true, "Decoding audio waveform...");
+
+          try {
+            if (!audioCtx) {
+              const AC = window.AudioContext || window.webkitAudioContext;
+              audioCtx = new AC();
+            }
+            const arrayBuf = await file.arrayBuffer();
+            audioBuffer = await audioCtx.decodeAudioData(arrayBuf);
+
+            rawFileName = file.name.replace(/\.[^/.]+$/, "");
+            document.getElementById("file-name").textContent = file.name;
+
+            startTime = 0;
+            endTime = Math.min(audioBuffer.duration, 30); // Default 30s ringtone clip
+            if (audioBuffer.duration < 30) endTime = audioBuffer.duration;
+
+            computePeaks();
+            document.getElementById("empty-state").classList.add("hidden");
+            resizeCanvas();
+            updateTimeUI();
+            showToast("Audio loaded!");
+          } catch (err) {
+            showToast("Unsupported or corrupted audio file");
+          } finally {
+            setLoading(false);
+            e.target.value = "";
+          }
+        });
+
+      function computePeaks() {
+        const chData = audioBuffer.getChannelData(0);
+        const bars = 160;
+        const blockSize = Math.max(1, Math.floor(chData.length / bars));
+        peaks = [];
+        let maxPeak = 0.01;
+        for (let i = 0; i < bars; i++) {
+          let sum = 0;
+          const start = i * blockSize;
+          const step = Math.max(1, Math.floor(blockSize / 64));
+          let count = 0;
+          for (let j = 0; j < blockSize; j += step) {
+            sum += Math.abs(chData[start + j] || 0);
+            count++;
+          }
+          const avg = sum / Math.max(1, count);
+          peaks.push(avg);
+          if (avg > maxPeak) maxPeak = avg;
+        }
+        peaks = peaks.map((p) => p / maxPeak);
+      }
+
+      // ── Waveform Rendering ──
+      function resizeCanvas() {
+        const dpr = window.devicePixelRatio || 1;
+        const rect = waveCanvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        waveCanvas.width = rect.width * dpr;
+        waveCanvas.height = rect.height * dpr;
+        wctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        drawWaveform();
+      }
+      window.addEventListener("resize", resizeCanvas);
+
+      function drawWaveform(playheadTime = null) {
+        const rect = waveCanvas.getBoundingClientRect();
+        const w = rect.width;
+        const h = rect.height;
+        wctx.clearRect(0, 0, w, h);
+        if (!audioBuffer || !peaks.length) return;
+
+        const dur = audioBuffer.duration;
+        const startX = (startTime / dur) * w;
+        const endX = (endTime / dur) * w;
+
+        const cs = getComputedStyle(document.documentElement);
+        const colMuted = cs.getPropertyValue("--wave-muted").trim();
+        const colActive = cs.getPropertyValue("--wave-active").trim();
+        const colSoft = cs.getPropertyValue("--primary-soft").trim();
+
+        // Selected Region Highlight
+        wctx.fillStyle = colSoft;
+        wctx.fillRect(startX, 0, Math.max(2, endX - startX), h);
+
+        // Draw Bars
+        const gap = 1.5;
+        const barW = Math.max(1.5, (w - gap * peaks.length) / peaks.length);
+        peaks.forEach((p, i) => {
+          const x = i * (barW + gap);
+          const barH = Math.max(6, p * (h - 28));
+          const y = (h - barH) / 2;
+          const inRange = x + barW >= startX && x <= endX;
+          wctx.fillStyle = inRange ? colActive : colMuted;
+          wctx.beginPath();
+          wctx.roundRect(x, y, barW, barH, 2);
+          wctx.fill();
+        });
+
+        // Draw Trim Handles
+        function drawHandle(x, align) {
+          wctx.fillStyle = colActive;
+          wctx.fillRect(x - 1.5, 0, 3, h);
+          const tabW = 14;
+          const tabH = 34;
+          const tx =
+            align === "left"
+              ? Math.max(0, x - 2)
+              : Math.min(w - tabW, x - tabW + 2);
+          wctx.beginPath();
+          wctx.roundRect(tx, (h - tabH) / 2, tabW, tabH, 5);
+          wctx.fill();
+
+          // Grip lines
+          wctx.fillStyle = "#ffffff";
+          wctx.fillRect(tx + 4, (h - 12) / 2, 2, 12);
+          wctx.fillRect(tx + 8, (h - 12) / 2, 2, 12);
+        }
+        drawHandle(startX, "left");
+        drawHandle(endX, "right");
+
+        // Playhead Line
+        if (
+          playheadTime !== null &&
+          playheadTime >= startTime &&
+          playheadTime <= endTime
+        ) {
+          const px = (playheadTime / dur) * w;
+          wctx.fillStyle = cs.getPropertyValue("--text").trim();
+          wctx.fillRect(px - 1, 0, 2, h);
+        }
+      }
+
+      // ── Interactive Touch / Mouse Dragging on Waveform ──
+      waveCanvas.addEventListener("pointerdown", (e) => {
+        if (!audioBuffer) return;
+        const rect = waveCanvas.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const dur = audioBuffer.duration;
+        const startX = (startTime / dur) * rect.width;
+        const endX = (endTime / dur) * rect.width;
+
+        const hitRadius = 26;
+        if (Math.abs(x - startX) <= hitRadius) dragTarget = "start";
+        else if (Math.abs(x - endX) <= hitRadius) dragTarget = "end";
+        else if (x > startX && x < endX) {
+          dragTarget = "region";
+          dragInitialX = x;
+          dragInitialStart = startTime;
+          dragInitialEnd = endTime;
+        } else {
+          // Tap outside: move nearest handle
+          dragTarget =
+            Math.abs(x - startX) < Math.abs(x - endX) ? "start" : "end";
+          applyPointerMove(x, rect.width);
+        }
+
+        waveCanvas.setPointerCapture(e.pointerId);
+      });
+
+      waveCanvas.addEventListener("pointermove", (e) => {
+        if (!dragTarget || !audioBuffer) return;
+        const rect = waveCanvas.getBoundingClientRect();
+        const x = Math.max(0, Math.min(rect.width, e.clientX - rect.left));
+        applyPointerMove(x, rect.width);
+      });
+
+      waveCanvas.addEventListener("pointerup", (e) => {
+        if (!dragTarget) return;
+        dragTarget = null;
+        if (isPlaying) {
+          stopPlayback();
+          startPlayback();
+        }
+      });
+
+      function applyPointerMove(x, width) {
+        const dur = audioBuffer.duration;
+        const minClip = Math.min(0.3, dur);
+
+        if (dragTarget === "start") {
+          const t = (x / width) * dur;
+          startTime = Math.max(0, Math.min(t, endTime - minClip));
+        } else if (dragTarget === "end") {
+          const t = (x / width) * dur;
+          endTime = Math.min(dur, Math.max(t, startTime + minClip));
+        } else if (dragTarget === "region") {
+          const deltaT = ((x - dragInitialX) / width) * dur;
+          const span = dragInitialEnd - dragInitialStart;
+          let newStart = dragInitialStart + deltaT;
+          newStart = Math.max(0, Math.min(dur - span, newStart));
+          startTime = newStart;
+          endTime = newStart + span;
+        }
+
+        updateTimeUI();
+        drawWaveform();
+      }
+
+      // ── Time Helpers & Nudging ──
+      function fmtTime(sec) {
+        const s = Math.max(0, sec);
+        const m = Math.floor(s / 60);
+        const rem = s % 60;
+        return `${String(m).padStart(2, "0")}:${rem.toFixed(1).padStart(4, "0")}`;
+      }
+
+      function updateTimeUI() {
+        if (!audioBuffer) return;
+        const clipDur = Math.max(0, (endTime - startTime) / speedVal);
+        document.getElementById("start-time-val").textContent =
+          fmtTime(startTime);
+        document.getElementById("end-time-val").textContent = fmtTime(endTime);
+        document.getElementById("sel-dur-badge").textContent = fmtTime(clipDur);
+        if (!isPlaying) {
+          document.getElementById("playhead-readout").textContent =
+            `00:00.0 / ${fmtTime(clipDur)}`;
+        }
+      }
+
+      function nudge(which, delta) {
+        if (!audioBuffer) return;
+        const dur = audioBuffer.duration;
+        const minClip = Math.min(0.3, dur);
+        if (which === "start") {
+          startTime = Math.max(
+            0,
+            Math.min(endTime - minClip, startTime + delta),
+          );
+        } else {
+          endTime = Math.min(
+            dur,
+            Math.max(startTime + minClip, endTime + delta),
+          );
+        }
+        updateTimeUI();
+        drawWaveform();
+        if (isPlaying) {
+          stopPlayback();
+          startPlayback();
+        }
+      }
+
+      function applyDurationPreset(sec) {
+        if (!audioBuffer) return;
+        const dur = audioBuffer.duration;
+        if (startTime + sec <= dur) {
+          endTime = startTime + sec;
+        } else {
+          endTime = dur;
+          startTime = Math.max(0, dur - sec);
+        }
+        updateTimeUI();
+        drawWaveform();
+        if (isPlaying) {
+          stopPlayback();
+          startPlayback();
+        }
+        showToast(`Clip set to ${Math.round(endTime - startTime)}s`);
+      }
+
+      function resetRange() {
+        if (!audioBuffer) return;
+        startTime = 0;
+        endTime = audioBuffer.duration;
+        updateTimeUI();
+        drawWaveform();
+        if (isPlaying) {
+          stopPlayback();
+          startPlayback();
+        }
+      }
+
+      // ── Effects Controls ──
+      function updateEffects() {
+        fadeIn = parseFloat(document.getElementById("c-fadeIn").value);
+        fadeOut = parseFloat(document.getElementById("c-fadeOut").value);
+        gainVal = parseInt(document.getElementById("c-gain").value, 10) / 100;
+        speedVal = parseFloat(document.getElementById("c-speed").value);
+
+        document.getElementById("v-fadeIn").textContent =
+          `${fadeIn.toFixed(1)} s`;
+        document.getElementById("v-fadeOut").textContent =
+          `${fadeOut.toFixed(1)} s`;
+        document.getElementById("v-gain").textContent =
+          `${Math.round(gainVal * 100)}%`;
+        document.getElementById("v-speed").textContent =
+          `${speedVal.toFixed(2)}x`;
+        updateTimeUI();
+      }
+
+      function resetEffects() {
+        document.getElementById("c-fadeIn").value = 0;
+        document.getElementById("c-fadeOut").value = 0;
+        document.getElementById("c-gain").value = 100;
+        document.getElementById("c-speed").value = 1.0;
+        document.getElementById("c-mono").checked = false;
+        updateEffects();
+      }
+
+      // ── Live Playback Engine ──
+      function toggleLoop() {
+        loopEnabled = !loopEnabled;
+        document
+          .getElementById("btn-loop")
+          .classList.toggle("active", loopEnabled);
+      }
+
+      function togglePlay() {
+        if (!audioBuffer) return;
+        if (isPlaying) stopPlayback();
+        else startPlayback();
+      }
+
+      function startPlayback() {
+        if (!audioBuffer) return;
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        stopPlayback();
+
+        const src = audioCtx.createBufferSource();
+        src.buffer = audioBuffer;
+        src.playbackRate.value = speedVal;
+
+        const gainNode = audioCtx.createGain();
+        const rawClipDur = Math.max(0.05, endTime - startTime);
+        const outDur = rawClipDur / speedVal;
+        const now = audioCtx.currentTime;
+
+        const safeFadeIn = Math.min(fadeIn, outDur * 0.45);
+        const safeFadeOut = Math.min(fadeOut, outDur * 0.45);
+
+        if (safeFadeIn > 0.01) {
+          gainNode.gain.setValueAtTime(0.001, now);
+          gainNode.gain.linearRampToValueAtTime(gainVal, now + safeFadeIn);
+        } else {
+          gainNode.gain.setValueAtTime(gainVal, now);
+        }
+
+        if (safeFadeOut > 0.01) {
+          gainNode.gain.setValueAtTime(
+            gainVal,
+            now + Math.max(safeFadeIn, outDur - safeFadeOut),
+          );
+          gainNode.gain.linearRampToValueAtTime(0.001, now + outDur);
+        }
+
+        src.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        src.start(now, startTime, rawClipDur);
+        activeSource = src;
+        playStartCtxTime = now;
+        playOffset = startTime;
+        isPlaying = true;
+
+        document.getElementById("icon-play").style.display = "none";
+        document.getElementById("icon-stop").style.display = "block";
+        document.getElementById("play-label").textContent = "Stop";
+
+        src.onended = () => {
+          if (activeSource === src) {
+            if (loopEnabled && isPlaying) {
+              startPlayback();
+            } else {
+              stopPlayback();
+            }
+          }
+        };
+
+        function animatePlayhead() {
+          if (!isPlaying) return;
+          const elapsed = audioCtx.currentTime - playStartCtxTime;
+          const currentPos = playOffset + elapsed * speedVal;
+          const outDurNow = (endTime - startTime) / speedVal;
+          document.getElementById("playhead-readout").textContent =
+            `${fmtTime(Math.min(elapsed, outDurNow))} / ${fmtTime(outDurNow)}`;
+          drawWaveform(currentPos);
+          rafId = requestAnimationFrame(animatePlayhead);
+        }
+        rafId = requestAnimationFrame(animatePlayhead);
+      }
+
+      function stopPlayback() {
+        isPlaying = false;
+        cancelAnimationFrame(rafId);
+        if (activeSource) {
+          try {
+            activeSource.onended = null;
+            activeSource.stop();
+          } catch (e) {}
+          activeSource = null;
+        }
+        document.getElementById("icon-play").style.display = "block";
+        document.getElementById("icon-stop").style.display = "none";
+        document.getElementById("play-label").textContent = "Play";
+        updateTimeUI();
+        drawWaveform(null);
+      }
+
+      // ── Offline Render & 16-bit PCM WAV Export ──
+      async function exportRingtone() {
+        if (!audioBuffer) return showToast("Select an audio file first");
+        stopPlayback();
+        setLoading(true, "Rendering trimmed audio...");
+
+        try {
+          const rawClipDur = Math.max(0.1, endTime - startTime);
+          const outDur = rawClipDur / speedVal;
+          const sampleRate = audioBuffer.sampleRate;
+          const isMono = document.getElementById("c-mono").checked;
+          const outChannels = isMono
+            ? 1
+            : Math.min(2, audioBuffer.numberOfChannels);
+          const outLength = Math.ceil(outDur * sampleRate);
+
+          const offlineCtx = new OfflineAudioContext(
+            outChannels,
+            outLength,
+            sampleRate,
+          );
+          const src = offlineCtx.createBufferSource();
+          src.buffer = audioBuffer;
+          src.playbackRate.value = speedVal;
+
+          const gainNode = offlineCtx.createGain();
+          const safeFadeIn = Math.min(fadeIn, outDur * 0.45);
+          const safeFadeOut = Math.min(fadeOut, outDur * 0.45);
+
+          if (safeFadeIn > 0.01) {
+            gainNode.gain.setValueAtTime(0.0001, 0);
+            gainNode.gain.linearRampToValueAtTime(gainVal, safeFadeIn);
+          } else {
+            gainNode.gain.setValueAtTime(gainVal, 0);
+          }
+
+          if (safeFadeOut > 0.01) {
+            gainNode.gain.setValueAtTime(
+              gainVal,
+              Math.max(safeFadeIn, outDur - safeFadeOut),
+            );
+            gainNode.gain.linearRampToValueAtTime(0.0001, outDur);
+          }
+
+          src.connect(gainNode);
+          gainNode.connect(offlineCtx.destination);
+          src.start(0, startTime, rawClipDur);
+
+          const rendered = await offlineCtx.startRendering();
+          const wavBlob = encodeWAV(rendered);
+
+          const url = URL.createObjectURL(wavBlob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `${rawFileName}_ringtone.wav`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+          showToast("Ringtone WAV Exported!");
+        } catch (err) {
+          showToast("Export failed");
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function encodeWAV(buffer) {
+        const numChannels = buffer.numberOfChannels;
+        const sampleRate = buffer.sampleRate;
+        const numFrames = buffer.length;
+        const bytesPerSample = 2;
+        const blockAlign = numChannels * bytesPerSample;
+        const dataSize = numFrames * blockAlign;
+        const arrayBuffer = new ArrayBuffer(44 + dataSize);
+        const view = new DataView(arrayBuffer);
+
+        function writeStr(offset, str) {
+          for (let i = 0; i < str.length; i++)
+            view.setUint8(offset + i, str.charCodeAt(i));
+        }
+
+        writeStr(0, "RIFF");
+        view.setUint32(4, 36 + dataSize, true);
+        writeStr(8, "WAVE");
+        writeStr(12, "fmt ");
+        view.setUint32(16, 16, true);
+        view.setUint16(20, 1, true); // PCM
+        view.setUint16(22, numChannels, true);
+        view.setUint32(24, sampleRate, true);
+        view.setUint32(28, sampleRate * blockAlign, true);
+        view.setUint16(32, blockAlign, true);
+        view.setUint16(34, 16, true);
+        writeStr(36, "data");
+        view.setUint32(40, dataSize, true);
+
+        const channels = [];
+        for (let c = 0; c < numChannels; c++)
+          channels.push(buffer.getChannelData(c));
+
+        let offset = 44;
+        for (let i = 0; i < numFrames; i++) {
+          for (let c = 0; c < numChannels; c++) {
+            let sample = Math.max(-1, Math.min(1, channels[c][i]));
+            view.setInt16(
+              offset,
+              sample < 0 ? sample * 0x8000 : sample * 0x7fff,
+              true,
+            );
+            offset += 2;
+          }
+        }
+
+        return new Blob([arrayBuffer], { type: "audio/wav" });
+      }
+    </script>
+  </body>
+</html>

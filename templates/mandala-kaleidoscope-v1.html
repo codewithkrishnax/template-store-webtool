@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Mandala Kaleidoscope Drawer</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #f1f4f9;
+  --surface: #ffffff;
+  --surface-variant: #e6ebf2;
+  --border: rgba(15, 23, 42, 0.1);
+  --text: #0f172a;
+  --sub: #64748b;
+  --primary: #7c3aed;
+  --primary-soft: rgba(124, 58, 237, 0.15);
+  --on-primary: #ffffff;
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.14);
+  --shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --safe-t: env(safe-area-inset-top, 12px);
+  --safe-b: env(safe-area-inset-bottom, 12px);
+}
+
+[data-theme="dark"] {
+  --bg: #080b14;
+  --surface: #131a29;
+  --surface-variant: #1e293b;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #f8fafc;
+  --sub: #94a3b8;
+  --primary: #a78bfa;
+  --primary-soft: rgba(167, 139, 250, 0.18);
+  --on-primary: #090d16;
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.16);
+  --shadow: 0 10px 34px rgba(0, 0, 0, 0.5);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  transition: background 0.25s, color 0.25s;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 960px;
+  margin: 0 auto;
+  position: relative;
+}
+
+/* ── Top Utility Bar ── */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: max(10px, var(--safe-t)) 14px 8px;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.top-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.icon-btn {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  flex-shrink: 0;
+  transition: transform 0.14s, opacity 0.2s, background 0.2s;
+}
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn:disabled { opacity: 0.4; pointer-events: none; }
+.icon-btn.active { background: var(--primary-soft); border-color: var(--primary); color: var(--primary); }
+.icon-btn.danger { color: var(--danger); }
+.icon-btn svg { width: 19px; height: 19px; fill: currentColor; }
+
+.btn-export {
+  height: 42px;
+  padding: 0 16px;
+  border-radius: 13px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border: none;
+  font-family: var(--sans);
+  font-size: 13.5px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: 0 6px 18px var(--primary-soft);
+  white-space: nowrap;
+  transition: transform 0.14s;
+}
+.btn-export:active { transform: scale(0.95); }
+.btn-export svg { width: 18px; height: 18px; fill: currentColor; }
+
+.icon-moon { display: none; }
+[data-theme="dark"] .icon-sun { display: none; }
+[data-theme="dark"] .icon-moon { display: block; }
+
+/* ── Canvas Stage ── */
+.stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 14px;
+  position: relative;
+}
+
+.canvas-frame {
+  position: relative;
+  width: min(94vw, 62dvh, 620px);
+  height: min(94vw, 62dvh, 620px);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  border: 1.5px solid var(--border);
+  touch-action: none;
+  user-select: none;
+  background: #0b0f19;
+}
+
+.canvas-frame canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+#guide-canvas {
+  pointer-events: none;
+}
+
+#draw-canvas {
+  cursor: crosshair;
+}
+
+/* ── Bottom Controls Dock ── */
+.dock {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  border-radius: 24px 24px 0 0;
+  padding: 12px 16px calc(14px + var(--safe-b));
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+/* Color & Mode Strip */
+.color-strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 2px 0;
+}
+.color-strip::-webkit-scrollbar { display: none; }
+
+.swatch {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2.5px solid transparent;
+  flex-shrink: 0;
+  cursor: pointer;
+  position: relative;
+  transition: transform 0.14s, border-color 0.15s;
+}
+.swatch:active { transform: scale(0.9); }
+.swatch.active {
+  border-color: var(--text);
+  transform: scale(1.08);
+}
+
+.swatch-rainbow {
+  background: conic-gradient(#ef4444, #f59e0b, #10b981, #3b82f6, #8b5cf6, #ec4899, #ef4444);
+}
+
+.swatch-picker {
+  background: var(--surface-variant);
+  border: 1.5px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  overflow: hidden;
+}
+.swatch-picker svg { width: 17px; height: 17px; fill: currentColor; pointer-events: none; }
+.swatch-picker input[type="color"] {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+  width: 100%;
+  height: 100%;
+}
+
+/* Toggle Chips Row */
+.chips-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chips-row::-webkit-scrollbar { display: none; }
+
+.chip-btn {
+  height: 38px;
+  padding: 0 13px;
+  border-radius: 11px;
+  background: var(--surface-variant);
+  border: 1.5px solid transparent;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+  transition: all 0.15s;
+}
+.chip-btn:active { transform: scale(0.95); }
+.chip-btn.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+.chip-btn svg { width: 15px; height: 15px; fill: currentColor; }
+
+/* Sliders Grid */
+.sliders-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.slider-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.slider-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--sub);
+}
+.slider-val {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 2px 8px;
+  border-radius: 7px;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 26px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 6px;
+  background: var(--surface-variant);
+  border-radius: 99px;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 3px solid var(--surface);
+  margin-top: -8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: max(16px, var(--safe-t));
+  left: 50%;
+  transform: translate(-50%, -24px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 10px 20px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s;
+  z-index: 100;
+  white-space: nowrap;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Top Utility Bar -->
+  <div class="top-bar">
+    <div class="top-group">
+      <button class="icon-btn" id="btn-undo" onclick="undo()" title="Undo" disabled>
+        <svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg>
+      </button>
+      <button class="icon-btn" id="btn-redo" onclick="redo()" title="Redo" disabled>
+        <svg viewBox="0 0 24 24"><path d="M18.4 10.6C16.55 8.99 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"/></svg>
+      </button>
+      <button class="icon-btn danger" onclick="clearCanvas()" title="Clear Canvas">
+        <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+      </button>
+    </div>
+
+    <div class="top-group">
+      <button class="btn-export" onclick="exportPNG()">
+        <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+        Save PNG
+      </button>
+      <button class="icon-btn" onclick="toggleTheme()" aria-label="Toggle Theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-3.03 0-5.5-2.47-5.5-5.5 0-1.82.89-3.42 2.26-4.4C12.92 3.04 12.46 3 12 3zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7c.19 0 .38.02.57.04C11.02 6.55 10 8.65 10 11s1.02 4.45 2.57 5.96c-.19.02-.38.04-.57.04z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Drawing Stage -->
+  <div class="stage">
+    <div class="canvas-frame" id="canvas-frame">
+      <canvas id="draw-canvas"></canvas>
+      <canvas id="guide-canvas"></canvas>
+    </div>
+  </div>
+
+  <!-- Bottom Controls Dock -->
+  <div class="dock">
+
+    <!-- Color Palette & Rainbow Mode -->
+    <div class="color-strip" id="color-strip">
+      <button class="swatch swatch-rainbow active" id="sw-rainbow" onclick="setRainbowMode()" title="Rainbow Flow"></button>
+      <div class="swatch swatch-picker" id="sw-picker" title="Custom Color">
+        <svg viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9c-.83 0-1.5-.67-1.5-1.5S5.67 9 6.5 9 8 9.67 8 10.5 7.33 12 6.5 12zm3-4C8.67 8 8 7.33 8 6.5S8.67 5 9.5 5s1.5.67 1.5 1.5S10.33 8 9.5 8zm5 0c-.83 0-1.5-.67-1.5-1.5S13.67 5 14.5 5s1.5.67 1.5 1.5S15.33 8 14.5 8zm3 4c-.83 0-1.5-.67-1.5-1.5S16.67 9 17.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z"/></svg>
+        <input type="color" id="custom-color" value="#38bdf8" oninput="setCustomColor(this.value)">
+      </div>
+      <!-- Preset swatches injected by JS -->
+    </div>
+
+    <!-- Mode Toggles -->
+    <div class="chips-row">
+      <button class="chip-btn active" id="btn-mirror" onclick="toggleMirror()">
+        <svg viewBox="0 0 24 24"><path d="M10 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h5v2h2V1h-2v2zm0 15H5l5-6v6zm9-15h-5v2h5v13l-5-6v9h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+        Mirror
+      </button>
+      <button class="chip-btn active" id="btn-glow" onclick="toggleGlow()">
+        <svg viewBox="0 0 24 24"><path d="M12 2L9.5 9.5 2 12l7.5 2.5L12 22l2.5-7.5L22 12l-7.5-2.5z"/></svg>
+        Neon Glow
+      </button>
+      <button class="chip-btn active" id="btn-guides" onclick="toggleGuides()">
+        <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm-1-13h2v6h-2zm0 8h2v2h-2z"/></svg>
+        Guides
+      </button>
+      <button class="chip-btn" id="btn-bg" onclick="cycleCanvasBg()">
+        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14z"/></svg>
+        <span id="bg-label">BG: Dark</span>
+      </button>
+    </div>
+
+    <!-- Sliders -->
+    <div class="sliders-grid">
+      <div class="slider-box">
+        <div class="slider-head">
+          <span>Symmetry</span>
+          <span class="slider-val" id="v-slices">12</span>
+        </div>
+        <input type="range" id="c-slices" min="2" max="24" step="1" value="12" oninput="setSlices(this.value)">
+      </div>
+      <div class="slider-box">
+        <div class="slider-head">
+          <span>Brush Size</span>
+          <span class="slider-val" id="v-size">4px</span>
+        </div>
+        <input type="range" id="c-size" min="1" max="24" step="1" value="4" oninput="setBrushSize(this.value)">
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Theme ──
+function initTheme() {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+}
+initTheme();
+
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDark) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('theme', 'light');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('theme', 'dark');
+  }
+}
+
+// ── Toast ──
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ── Canvas Setup (Fixed High-Res Internal Buffer for Crisp Export) ──
+const RES = 1440;
+const drawCanvas = document.getElementById('draw-canvas');
+const dctx = drawCanvas.getContext('2d', { willReadFrequently: true });
+const guideCanvas = document.getElementById('guide-canvas');
+const gctx = guideCanvas.getContext('2d');
+const frameEl = document.getElementById('canvas-frame');
+
+drawCanvas.width = RES;
+drawCanvas.height = RES;
+guideCanvas.width = RES;
+guideCanvas.height = RES;
+
+// ── Drawing State ──
+const PRESET_COLORS = [
+  '#38bdf8', '#a78bfa', '#f472b6', '#fb7185',
+  '#f59e0b', '#34d399', '#ffffff', '#0f172a'
+];
+
+const CANVAS_BGS = [
+  { name: 'Dark', color: '#0b0f19', guide: 'rgba(255,255,255,0.12)' },
+  { name: 'Black', color: '#000000', guide: 'rgba(255,255,255,0.14)' },
+  { name: 'Midnight', color: '#130f26', guide: 'rgba(167,139,250,0.18)' },
+  { name: 'White', color: '#ffffff', guide: 'rgba(15,23,42,0.12)' }
+];
+
+let bgIndex = 0;
+let slices = 12;
+let brushSize = 4;
+let mirrorMode = true;
+let glowMode = true;
+let showGuides = true;
+let rainbowMode = true;
+let activeColor = '#38bdf8';
+let hue = 190;
+
+let isDrawing = false;
+let lastPt = null;
+
+// Undo / Redo Stack (ImageData snapshots, max 18 steps)
+const MAX_HISTORY = 18;
+let history = [];
+let historyIdx = -1;
+
+// ── Initialize Swatches ──
+function initSwatches() {
+  const strip = document.getElementById('color-strip');
+  PRESET_COLORS.forEach(hex => {
+    const btn = document.createElement('button');
+    btn.className = 'swatch';
+    btn.style.background = hex;
+    if (hex === '#ffffff') btn.style.borderColor = 'rgba(0,0,0,0.15)';
+    btn.onclick = () => {
+      rainbowMode = false;
+      activeColor = hex;
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+      btn.classList.add('active');
+    };
+    strip.appendChild(btn);
+  });
+}
+initSwatches();
+
+function setRainbowMode() {
+  rainbowMode = true;
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  document.getElementById('sw-rainbow').classList.add('active');
+}
+
+function setCustomColor(hex) {
+  rainbowMode = false;
+  activeColor = hex;
+  document.querySelectorAll('.swatch').forEach(s => s.classList.remove('active'));
+  const picker = document.getElementById('sw-picker');
+  picker.classList.add('active');
+  picker.style.background = hex;
+}
+
+// ── Mode Controls ──
+function toggleMirror() {
+  mirrorMode = !mirrorMode;
+  document.getElementById('btn-mirror').classList.toggle('active', mirrorMode);
+  drawGuides();
+}
+
+function toggleGlow() {
+  glowMode = !glowMode;
+  document.getElementById('btn-glow').classList.toggle('active', glowMode);
+}
+
+function toggleGuides() {
+  showGuides = !showGuides;
+  document.getElementById('btn-guides').classList.toggle('active', showGuides);
+  drawGuides();
+}
+
+function cycleCanvasBg() {
+  bgIndex = (bgIndex + 1) % CANVAS_BGS.length;
+  const bg = CANVAS_BGS[bgIndex];
+  frameEl.style.background = bg.color;
+  document.getElementById('bg-label').textContent = `BG: ${bg.name}`;
+  drawGuides();
+}
+
+function setSlices(val) {
+  slices = parseInt(val, 10);
+  document.getElementById('v-slices').textContent = slices;
+  drawGuides();
+}
+
+function setBrushSize(val) {
+  brushSize = parseInt(val, 10);
+  document.getElementById('v-size').textContent = `${brushSize}px`;
+}
+
+// ── Symmetry Guides Overlay ──
+function drawGuides() {
+  gctx.clearRect(0, 0, RES, RES);
+  if (!showGuides) return;
+
+  const cx = RES / 2;
+  const cy = RES / 2;
+  const r = RES / 2;
+  const guideCol = CANVAS_BGS[bgIndex].guide;
+
+  gctx.save();
+  gctx.strokeStyle = guideCol;
+  gctx.lineWidth = 2;
+
+  // Radial symmetry spokes
+  const step = (Math.PI * 2) / slices;
+  for (let i = 0; i < slices; i++) {
+    const a = i * step;
+    gctx.beginPath();
+    gctx.moveTo(cx, cy);
+    gctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+    gctx.stroke();
+  }
+
+  // Subtle concentric rings
+  [0.25, 0.5, 0.75].forEach(f => {
+    gctx.beginPath();
+    gctx.arc(cx, cy, r * f, 0, Math.PI * 2);
+    gctx.stroke();
+  });
+
+  // Center dot
+  gctx.beginPath();
+  gctx.arc(cx, cy, 5, 0, Math.PI * 2);
+  gctx.fillStyle = guideCol;
+  gctx.fill();
+  gctx.restore();
+}
+
+// ── History (Undo / Redo) ──
+function saveSnapshot() {
+  if (historyIdx < history.length - 1) {
+    history = history.slice(0, historyIdx + 1);
+  }
+  history.push(dctx.getImageData(0, 0, RES, RES));
+  if (history.length > MAX_HISTORY) history.shift();
+  historyIdx = history.length - 1;
+  updateHistoryButtons();
+}
+
+function updateHistoryButtons() {
+  document.getElementById('btn-undo').disabled = historyIdx <= 0;
+  document.getElementById('btn-redo').disabled = historyIdx >= history.length - 1;
+}
+
+function undo() {
+  if (historyIdx <= 0) return;
+  historyIdx--;
+  dctx.putImageData(history[historyIdx], 0, 0);
+  updateHistoryButtons();
+}
+
+function redo() {
+  if (historyIdx >= history.length - 1) return;
+  historyIdx++;
+  dctx.putImageData(history[historyIdx], 0, 0);
+  updateHistoryButtons();
+}
+
+function clearCanvas() {
+  dctx.clearRect(0, 0, RES, RES);
+  saveSnapshot();
+  showToast('Canvas cleared');
+}
+
+// ── Pointer Drawing Engine ──
+function getCanvasPoint(e) {
+  const rect = drawCanvas.getBoundingClientRect();
+  return {
+    x: ((e.clientX - rect.left) / rect.width) * RES,
+    y: ((e.clientY - rect.top) / rect.height) * RES
+  };
+}
+
+function drawSymmetricalStroke(p1, p2) {
+  const cx = RES / 2;
+  const cy = RES / 2;
+  const x1 = p1.x - cx, y1 = p1.y - cy;
+  const x2 = p2.x - cx, y2 = p2.y - cy;
+
+  const strokeColor = rainbowMode ? `hsl(${hue}, 95%, 62%)` : activeColor;
+  if (rainbowMode) hue = (hue + 0.9) % 360;
+
+  const scaledWidth = brushSize * 2.2;
+  const angleStep = (Math.PI * 2) / slices;
+
+  dctx.save();
+  dctx.translate(cx, cy);
+  dctx.strokeStyle = strokeColor;
+  dctx.lineWidth = scaledWidth;
+  dctx.lineCap = 'round';
+  dctx.lineJoin = 'round';
+
+  if (glowMode) {
+    dctx.shadowColor = strokeColor;
+    dctx.shadowBlur = scaledWidth * 2.4;
+  } else {
+    dctx.shadowBlur = 0;
+  }
+
+  for (let i = 0; i < slices; i++) {
+    dctx.save();
+    dctx.rotate(i * angleStep);
+
+    // Primary stroke
+    dctx.beginPath();
+    dctx.moveTo(x1, y1);
+    dctx.lineTo(x2, y2);
+    dctx.stroke();
+
+    // Kaleidoscope mirrored stroke
+    if (mirrorMode) {
+      dctx.scale(1, -1);
+      dctx.beginPath();
+      dctx.moveTo(x1, y1);
+      dctx.lineTo(x2, y2);
+      dctx.stroke();
+    }
+
+    dctx.restore();
+  }
+
+  dctx.restore();
+}
+
+drawCanvas.addEventListener('pointerdown', e => {
+  e.preventDefault();
+  drawCanvas.setPointerCapture(e.pointerId);
+  isDrawing = true;
+  const pt = getCanvasPoint(e);
+  lastPt = pt;
+  drawSymmetricalStroke(pt, { x: pt.x + 0.1, y: pt.y + 0.1 });
+});
+
+drawCanvas.addEventListener('pointermove', e => {
+  if (!isDrawing) return;
+  e.preventDefault();
+  const pt = getCanvasPoint(e);
+  drawSymmetricalStroke(lastPt, pt);
+  lastPt = pt;
+});
+
+function finishStroke() {
+  if (!isDrawing) return;
+  isDrawing = false;
+  lastPt = null;
+  saveSnapshot();
+}
+
+drawCanvas.addEventListener('pointerup', finishStroke);
+drawCanvas.addEventListener('pointercancel', finishStroke);
+
+// ── HD PNG Export (Composites Background + Artwork Without Guides) ──
+function exportPNG() {
+  try {
+    const out = document.createElement('canvas');
+    out.width = RES;
+    out.height = RES;
+    const octx = out.getContext('2d');
+
+    octx.fillStyle = CANVAS_BGS[bgIndex].color;
+    octx.fillRect(0, 0, RES, RES);
+    octx.drawImage(drawCanvas, 0, 0);
+
+    const url = out.toDataURL('image/png', 1.0);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Mandala_Art_${Date.now()}.png`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('HD Mandala Exported!');
+  } catch (err) {
+    showToast('Export failed');
+  }
+}
+
+// ── Boot ──
+drawGuides();
+saveSnapshot();
+</script>
+</body>
+</html>

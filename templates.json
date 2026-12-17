@@ -987,5 +987,115 @@
     "date": "2026-12-12",
     "isPremium": true,
     "show": true
+  },
+  {
+    "appId": "spin-wheel-decider-v1",
+    "appName": "Spin the Wheel Decider",
+    "description": "Make quick decisions with a customizable 60fps spinning wheel, presets, elimination mode, and offline storage.",
+    "icon": "fa fa-dharmachakra",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/spin-wheel-decider-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/spin-wheel-decider-v1.html",
+    "date": "2026-12-17",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "passport-photo-sheet-v1",
+    "appName": "Passport Photo Sheet Maker",
+    "description": "Create print-ready 300 DPI passport photo sheets for 4x6, 5x7, and A4 paper with custom crop, cut lines, and offline export.",
+    "icon": "fa fa-id-badge",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/passport-photo-sheet-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/passport-photo-sheet-v1.html",
+    "date": "2026-12-17",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "ambient-sound-mixer-v1",
+    "appName": "Ambient Sound Mixer",
+    "description": "Synthesize and mix 8 procedural ambient soundscapes with per-channel tone, stereo pan, sleep timer, and custom mixes—100% offline.",
+    "icon": "fa fa-sliders-h",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/ambient-sound-mixer-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/ambient-sound-mixer-v1.html",
+    "date": "2026-12-17",
+    "isPremium": false,
+    "show": true
+  },
+  {
+    "appId": "audio-ringtone-cutter-v1",
+    "appName": "Audio Ringtone Cutter",
+    "description": "Trim audio tracks and craft custom ringtones with interactive waveform handles, fade in/out, volume boost, and offline WAV export.",
+    "icon": "fa fa-cut",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/audio-ringtone-cutter-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/audio-ringtone-cutter-v1.html",
+    "date": "2026-12-17",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "dj-multitrack-mixer-v1",
+    "appName": "Audio Mixer",
+    "description": "Zero-lag dual-deck DJ mixer with 3-band EQ, crossfader, live FX pads, real-time mix recorder, and offline multitrack WAV export.",
+    "icon": "fa fa-sliders",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/dj-multitrack-mixer-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/dj-multitrack-mixer-v1.html",
+    "date": "2026-12-17",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "digital-spirit-level-v1",
+    "appName": "Spirit Level Angle Finder",
+    "description": "Precision 2-axis bullseye spirit level and digital angle finder with zero calibration, hold mode, slope readout, and level-lock audio.",
+    "icon": "fa fa-compass",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/digital-spirit-level-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/digital-spirit-level-v1.html",
+    "date": "2026-12-17",
+    "isPremium": false,
+    "show": true
+  },
+  {
+    "appId": "decibel-noise-meter-v1",
+    "appName": "Decibel Noise Meter",
+    "description": "Measure real-time room noise levels in decibels with a live arc gauge, rolling history graph, Min/Avg/Peak stats, and mic calibration—100% offline.",
+    "icon": "fa fa-volume-up",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/decibel-noise-meter-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/decibel-noise-meter-v1.html",
+    "date": "2026-12-17",
+    "isPremium": true,
+    "show": false
+  },
+  {
+    "appId": "text-diff-code-compare-v1",
+    "appName": "Text Diff Code Compare",
+    "description": "Compare text and source code side-by-side or unified with line numbers, inline word highlights, file import, and patch export—100% offline.",
+    "icon": "fa fa-code-branch",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/text-diff-code-compare-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/text-diff-code-compare-v1.html",
+    "date": "2026-12-17",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "mandala-kaleidoscope-v1",
+    "appName": "Mandala Kaleidoscope Drawer",
+    "description": "Draw mesmerizing symmetrical mandalas and kaleidoscope art on a smooth Canvas API studio with mirror mode, neon glow, rainbow brush, undo/redo, and HD PNG export.",
+    "icon": "fa fa-snowflake",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/mandala-kaleidoscope-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/mandala-kaleidoscope-v1.html",
+    "date": "2026-12-17",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "photo-blur-redactor-v1",
+    "appName": "Photo Blur Privacy Redactor",
+    "description": "Blur, pixelate, or blackout sensitive details in photos using Box or Brush tools with Undo/Redo and full-resolution offline export.",
+    "icon": "fa fa-user-secret",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/photo-blur-redactor-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/photo-blur-redactor-v1.html",
+    "date": "2026-12-17",
+    "isPremium": false,
+    "show": true
   }
 ]

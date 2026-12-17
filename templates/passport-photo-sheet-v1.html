@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<title>Passport Photo Sheet Maker</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #f3f5f8;
+  --surface: #ffffff;
+  --surface-variant: #e8ecf2;
+  --border: rgba(15, 23, 42, 0.09);
+  --text: #0f172a;
+  --sub: #64748b;
+  --primary: #2563eb;
+  --primary-soft: rgba(37, 99, 235, 0.14);
+  --on-primary: #ffffff;
+  --shadow: 0 6px 24px rgba(15, 23, 42, 0.07);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --safe-t: env(safe-area-inset-top, 14px);
+  --safe-b: env(safe-area-inset-bottom, 14px);
+}
+
+[data-theme="dark"] {
+  --bg: #0b0f19;
+  --surface: #151c2c;
+  --surface-variant: #222d44;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #f8fafc;
+  --sub: #94a3b8;
+  --primary: #60a5fa;
+  --primary-soft: rgba(96, 165, 250, 0.16);
+  --on-primary: #0b0f19;
+  --shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  transition: background 0.25s, color 0.25s;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  position: relative;
+}
+
+/* ── Top Utility Bar ── */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: max(12px, var(--safe-t)) 16px 10px;
+  flex-shrink: 0;
+  z-index: 15;
+}
+
+.top-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+  transition: transform 0.15s;
+}
+.top-pill:active { transform: scale(0.96); }
+.top-pill svg { width: 18px; height: 18px; fill: var(--primary); flex-shrink: 0; }
+
+.top-right { display: flex; align-items: center; gap: 8px; }
+
+.meta-badge {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--primary);
+  white-space: nowrap;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  flex-shrink: 0;
+  transition: transform 0.15s;
+}
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn svg { width: 20px; height: 20px; fill: currentColor; }
+
+.icon-moon { display: none; }
+[data-theme="dark"] .icon-sun { display: none; }
+[data-theme="dark"] .icon-moon { display: block; }
+
+/* ── Empty State ── */
+.empty-state {
+  position: absolute;
+  inset: 0;
+  background: var(--bg);
+  z-index: 25;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px;
+  text-align: center;
+  gap: 14px;
+  transition: opacity 0.25s;
+}
+.empty-state.hidden { opacity: 0; pointer-events: none; }
+
+.empty-icon {
+  width: 78px;
+  height: 78px;
+  border-radius: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+}
+.empty-icon svg { width: 38px; height: 38px; fill: currentColor; }
+.empty-title { font-size: 21px; font-weight: 800; }
+.empty-sub { font-size: 14px; color: var(--sub); max-width: 290px; line-height: 1.5; }
+
+.btn-upload-hero {
+  margin-top: 8px;
+  height: 54px;
+  padding: 0 28px;
+  border-radius: 16px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border: none;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px var(--primary-soft);
+  transition: transform 0.15s;
+}
+.btn-upload-hero:active { transform: scale(0.96); }
+.btn-upload-hero svg { width: 20px; height: 20px; fill: currentColor; }
+
+/* ── Preview Stage ── */
+.preview-stage {
+  margin: 0 16px 12px;
+  height: 36dvh;
+  min-height: 210px;
+  background: var(--surface-variant);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+canvas#sheet-canvas {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  background: #ffffff;
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
+  display: block;
+}
+
+.dpi-tag {
+  position: absolute;
+  bottom: 10px;
+  right: 10px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  backdrop-filter: blur(6px);
+  pointer-events: none;
+}
+
+/* ── Controls Workspace ── */
+.workspace {
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+  padding: 2px 16px calc(98px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.workspace::-webkit-scrollbar { display: none; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 16px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.card-title {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  color: var(--text);
+}
+
+.btn-mini {
+  padding: 7px 14px;
+  border-radius: 10px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: none;
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s;
+}
+.btn-mini:active { transform: scale(0.95); }
+
+/* Preset Chips */
+.chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip {
+  flex: 1 1 auto;
+  min-height: 42px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--surface-variant);
+  border: 1.5px solid transparent;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.chip:active { transform: scale(0.96); }
+.chip.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* Stepper Row */
+.stepper-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--surface-variant);
+  padding: 8px 10px 8px 14px;
+  border-radius: 14px;
+}
+.stepper-label { font-size: 13px; font-weight: 700; color: var(--text); }
+.stepper-sub { font-size: 11px; font-weight: 600; color: var(--sub); }
+
+.stepper-controls { display: flex; align-items: center; gap: 8px; }
+.step-btn {
+  min-width: 40px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s;
+}
+.step-btn:active { transform: scale(0.92); }
+.step-val {
+  min-width: 34px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+/* Sliders */
+.slider-group { display: flex; flex-direction: column; gap: 6px; }
+.slider-row { display: flex; justify-content: space-between; align-items: center; }
+.slider-label { font-size: 13px; font-weight: 700; color: var(--sub); }
+.slider-val {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--primary);
+  background: var(--primary-soft);
+  padding: 4px 10px;
+  border-radius: 8px;
+}
+
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 100%;
+  height: 30px;
+  background: transparent;
+  cursor: pointer;
+}
+input[type="range"]::-webkit-slider-runnable-track {
+  width: 100%;
+  height: 6px;
+  background: var(--surface-variant);
+  border-radius: 99px;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--primary);
+  border: 3px solid var(--surface);
+  margin-top: -9px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+}
+
+/* Toggle Switch */
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--surface-variant);
+  cursor: pointer;
+}
+.toggle-text { font-size: 13px; font-weight: 700; color: var(--text); }
+.toggle-switch {
+  width: 46px;
+  height: 26px;
+  background: #94a3b8;
+  border-radius: 99px;
+  position: relative;
+  flex-shrink: 0;
+  transition: background 0.2s;
+}
+.toggle-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+input[type="checkbox"] { display: none; }
+input[type="checkbox"]:checked + .toggle-switch { background: var(--primary); }
+input[type="checkbox"]:checked + .toggle-switch::after { transform: translateX(20px); }
+
+/* ── Bottom Action Bar ── */
+.bottom-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  padding: 12px 16px calc(14px + var(--safe-b));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 10px;
+  z-index: 20;
+}
+
+.btn-action {
+  height: 52px;
+  padding: 0 20px;
+  border-radius: 16px;
+  border: none;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.15s;
+}
+.btn-action:active { transform: scale(0.96); }
+.btn-action svg { width: 20px; height: 20px; fill: currentColor; flex-shrink: 0; }
+
+.btn-print {
+  background: var(--surface-variant);
+  color: var(--text);
+  padding: 0 18px;
+}
+
+.btn-download {
+  flex: 1;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 6px 20px var(--primary-soft);
+}
+
+input[type="file"] { display: none; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: max(18px, var(--safe-t));
+  left: 50%;
+  transform: translate(-50%, -24px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 11px 22px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s;
+  z-index: 100;
+  white-space: nowrap;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+
+/* ── Print Mode ── */
+@media print {
+  html, body { height: auto; overflow: visible; background: #fff; }
+  .top-bar, .workspace, .bottom-bar, .empty-state, .dpi-tag, .toast { display: none !important; }
+  .app { max-width: none; height: auto; }
+  .preview-stage {
+    margin: 0;
+    padding: 0;
+    height: auto;
+    border: none;
+    border-radius: 0;
+    background: #fff;
+  }
+  canvas#sheet-canvas {
+    width: 100%;
+    max-width: 100%;
+    max-height: none;
+    box-shadow: none;
+    border-radius: 0;
+  }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Empty State -->
+  <div class="empty-state" id="empty-state">
+    <div class="empty-icon">
+      <svg viewBox="0 0 24 24"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+    </div>
+    <div class="empty-title">Passport Photo Sheet</div>
+    <div class="empty-sub">Upload a portrait photo to generate a print-ready 300 DPI sheet for 4×6, 5×7, or A4 paper offline.</div>
+    <button class="btn-upload-hero" onclick="document.getElementById('photo-input').click()">
+      <svg viewBox="0 0 24 24"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
+      Select Portrait Photo
+    </button>
+  </div>
+
+  <input type="file" id="photo-input" accept="image/png, image/jpeg, image/webp">
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <button class="top-pill" onclick="document.getElementById('photo-input').click()">
+      <svg viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>
+      Change Photo
+    </button>
+    <div class="top-right">
+      <div class="meta-badge" id="layout-badge">8 Photos</div>
+      <button class="icon-btn" onclick="toggleTheme()" aria-label="Toggle Theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-3.03 0-5.5-2.47-5.5-5.5 0-1.82.89-3.42 2.26-4.4C12.92 3.04 12.46 3 12 3zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7c.19 0 .38.02.57.04C11.02 6.55 10 8.65 10 11s1.02 4.45 2.57 5.96c-.19.02-.38.04-.57.04z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Live Sheet Preview -->
+  <div class="preview-stage">
+    <canvas id="sheet-canvas"></canvas>
+    <div class="dpi-tag" id="dpi-tag">4×6 in · 300 DPI</div>
+  </div>
+
+  <!-- Controls -->
+  <div class="workspace">
+
+    <!-- Photo Size -->
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Photo Size</span>
+      </div>
+      <div class="chip-grid" id="photo-presets">
+        <button class="chip active" data-photo="in_uk" onclick="setPhotoSize('in_uk', this)">35×45 mm (India/UK)</button>
+        <button class="chip" data-photo="us" onclick="setPhotoSize('us', this)">2×2 in (US)</button>
+        <button class="chip" data-photo="visa" onclick="setPhotoSize('visa', this)">25×35 mm (PAN/ID)</button>
+        <button class="chip" data-photo="stamp" onclick="setPhotoSize('stamp', this)">20×25 mm (Stamp)</button>
+      </div>
+    </div>
+
+    <!-- Paper Sheet & Copies -->
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Paper Sheet Size</span>
+        <button class="btn-mini" onclick="setMaxCopies()">Fill Sheet</button>
+      </div>
+      <div class="chip-grid" id="paper-presets">
+        <button class="chip active" data-paper="4x6" onclick="setPaperSize('4x6', this)">4×6 in (Studio)</button>
+        <button class="chip" data-paper="5x7" onclick="setPaperSize('5x7', this)">5×7 in</button>
+        <button class="chip" data-paper="a4" onclick="setPaperSize('a4', this)">A4 Sheet</button>
+      </div>
+
+      <div class="stepper-row">
+        <div>
+          <div class="stepper-label">Photo Copies</div>
+          <div class="stepper-sub" id="max-fit-label">Max 8 fit on sheet</div>
+        </div>
+        <div class="stepper-controls">
+          <button class="step-btn" onclick="adjustCopies(-1)">−</button>
+          <span class="step-val" id="copies-val">8</span>
+          <button class="step-btn" onclick="adjustCopies(1)">+</button>
+        </div>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-row">
+          <span class="slider-label">Spacing Between Photos</span>
+          <span class="slider-val" id="v-gap">3 mm</span>
+        </div>
+        <input type="range" id="c-gap" min="0" max="10" step="1" value="3" oninput="updateSpacing()">
+      </div>
+
+      <label class="toggle-row">
+        <span class="toggle-text">Show Cut Lines & Border</span>
+        <input type="checkbox" id="c-cutlines" checked onchange="renderSheet()">
+        <div class="toggle-switch"></div>
+      </label>
+    </div>
+
+    <!-- Crop & Framing -->
+    <div class="card">
+      <div class="card-head">
+        <span class="card-title">Face Framing & Zoom</span>
+        <button class="btn-mini" onclick="resetCrop()">Reset</button>
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-row">
+          <span class="slider-label">Zoom</span>
+          <span class="slider-val" id="v-zoom">100%</span>
+        </div>
+        <input type="range" id="c-zoom" min="100" max="260" value="100" oninput="updateCrop()">
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-row">
+          <span class="slider-label">Horizontal Position</span>
+          <span class="slider-val" id="v-panX">0%</span>
+        </div>
+        <input type="range" id="c-panX" min="-50" max="50" value="0" oninput="updateCrop()">
+      </div>
+
+      <div class="slider-group">
+        <div class="slider-row">
+          <span class="slider-label">Vertical Position</span>
+          <span class="slider-val" id="v-panY">0%</span>
+        </div>
+        <input type="range" id="c-panY" min="-50" max="50" value="0" oninput="updateCrop()">
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Bottom Action Bar -->
+  <div class="bottom-bar">
+    <button class="btn-action btn-print" onclick="printSheet()">
+      <svg viewBox="0 0 24 24"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3zm-3 11H8v-5h8v5zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-1-9H6v4h12V3z"/></svg>
+      Print
+    </button>
+    <button class="btn-action btn-download" onclick="downloadSheet()">
+      <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+      Download HD Sheet
+    </button>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Theme ──
+function initTheme() {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+}
+initTheme();
+
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDark) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('theme', 'light');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('theme', 'dark');
+  }
+}
+
+// ── Toast ──
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Print Specs (300 DPI: 1 mm = 11.811 px) ──
+const DPI = 300;
+const MM_TO_PX = DPI / 25.4;
+
+const PHOTO_SIZES = {
+  in_uk: { name: '35x45mm', wMm: 35, hMm: 45 },
+  us:    { name: '2x2in',   wMm: 50.8, hMm: 50.8 },
+  visa:  { name: '25x35mm', wMm: 25, hMm: 35 },
+  stamp: { name: '20x25mm', wMm: 20, hMm: 25 }
+};
+
+const PAPER_SIZES = {
+  '4x6': { label: '4×6 in', wMm: 152.4, hMm: 101.6 }, // Landscape 6x4 fits 8 standard 35x45mm photos cleanly
+  '5x7': { label: '5×7 in', wMm: 177.8, hMm: 127.0 },
+  'a4':  { label: 'A4',     wMm: 210.0, hMm: 297.0 }
+};
+
+// ── State ──
+const canvas = document.getElementById('sheet-canvas');
+const ctx = canvas.getContext('2d');
+const photoInput = document.getElementById('photo-input');
+
+let uploadedImg = null;
+let photoKey = 'in_uk';
+let paperKey = '4x6';
+let gapMm = 3;
+let copies = 8;
+let maxFit = 8;
+
+// ── Image Upload ──
+photoInput.addEventListener('change', e => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      uploadedImg = img;
+      document.getElementById('empty-state').classList.add('hidden');
+      recalcLayout(true);
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+  photoInput.value = '';
+});
+
+// ── Controls ──
+function setPhotoSize(key, btn) {
+  photoKey = key;
+  document.querySelectorAll('#photo-presets .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  recalcLayout(true);
+}
+
+function setPaperSize(key, btn) {
+  paperKey = key;
+  document.querySelectorAll('#paper-presets .chip').forEach(c => c.classList.remove('active'));
+  btn.classList.add('active');
+  recalcLayout(true);
+}
+
+function updateSpacing() {
+  gapMm = parseInt(document.getElementById('c-gap').value, 10);
+  document.getElementById('v-gap').textContent = `${gapMm} mm`;
+  recalcLayout(false);
+}
+
+function adjustCopies(delta) {
+  copies = Math.max(1, Math.min(maxFit, copies + delta));
+  updateBadges();
+  renderSheet();
+}
+
+function setMaxCopies() {
+  copies = maxFit;
+  updateBadges();
+  renderSheet();
+}
+
+function updateCrop() {
+  document.getElementById('v-zoom').textContent = document.getElementById('c-zoom').value + '%';
+  document.getElementById('v-panX').textContent = document.getElementById('c-panX').value + '%';
+  document.getElementById('v-panY').textContent = document.getElementById('c-panY').value + '%';
+  renderSheet();
+}
+
+function resetCrop() {
+  document.getElementById('c-zoom').value = 100;
+  document.getElementById('c-panX').value = 0;
+  document.getElementById('c-panY').value = 0;
+  updateCrop();
+}
+
+function getBestGrid() {
+  const paper = PAPER_SIZES[paperKey];
+  const photo = PHOTO_SIZES[photoKey];
+  const marginMm = 4;
+  const usableW = paper.wMm - marginMm * 2;
+  const usableH = paper.hMm - marginMm * 2;
+
+  // Test normal orientation vs rotated paper orientation to maximize fit
+  const colsA = Math.max(1, Math.floor((usableW + gapMm) / (photo.wMm + gapMm)));
+  const rowsA = Math.max(1, Math.floor((usableH + gapMm) / (photo.hMm + gapMm)));
+
+  const usableW2 = paper.hMm - marginMm * 2;
+  const usableH2 = paper.wMm - marginMm * 2;
+  const colsB = Math.max(1, Math.floor((usableW2 + gapMm) / (photo.wMm + gapMm)));
+  const rowsB = Math.max(1, Math.floor((usableH2 + gapMm) / (photo.hMm + gapMm)));
+
+  if (colsB * rowsB > colsA * rowsA && paperKey !== 'a4') {
+    return { sheetW: paper.hMm, sheetH: paper.wMm, cols: colsB, rows: rowsB, max: colsB * rowsB };
+  }
+  return { sheetW: paper.wMm, sheetH: paper.hMm, cols: colsA, rows: rowsA, max: colsA * rowsA };
+}
+
+function recalcLayout(resetToMax) {
+  const grid = getBestGrid();
+  maxFit = grid.max;
+  if (resetToMax || copies > maxFit) copies = maxFit;
+  updateBadges();
+  renderSheet();
+}
+
+function updateBadges() {
+  document.getElementById('copies-val').textContent = copies;
+  document.getElementById('max-fit-label').textContent = `Max ${maxFit} fit on sheet`;
+  document.getElementById('layout-badge').textContent = `${copies} ${copies === 1 ? 'Photo' : 'Photos'}`;
+  document.getElementById('dpi-tag').textContent = `${PAPER_SIZES[paperKey].label} · 300 DPI`;
+}
+
+// ── Render 300 DPI Sheet ──
+function renderSheet() {
+  if (!uploadedImg) return;
+
+  const grid = getBestGrid();
+  const photo = PHOTO_SIZES[photoKey];
+  const showCutLines = document.getElementById('c-cutlines').checked;
+
+  const sheetWpx = Math.round(grid.sheetW * MM_TO_PX);
+  const sheetHpx = Math.round(grid.sheetH * MM_TO_PX);
+  const photoWpx = Math.round(photo.wMm * MM_TO_PX);
+  const photoHpx = Math.round(photo.hMm * MM_TO_PX);
+  const gapPx = Math.round(gapMm * MM_TO_PX);
+
+  canvas.width = sheetWpx;
+  canvas.height = sheetHpx;
+
+  // Pure white print background
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, sheetWpx, sheetHpx);
+
+  // Pre-render single cropped tile on offscreen canvas for fast, crisp stamping
+  const tile = document.createElement('canvas');
+  tile.width = photoWpx;
+  tile.height = photoHpx;
+  const tctx = tile.getContext('2d');
+
+  tctx.fillStyle = '#ffffff';
+  tctx.fillRect(0, 0, photoWpx, photoHpx);
+
+  const zoom = parseFloat(document.getElementById('c-zoom').value) / 100;
+  const panX = parseFloat(document.getElementById('c-panX').value) / 100;
+  const panY = parseFloat(document.getElementById('c-panY').value) / 100;
+
+  const imgRatio = uploadedImg.width / uploadedImg.height;
+  const targetRatio = photoWpx / photoHpx;
+
+  let drawW, drawH;
+  if (imgRatio > targetRatio) {
+    drawH = photoHpx * zoom;
+    drawW = drawH * imgRatio;
+  } else {
+    drawW = photoWpx * zoom;
+    drawH = drawW / imgRatio;
+  }
+
+  const dx = (photoWpx - drawW) / 2 + panX * photoWpx;
+  const dy = (photoHpx - drawH) / 2 + panY * photoHpx;
+  tctx.drawImage(uploadedImg, dx, dy, drawW, drawH);
+
+  // Center the grid on the paper
+  const activeCols = Math.min(copies, grid.cols);
+  const activeRows = Math.ceil(copies / grid.cols);
+  const totalGridW = activeCols * photoWpx + (activeCols - 1) * gapPx;
+  const totalGridH = activeRows * photoHpx + (activeRows - 1) * gapPx;
+  const startX = Math.round((sheetWpx - totalGridW) / 2);
+  const startY = Math.round((sheetHpx - totalGridH) / 2);
+
+  let drawn = 0;
+  for (let r = 0; r < activeRows; r++) {
+    for (let c = 0; c < grid.cols; c++) {
+      if (drawn >= copies) break;
+      const x = startX + c * (photoWpx + gapPx);
+      const y = startY + r * (photoHpx + gapPx);
+
+      ctx.drawImage(tile, x, y);
+
+      if (showCutLines) {
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, photoWpx, photoHpx);
+      }
+      drawn++;
+    }
+  }
+}
+
+// ── Export & Print ──
+function downloadSheet() {
+  if (!uploadedImg) return showToast('Select a photo first');
+  try {
+    const url = canvas.toDataURL('image/jpeg', 0.96);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Passport_${PHOTO_SIZES[photoKey].name}_${paperKey}_${copies}x.jpg`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    showToast('300 DPI Sheet Downloaded!');
+  } catch (e) {
+    showToast('Export failed');
+  }
+}
+
+function printSheet() {
+  if (!uploadedImg) return showToast('Select a photo first');
+  window.print();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1700 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <title>Ambient Sound Mixer</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      :root {
+        --bg: #f3f5f8;
+        --surface: #ffffff;
+        --surface-variant: #e8ecf2;
+        --border: rgba(15, 23, 42, 0.09);
+        --text: #0f172a;
+        --sub: #64748b;
+        --primary: #0ea5e9;
+        --primary-soft: rgba(14, 165, 233, 0.14);
+        --on-primary: #ffffff;
+        --danger: #ef4444;
+        --danger-soft: rgba(239, 68, 68, 0.14);
+        --shadow: 0 6px 24px rgba(15, 23, 42, 0.07);
+        --sans:
+          system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        --safe-t: env(safe-area-inset-top, 14px);
+        --safe-b: env(safe-area-inset-bottom, 14px);
+      }
+
+      [data-theme="dark"] {
+        --bg: #0b0f19;
+        --surface: #151c2c;
+        --surface-variant: #222d44;
+        --border: rgba(255, 255, 255, 0.1);
+        --text: #f8fafc;
+        --sub: #94a3b8;
+        --primary: #38bdf8;
+        --primary-soft: rgba(56, 189, 248, 0.16);
+        --on-primary: #0b0f19;
+        --danger: #f87171;
+        --danger-soft: rgba(248, 113, 113, 0.16);
+        --shadow: 0 8px 30px rgba(0, 0, 0, 0.45);
+      }
+
+      html,
+      body {
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        transition:
+          background 0.25s,
+          color 0.25s;
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        max-width: 580px;
+        margin: 0 auto;
+        position: relative;
+      }
+
+      /* ── Top Bar ── */
+      .top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: max(12px, var(--safe-t)) 16px 10px;
+        flex-shrink: 0;
+        z-index: 15;
+      }
+
+      .preset-btn {
+        flex: 1;
+        min-width: 0;
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        transition: transform 0.15s;
+      }
+      .preset-btn:active {
+        transform: scale(0.97);
+      }
+      .preset-btn span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .preset-btn svg {
+        width: 18px;
+        height: 18px;
+        fill: var(--sub);
+        flex-shrink: 0;
+      }
+
+      .top-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .timer-pill {
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 13px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        white-space: nowrap;
+        transition: transform 0.15s;
+      }
+      .timer-pill:active {
+        transform: scale(0.95);
+      }
+      .timer-pill.active {
+        background: var(--primary-soft);
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .timer-pill svg {
+        width: 17px;
+        height: 17px;
+        fill: currentColor;
+        flex-shrink: 0;
+      }
+
+      .icon-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        flex-shrink: 0;
+        transition: transform 0.15s;
+      }
+      .icon-btn:active {
+        transform: scale(0.92);
+      }
+      .icon-btn svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+
+      .icon-moon {
+        display: none;
+      }
+      [data-theme="dark"] .icon-sun {
+        display: none;
+      }
+      [data-theme="dark"] .icon-moon {
+        display: block;
+      }
+
+      /* ── Visualizer & Master Strip ── */
+      .master-card {
+        margin: 0 16px 12px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 14px 16px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        flex-shrink: 0;
+      }
+
+      .viz-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .btn-play-main {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        background: var(--primary);
+        color: var(--on-primary);
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        box-shadow: 0 6px 20px var(--primary-soft);
+        transition: transform 0.15s;
+      }
+      .btn-play-main:active {
+        transform: scale(0.92);
+      }
+      .btn-play-main svg {
+        width: 26px;
+        height: 26px;
+        fill: currentColor;
+      }
+
+      .viz-wrap {
+        flex: 1;
+        height: 52px;
+        background: var(--surface-variant);
+        border-radius: 14px;
+        overflow: hidden;
+        position: relative;
+      }
+      canvas#viz-canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
+      .master-vol-row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .master-vol-row svg {
+        width: 18px;
+        height: 18px;
+        fill: var(--sub);
+        flex-shrink: 0;
+      }
+      .master-val {
+        min-width: 40px;
+        text-align: right;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--primary);
+      }
+
+      /* ── Channels Workspace ── */
+      .workspace {
+        flex: 1;
+        overflow-y: auto;
+        scrollbar-width: none;
+        padding: 2px 16px calc(92px + var(--safe-b));
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .workspace::-webkit-scrollbar {
+        display: none;
+      }
+
+      .channel-card {
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 20px;
+        padding: 14px 16px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        transition: border-color 0.2s;
+      }
+      .channel-card.active {
+        border-color: var(--primary);
+      }
+
+      .ch-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .ch-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-width: 0;
+        cursor: pointer;
+        flex: 1;
+      }
+
+      .ch-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        background: var(--surface-variant);
+        color: var(--sub);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition:
+          background 0.2s,
+          color 0.2s;
+      }
+      .channel-card.active .ch-icon {
+        background: var(--primary-soft);
+        color: var(--primary);
+      }
+      .ch-icon svg {
+        width: 21px;
+        height: 21px;
+        fill: currentColor;
+      }
+
+      .ch-meta {
+        min-width: 0;
+      }
+      .ch-name {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--text);
+      }
+      .ch-sub {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--sub);
+      }
+
+      .ch-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .ch-pct {
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--primary);
+        background: var(--primary-soft);
+        padding: 5px 10px;
+        border-radius: 9px;
+        min-width: 44px;
+        text-align: center;
+      }
+
+      .btn-tune {
+        height: 36px;
+        padding: 0 12px;
+        border-radius: 10px;
+        background: var(--surface-variant);
+        border: none;
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        transition:
+          transform 0.15s,
+          background 0.2s;
+      }
+      .btn-tune:active {
+        transform: scale(0.94);
+      }
+      .btn-tune.open {
+        background: var(--primary-soft);
+        color: var(--primary);
+      }
+      .btn-tune svg {
+        width: 14px;
+        height: 14px;
+        fill: currentColor;
+      }
+
+      /* Sliders */
+      input[type="range"] {
+        -webkit-appearance: none;
+        width: 100%;
+        height: 28px;
+        background: transparent;
+        cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        width: 100%;
+        height: 6px;
+        background: var(--surface-variant);
+        border-radius: 99px;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--primary);
+        border: 3px solid var(--surface);
+        margin-top: -8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+      }
+
+      /* Advanced Per-Channel Controls */
+      .ch-advanced {
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+        padding-top: 10px;
+        border-top: 1px dashed var(--border);
+      }
+      .ch-advanced.open {
+        display: flex;
+      }
+
+      .adv-row {
+        display: grid;
+        grid-template-columns: 70px 1fr 48px;
+        align-items: center;
+        gap: 10px;
+      }
+      .adv-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--sub);
+      }
+      .adv-val {
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--text);
+        text-align: right;
+      }
+
+      /* ── Bottom Bar ── */
+      .bottom-bar {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 12px 16px calc(14px + var(--safe-b));
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        display: flex;
+        gap: 10px;
+        z-index: 20;
+      }
+
+      .btn-bar {
+        height: 50px;
+        padding: 0 18px;
+        border-radius: 15px;
+        border: none;
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: transform 0.15s;
+      }
+      .btn-bar:active {
+        transform: scale(0.96);
+      }
+      .btn-bar svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+        flex-shrink: 0;
+      }
+      .btn-bar.ghost {
+        background: var(--surface-variant);
+        color: var(--text);
+      }
+      .btn-bar.primary {
+        flex: 1;
+        background: var(--primary);
+        color: var(--on-primary);
+        box-shadow: 0 6px 18px var(--primary-soft);
+      }
+
+      /* ── Sheets & Overlay ── */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.6);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s;
+        z-index: 40;
+      }
+      .overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .bottom-sheet {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        margin: 0 auto;
+        max-width: 580px;
+        max-height: 85dvh;
+        background: var(--surface);
+        border-radius: 28px 28px 0 0;
+        box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.35);
+        z-index: 50;
+        transform: translateY(105%);
+        transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+        display: flex;
+        flex-direction: column;
+      }
+      .bottom-sheet.active {
+        transform: translateY(0);
+      }
+
+      .sheet-handle {
+        width: 44px;
+        height: 5px;
+        background: var(--border);
+        border-radius: 99px;
+        margin: 12px auto 0;
+      }
+      .sheet-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border);
+      }
+      .sheet-title {
+        font-size: 17px;
+        font-weight: 800;
+      }
+      .btn-close {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--surface-variant);
+        border: none;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+      .btn-close svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+      }
+
+      .sheet-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 16px 20px calc(24px + var(--safe-b));
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+
+      .section-label {
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--sub);
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        margin-top: 4px;
+      }
+
+      .mix-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 14px 16px;
+        border-radius: 15px;
+        background: var(--surface-variant);
+        cursor: pointer;
+        transition: transform 0.15s;
+      }
+      .mix-card:active {
+        transform: scale(0.98);
+      }
+      .mix-name {
+        font-size: 15px;
+        font-weight: 800;
+        color: var(--text);
+      }
+      .mix-sub {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--sub);
+        margin-top: 2px;
+      }
+
+      .btn-del-mix {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        background: var(--danger-soft);
+        color: var(--danger);
+        border: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .btn-del-mix svg {
+        width: 17px;
+        height: 17px;
+        fill: currentColor;
+      }
+
+      .save-row {
+        display: flex;
+        gap: 8px;
+      }
+      .text-input {
+        flex: 1;
+        height: 48px;
+        background: var(--surface-variant);
+        border: 2px solid transparent;
+        border-radius: 14px;
+        padding: 0 14px;
+        font-family: var(--sans);
+        font-size: 15px;
+        font-weight: 600;
+        color: var(--text);
+        outline: none;
+      }
+      .text-input:focus {
+        border-color: var(--primary);
+      }
+
+      .timer-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+      }
+      .timer-opt {
+        height: 48px;
+        padding: 0 12px;
+        border-radius: 14px;
+        background: var(--surface-variant);
+        border: 1.5px solid transparent;
+        color: var(--text);
+        font-family: var(--sans);
+        font-size: 14px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .timer-opt.active {
+        background: var(--primary-soft);
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        top: max(18px, var(--safe-t));
+        left: 50%;
+        transform: translate(-50%, -24px);
+        background: var(--text);
+        color: var(--bg);
+        padding: 11px 22px;
+        border-radius: 99px;
+        font-size: 13px;
+        font-weight: 700;
+        opacity: 0;
+        pointer-events: none;
+        transition: all 0.25s;
+        z-index: 120;
+        white-space: nowrap;
+      }
+      .toast.show {
+        transform: translate(-50%, 0);
+        opacity: 1;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Top Bar -->
+      <div class="top-bar">
+        <button class="preset-btn" onclick="openSheet('presets-sheet')">
+          <span id="active-mix-label">Rainy Night</span>
+          <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z" /></svg>
+        </button>
+        <div class="top-actions">
+          <button
+            class="timer-pill"
+            id="timer-pill"
+            onclick="openSheet('timer-sheet')"
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z"
+              />
+            </svg>
+            <span id="timer-label">Timer</span>
+          </button>
+          <button
+            class="icon-btn"
+            onclick="toggleTheme()"
+            aria-label="Toggle Theme"
+          >
+            <svg class="icon-sun" viewBox="0 0 24 24">
+              <path
+                d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"
+              />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24">
+              <path
+                d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-3.03 0-5.5-2.47-5.5-5.5 0-1.82.89-3.42 2.26-4.4C12.92 3.04 12.46 3 12 3zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7c.19 0 .38.02.57.04C11.02 6.55 10 8.65 10 11s1.02 4.45 2.57 5.96c-.19.02-.38.04-.57.04z"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Master & Live Visualizer -->
+      <div class="master-card">
+        <div class="viz-row">
+          <button
+            class="btn-play-main"
+            id="btn-play-main"
+            onclick="togglePlay()"
+            aria-label="Play or Pause"
+          >
+            <svg id="icon-play" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <svg id="icon-pause" style="display: none" viewBox="0 0 24 24">
+              <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+            </svg>
+          </button>
+          <div class="viz-wrap">
+            <canvas id="viz-canvas"></canvas>
+          </div>
+        </div>
+        <div class="master-vol-row">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"
+            />
+          </svg>
+          <input
+            type="range"
+            id="master-vol"
+            min="0"
+            max="100"
+            value="80"
+            oninput="setMasterVolume(this.value)"
+          />
+          <span class="master-val" id="master-val">80%</span>
+        </div>
+      </div>
+
+      <!-- Sound Channels -->
+      <div class="workspace" id="channels-container"></div>
+
+      <!-- Bottom Action Bar -->
+      <div class="bottom-bar">
+        <button class="btn-bar ghost" onclick="randomizeMix()">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"
+            />
+          </svg>
+          Random
+        </button>
+        <button class="btn-bar ghost" onclick="resetMix()">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"
+            />
+          </svg>
+          Clear
+        </button>
+        <button class="btn-bar primary" onclick="openSheet('presets-sheet')">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"
+            />
+          </svg>
+          Save Mix
+        </button>
+      </div>
+    </div>
+
+    <div class="overlay" id="overlay" onclick="closeSheets()"></div>
+
+    <!-- Presets & Saved Mixes Sheet -->
+    <div class="bottom-sheet" id="presets-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div class="sheet-title">Presets & Custom Mixes</div>
+        <button class="btn-close" onclick="closeSheets()">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"
+            />
+          </svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <div class="section-label">Save Current Mix</div>
+        <div class="save-row">
+          <input
+            type="text"
+            id="mix-name-input"
+            class="text-input"
+            placeholder="e.g. Late Night Coding"
+            maxlength="28"
+          />
+          <button
+            class="btn-bar primary"
+            style="flex: 0; height: 48px"
+            onclick="saveCurrentMix()"
+          >
+            Save
+          </button>
+        </div>
+
+        <div class="section-label">Built-in Presets</div>
+        <div
+          id="builtin-presets-list"
+          style="display: flex; flex-direction: column; gap: 8px"
+        ></div>
+
+        <div
+          class="section-label"
+          id="custom-mixes-header"
+          style="display: none"
+        >
+          My Saved Mixes
+        </div>
+        <div
+          id="custom-mixes-list"
+          style="display: flex; flex-direction: column; gap: 8px"
+        ></div>
+      </div>
+    </div>
+
+    <!-- Sleep Timer Sheet -->
+    <div class="bottom-sheet" id="timer-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div class="sheet-title">Sleep Timer (Auto Fade-Out)</div>
+        <button class="btn-close" onclick="closeSheets()">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"
+            />
+          </svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <div class="timer-grid">
+          <button
+            class="timer-opt active"
+            data-min="0"
+            onclick="setSleepTimer(0)"
+          >
+            Off
+          </button>
+          <button class="timer-opt" data-min="10" onclick="setSleepTimer(10)">
+            10 min
+          </button>
+          <button class="timer-opt" data-min="20" onclick="setSleepTimer(20)">
+            20 min
+          </button>
+          <button class="timer-opt" data-min="30" onclick="setSleepTimer(30)">
+            30 min
+          </button>
+          <button class="timer-opt" data-min="45" onclick="setSleepTimer(45)">
+            45 min
+          </button>
+          <button class="timer-opt" data-min="60" onclick="setSleepTimer(60)">
+            60 min
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      // ── Theme ──
+      function initTheme() {
+        const saved = localStorage.getItem("theme");
+        if (
+          saved === "dark" ||
+          (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)
+        ) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      }
+      initTheme();
+
+      function toggleTheme() {
+        const isDark =
+          document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+          localStorage.setItem("theme", "light");
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          localStorage.setItem("theme", "dark");
+        }
+      }
+
+      // ── Toast ──
+      let toastTimer;
+      function showToast(msg) {
+        const t = document.getElementById("toast");
+        t.textContent = msg;
+        t.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+      }
+
+      // ── Channel Definitions (100% Pure Web Audio Synthesis) ──
+      const CHANNELS = [
+        {
+          id: "rain",
+          name: "Rain",
+          sub: "Steady rainfall texture",
+          vol: 65,
+          tone: 55,
+          pan: 0,
+          icon: '<svg viewBox="0 0 24 24"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>',
+        },
+        {
+          id: "thunder",
+          name: "Thunder",
+          sub: "Deep distant rumble",
+          vol: 30,
+          tone: 35,
+          pan: 0,
+          icon: '<svg viewBox="0 0 24 24"><path d="M7 2v11h3v9l7-12h-4l4-8z"/></svg>',
+        },
+        {
+          id: "ocean",
+          name: "Ocean Waves",
+          sub: "Rhythmic coastal swells",
+          vol: 0,
+          tone: 50,
+          pan: 0,
+          icon: '<svg viewBox="0 0 24 24"><path d="M2 16c2 0 3-2 5-2s3 2 5 2 3-2 5-2 3 2 5 2v2c-2 0-3-2-5-2s-3 2-5 2-3-2-5-2-3 2-5 2v-2zm0-5c2 0 3-2 5-2s3 2 5 2 3-2 5-2 3 2 5 2v2c-2 0-3-2-5-2s-3 2-5 2-3-2-5-2-3 2-5 2v-2z"/></svg>',
+        },
+        {
+          id: "wind",
+          name: "Wind",
+          sub: "Drifting mountain breeze",
+          vol: 25,
+          tone: 45,
+          pan: -20,
+          icon: '<svg viewBox="0 0 24 24"><path d="M4 10h11a3 3 0 1 0-3-3h-2a5 5 0 1 1 5 5H4v-2zm0 4h14a3 3 0 1 1-3 3h-2a1 1 0 1 0 1-1H4v-2z"/></svg>',
+        },
+        {
+          id: "fire",
+          name: "Fireplace",
+          sub: "Warm hearth & crackles",
+          vol: 0,
+          tone: 50,
+          pan: 15,
+          icon: '<svg viewBox="0 0 24 24"><path d="M13.5.67s.74 2.65.74 4.8c0 2.06-1.35 3.73-3.41 3.73-2.07 0-3.63-1.67-3.63-3.73l.03-.36C5.21 7.51 4 10.62 4 14c0 4.42 3.58 8 8 8s8-3.58 8-8C20 8.61 17.41 3.8 13.5.67z"/></svg>',
+        },
+        {
+          id: "forest",
+          name: "Night Forest",
+          sub: "Soft leaves & crickets",
+          vol: 0,
+          tone: 60,
+          pan: 0,
+          icon: '<svg viewBox="0 0 24 24"><path d="M12 2L4 14h5v6h6v-6h5L12 2z"/></svg>',
+        },
+        {
+          id: "cafe",
+          name: "Warm Brown Noise",
+          sub: "Deep focus low-end hum",
+          vol: 0,
+          tone: 40,
+          pan: 0,
+          icon: '<svg viewBox="0 0 24 24"><path d="M2 21h18v-2H2v2zM20 8h-2V5h2v3zm0-5H4v10c0 2.21 1.79 4 4 4h6c2.21 0 4-1.79 4-4v-3h2c1.11 0 2-.9 2-2V5c0-1.11-.89-2-2-2z"/></svg>',
+        },
+        {
+          id: "binaural",
+          name: "Binaural Focus",
+          sub: "40Hz / Alpha harmonic drone",
+          vol: 0,
+          tone: 50,
+          pan: 0,
+          icon: '<svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 0 0-9 9v7c0 1.1.9 2 2 2h4v-8H5v-1c0-3.87 3.13-7 7-7s7 3.13 7 7v1h-4v8h4c1.1 0 2-.9 2-2v-7a9 9 0 0 0-9-9z"/></svg>',
+        },
+      ];
+
+      const BUILTIN_PRESETS = [
+        {
+          name: "Rainy Night",
+          desc: "Rain + Thunder + Wind",
+          mix: { rain: 65, thunder: 35, wind: 25 },
+        },
+        {
+          name: "Deep Focus",
+          desc: "Brown Noise + Binaural + Light Rain",
+          mix: { cafe: 55, binaural: 30, rain: 25 },
+        },
+        {
+          name: "Cozy Cabin",
+          desc: "Fireplace + Rain + Wind",
+          mix: { fire: 65, rain: 40, wind: 20 },
+        },
+        {
+          name: "Ocean Drift",
+          desc: "Ocean Waves + Night Forest",
+          mix: { ocean: 75, forest: 30 },
+        },
+      ];
+
+      // ── IndexedDB for Custom Mixes ──
+      const DB_NAME = "ambient_mixer_db";
+      const STORE = "mixes";
+      let db;
+      let customMixes = [];
+
+      function openDB() {
+        return new Promise((res, rej) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) =>
+            e.target.result.createObjectStore(STORE, { keyPath: "id" });
+          req.onsuccess = () => {
+            db = req.result;
+            res();
+          };
+          req.onerror = () => rej(req.error);
+        });
+      }
+
+      function dbAction(action, data) {
+        return new Promise((res, rej) => {
+          const mode = action === "getAll" ? "readonly" : "readwrite";
+          const store = db.transaction(STORE, mode).objectStore(STORE);
+          const req =
+            action === "getAll"
+              ? store.getAll()
+              : action === "put"
+                ? store.put(data)
+                : store.delete(data);
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => rej(req.error);
+        });
+      }
+
+      // ── Web Audio Procedural Engine ──
+      let audioCtx = null;
+      let masterGain = null;
+      let analyser = null;
+      let isPlaying = false;
+      let masterVol = 0.8;
+      const nodes = {};
+      const timers = [];
+
+      function createNoiseBuffer(ctx, type) {
+        const length = ctx.sampleRate * 4;
+        const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        if (type === "white") {
+          for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+        } else if (type === "pink") {
+          let b0 = 0,
+            b1 = 0,
+            b2 = 0,
+            b3 = 0,
+            b4 = 0,
+            b5 = 0,
+            b6 = 0;
+          for (let i = 0; i < length; i++) {
+            const w = Math.random() * 2 - 1;
+            b0 = 0.99886 * b0 + w * 0.0555179;
+            b1 = 0.99332 * b1 + w * 0.0750759;
+            b2 = 0.969 * b2 + w * 0.153852;
+            b3 = 0.8665 * b3 + w * 0.3104856;
+            b4 = 0.55 * b4 + w * 0.5329522;
+            b5 = -0.7616 * b5 - w * 0.016898;
+            data[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11;
+            b6 = w * 0.115926;
+          }
+        } else {
+          // brown
+          let last = 0;
+          for (let i = 0; i < length; i++) {
+            const w = Math.random() * 2 - 1;
+            data[i] = (last + 0.02 * w) / 1.02;
+            last = data[i];
+            data[i] *= 3.5;
+          }
+        }
+        return buffer;
+      }
+
+      function initAudioEngine() {
+        if (audioCtx) return;
+        const AudioContextClass =
+          window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AudioContextClass();
+
+        masterGain = audioCtx.createGain();
+        masterGain.gain.value = masterVol;
+
+        analyser = audioCtx.createAnalyser();
+        analyser.fftSize = 64;
+
+        masterGain.connect(analyser);
+        analyser.connect(audioCtx.destination);
+
+        const whiteBuf = createNoiseBuffer(audioCtx, "white");
+        const pinkBuf = createNoiseBuffer(audioCtx, "pink");
+        const brownBuf = createNoiseBuffer(audioCtx, "brown");
+
+        function makeLoop(buf) {
+          const src = audioCtx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          src.start();
+          return src;
+        }
+
+        function wrapChannel(id, sourceNode, filterType, baseFreq) {
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = filterType;
+          filter.frequency.value = baseFreq;
+
+          const gain = audioCtx.createGain();
+          gain.gain.value = 0;
+
+          const panner = audioCtx.createStereoPanner
+            ? audioCtx.createStereoPanner()
+            : null;
+          sourceNode.connect(filter);
+          filter.connect(gain);
+          if (panner) {
+            gain.connect(panner);
+            panner.connect(masterGain);
+          } else {
+            gain.connect(masterGain);
+          }
+
+          nodes[id] = { filter, gain, panner, baseFreq };
+        }
+
+        // 1. Rain
+        wrapChannel("rain", makeLoop(pinkBuf), "lowpass", 1800);
+
+        // 2. Thunder (brown noise + slow rumble modulation)
+        const thSrc = makeLoop(brownBuf);
+        const thModGain = audioCtx.createGain();
+        thModGain.gain.value = 0.6;
+        const thLfo = audioCtx.createOscillator();
+        const thLfoGain = audioCtx.createGain();
+        thLfo.frequency.value = 0.11;
+        thLfoGain.gain.value = 0.4;
+        thLfo.connect(thLfoGain);
+        thLfoGain.connect(thModGain.gain);
+        thLfo.start();
+        thSrc.connect(thModGain);
+        wrapChannel("thunder", thModGain, "lowpass", 180);
+
+        // 3. Ocean Waves (pink noise + slow wave swell LFO)
+        const ocSrc = makeLoop(pinkBuf);
+        const ocSwell = audioCtx.createGain();
+        ocSwell.gain.value = 0.55;
+        const ocLfo = audioCtx.createOscillator();
+        const ocLfoGain = audioCtx.createGain();
+        ocLfo.frequency.value = 0.14;
+        ocLfoGain.gain.value = 0.42;
+        ocLfo.connect(ocLfoGain);
+        ocLfoGain.connect(ocSwell.gain);
+        ocLfo.start();
+        ocSrc.connect(ocSwell);
+        wrapChannel("ocean", ocSwell, "lowpass", 900);
+
+        // 4. Wind (bandpass pink noise with drifting frequency)
+        const wiSrc = makeLoop(pinkBuf);
+        wrapChannel("wind", wiSrc, "bandpass", 420);
+        nodes.wind.filter.Q.value = 2.8;
+        const wiLfo = audioCtx.createOscillator();
+        const wiLfoGain = audioCtx.createGain();
+        wiLfo.frequency.value = 0.18;
+        wiLfoGain.gain.value = 180;
+        wiLfo.connect(wiLfoGain);
+        wiLfoGain.connect(nodes.wind.filter.frequency);
+        wiLfo.start();
+
+        // 5. Fireplace (brown noise + procedural crackle pops)
+        const fiSrc = makeLoop(brownBuf);
+        wrapChannel("fire", fiSrc, "lowpass", 520);
+        timers.push(
+          setInterval(() => {
+            if (
+              !isPlaying ||
+              !audioCtx ||
+              CHANNELS.find((c) => c.id === "fire").vol === 0
+            )
+              return;
+            if (Math.random() > 0.45) return;
+            const pop = audioCtx.createBufferSource();
+            pop.buffer = whiteBuf;
+            const popFilter = audioCtx.createBiquadFilter();
+            popFilter.type = "bandpass";
+            popFilter.frequency.value = 1600 + Math.random() * 2400;
+            const popGain = audioCtx.createGain();
+            const vol =
+              (CHANNELS.find((c) => c.id === "fire").vol / 100) * 0.22;
+            popGain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            popGain.gain.exponentialRampToValueAtTime(
+              0.001,
+              audioCtx.currentTime + 0.035,
+            );
+            pop.connect(popFilter);
+            popFilter.connect(popGain);
+            popGain.connect(nodes.fire.panner || masterGain);
+            pop.start(audioCtx.currentTime, Math.random() * 2, 0.04);
+          }, 160),
+        );
+
+        // 6. Night Forest (soft air + procedural cricket chirps)
+        wrapChannel("forest", makeLoop(pinkBuf), "bandpass", 1200);
+        nodes.forest.filter.Q.value = 1.5;
+        timers.push(
+          setInterval(() => {
+            if (!isPlaying || !audioCtx) return;
+            const ch = CHANNELS.find((c) => c.id === "forest");
+            if (ch.vol === 0 || Math.random() > 0.35) return;
+            const osc = audioCtx.createOscillator();
+            const g = audioCtx.createGain();
+            osc.type = "sine";
+            osc.frequency.value = 4100 + Math.random() * 350;
+            const now = audioCtx.currentTime;
+            const amp = (ch.vol / 100) * 0.035;
+            for (let p = 0; p < 3; p++) {
+              g.gain.setValueAtTime(0.0001, now + p * 0.06);
+              g.gain.linearRampToValueAtTime(amp, now + p * 0.06 + 0.015);
+              g.gain.exponentialRampToValueAtTime(
+                0.0001,
+                now + p * 0.06 + 0.05,
+              );
+            }
+            osc.connect(g);
+            g.connect(nodes.forest.panner || masterGain);
+            osc.start(now);
+            osc.stop(now + 0.22);
+          }, 650),
+        );
+
+        // 7. Warm Brown Noise
+        wrapChannel("cafe", makeLoop(brownBuf), "lowpass", 420);
+
+        // 8. Binaural Focus (Left 200Hz, Right 210Hz Alpha / adjustable with Tone)
+        const biGain = audioCtx.createGain();
+        biGain.gain.value = 0;
+        const oscL = audioCtx.createOscillator();
+        const oscR = audioCtx.createOscillator();
+        oscL.type = "sine";
+        oscR.type = "sine";
+        oscL.frequency.value = 180;
+        oscR.frequency.value = 190;
+        const merger = audioCtx.createChannelMerger(2);
+        oscL.connect(merger, 0, 0);
+        oscR.connect(merger, 0, 1);
+        merger.connect(biGain);
+        biGain.connect(masterGain);
+        oscL.start();
+        oscR.start();
+        nodes.binaural = { gain: biGain, oscL, oscR, baseFreq: 180 };
+
+        applyAllChannelsToAudio();
+        startVisualizer();
+      }
+
+      function applyChannelToAudio(ch) {
+        if (!audioCtx || !nodes[ch.id]) return;
+        const n = nodes[ch.id];
+        const now = audioCtx.currentTime;
+        const targetVol = isPlaying
+          ? (ch.vol / 100) * (ch.id === "binaural" ? 0.18 : 0.75)
+          : 0;
+        n.gain.gain.setTargetAtTime(targetVol, now, 0.08);
+
+        if (n.filter) {
+          const mult = 0.35 + (ch.tone / 100) * 1.8;
+          n.filter.frequency.setTargetAtTime(n.baseFreq * mult, now, 0.08);
+        }
+        if (ch.id === "binaural" && n.oscL && n.oscR) {
+          // Tone controls binaural beat frequency from 4Hz (Theta) to 40Hz (Gamma)
+          const beat = 4 + (ch.tone / 100) * 36;
+          n.oscR.frequency.setTargetAtTime(180 + beat, now, 0.08);
+        }
+        if (n.panner) {
+          n.panner.pan.setTargetAtTime(ch.pan / 100, now, 0.08);
+        }
+      }
+
+      function applyAllChannelsToAudio() {
+        CHANNELS.forEach(applyChannelToAudio);
+      }
+
+      // ── Playback & Master Controls ──
+      function togglePlay() {
+        initAudioEngine();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+        isPlaying = !isPlaying;
+        document.getElementById("icon-play").style.display = isPlaying
+          ? "none"
+          : "block";
+        document.getElementById("icon-pause").style.display = isPlaying
+          ? "block"
+          : "none";
+        applyAllChannelsToAudio();
+      }
+
+      function setMasterVolume(val) {
+        masterVol = parseInt(val, 10) / 100;
+        document.getElementById("master-val").textContent = `${val}%`;
+        if (masterGain && audioCtx) {
+          masterGain.gain.setTargetAtTime(
+            masterVol,
+            audioCtx.currentTime,
+            0.06,
+          );
+        }
+      }
+
+      // ── Visualizer ──
+      function startVisualizer() {
+        const c = document.getElementById("viz-canvas");
+        const vctx = c.getContext("2d");
+        const data = new Uint8Array(analyser.frequencyBinCount);
+
+        function draw() {
+          requestAnimationFrame(draw);
+          const rect = c.getBoundingClientRect();
+          if (c.width !== rect.width || c.height !== rect.height) {
+            c.width = rect.width;
+            c.height = rect.height;
+          }
+          vctx.clearRect(0, 0, c.width, c.height);
+          analyser.getByteFrequencyData(data);
+
+          const bars = 24;
+          const gap = 4;
+          const barW = (c.width - gap * (bars + 1)) / bars;
+          const accent = getComputedStyle(document.documentElement)
+            .getPropertyValue("--primary")
+            .trim();
+
+          for (let i = 0; i < bars; i++) {
+            const val = isPlaying ? data[i % data.length] / 255 : 0.05;
+            const h = Math.max(4, val * (c.height - 10));
+            const x = gap + i * (barW + gap);
+            const y = (c.height - h) / 2;
+            vctx.fillStyle = accent;
+            vctx.globalAlpha = isPlaying ? 0.85 : 0.25;
+            vctx.beginPath();
+            vctx.roundRect(x, y, barW, h, 3);
+            vctx.fill();
+          }
+          vctx.globalAlpha = 1;
+        }
+        draw();
+      }
+
+      // ── UI Rendering ──
+      function renderChannels() {
+        const container = document.getElementById("channels-container");
+        container.innerHTML = CHANNELS.map(
+          (ch) => `
+    <div class="channel-card ${ch.vol > 0 ? "active" : ""}" id="card-${ch.id}">
+      <div class="ch-top">
+        <div class="ch-left" onclick="toggleChannelMute('${ch.id}')">
+          <div class="ch-icon">${ch.icon}</div>
+          <div class="ch-meta">
+            <div class="ch-name">${ch.name}</div>
+            <div class="ch-sub">${ch.sub}</div>
+          </div>
+        </div>
+        <div class="ch-right">
+          <span class="ch-pct" id="pct-${ch.id}">${ch.vol}%</span>
+          <button class="btn-tune" id="tune-btn-${ch.id}" onclick="toggleTune('${ch.id}')">
+            <svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>
+            Tune
+          </button>
+        </div>
+      </div>
+
+      <input type="range" id="vol-${ch.id}" min="0" max="100" value="${ch.vol}" oninput="updateChannel('${ch.id}', 'vol', this.value)">
+
+      <div class="ch-advanced" id="adv-${ch.id}">
+        <div class="adv-row">
+          <span class="adv-label">${ch.id === "binaural" ? "Beat Hz" : "Tone"}</span>
+          <input type="range" id="tone-${ch.id}" min="0" max="100" value="${ch.tone}" oninput="updateChannel('${ch.id}', 'tone', this.value)">
+          <span class="adv-val" id="tone-val-${ch.id}">${formatTone(ch)}</span>
+        </div>
+        <div class="adv-row">
+          <span class="adv-label">Stereo Pan</span>
+          <input type="range" id="pan-${ch.id}" min="-100" max="100" value="${ch.pan}" oninput="updateChannel('${ch.id}', 'pan', this.value)">
+          <span class="adv-val" id="pan-val-${ch.id}">${formatPan(ch.pan)}</span>
+        </div>
+      </div>
+    </div>
+  `,
+        ).join("");
+      }
+
+      function formatTone(ch) {
+        if (ch.id === "binaural")
+          return `${Math.round(4 + (ch.tone / 100) * 36)} Hz`;
+        return ch.tone < 35 ? "Warm" : ch.tone > 65 ? "Bright" : "Balanced";
+      }
+
+      function formatPan(val) {
+        if (val === 0) return "Center";
+        return val < 0 ? `L ${Math.abs(val)}` : `R ${val}`;
+      }
+
+      function updateChannel(id, prop, val) {
+        const ch = CHANNELS.find((c) => c.id === id);
+        if (!ch) return;
+        ch[prop] = parseInt(val, 10);
+
+        if (prop === "vol") {
+          document.getElementById(`pct-${id}`).textContent = `${ch.vol}%`;
+          document
+            .getElementById(`card-${id}`)
+            .classList.toggle("active", ch.vol > 0);
+          if (ch.vol > 0 && !isPlaying) togglePlay();
+        } else if (prop === "tone") {
+          document.getElementById(`tone-val-${id}`).textContent =
+            formatTone(ch);
+        } else if (prop === "pan") {
+          document.getElementById(`pan-val-${id}`).textContent = formatPan(
+            ch.pan,
+          );
+        }
+
+        applyChannelToAudio(ch);
+      }
+
+      function toggleChannelMute(id) {
+        const ch = CHANNELS.find((c) => c.id === id);
+        const next = ch.vol > 0 ? 0 : 60;
+        document.getElementById(`vol-${id}`).value = next;
+        updateChannel(id, "vol", next);
+      }
+
+      function toggleTune(id) {
+        const adv = document.getElementById(`adv-${id}`);
+        const btn = document.getElementById(`tune-btn-${id}`);
+        const isOpen = adv.classList.toggle("open");
+        btn.classList.toggle("open", isOpen);
+      }
+
+      // ── Mix Actions ──
+      function applyMixObj(name, mix) {
+        CHANNELS.forEach((ch) => {
+          const entry = mix[ch.id];
+          if (typeof entry === "number") {
+            ch.vol = entry;
+            ch.tone = 50;
+            ch.pan = 0;
+          } else if (entry && typeof entry === "object") {
+            ch.vol = entry.vol ?? 0;
+            ch.tone = entry.tone ?? 50;
+            ch.pan = entry.pan ?? 0;
+          } else {
+            ch.vol = 0;
+          }
+        });
+        document.getElementById("active-mix-label").textContent = name;
+        renderChannels();
+        if (!isPlaying) togglePlay();
+        else applyAllChannelsToAudio();
+        closeSheets();
+      }
+
+      function randomizeMix() {
+        CHANNELS.forEach((ch) => {
+          ch.vol =
+            Math.random() > 0.55 ? Math.floor(20 + Math.random() * 65) : 0;
+          ch.tone = Math.floor(25 + Math.random() * 55);
+          ch.pan = Math.floor((Math.random() - 0.5) * 60);
+        });
+        if (CHANNELS.every((c) => c.vol === 0)) CHANNELS[0].vol = 60;
+        document.getElementById("active-mix-label").textContent = "Random Mix";
+        renderChannels();
+        if (!isPlaying) togglePlay();
+        else applyAllChannelsToAudio();
+        showToast("Randomized Mix");
+      }
+
+      function resetMix() {
+        CHANNELS.forEach((ch) => {
+          ch.vol = 0;
+          ch.tone = 50;
+          ch.pan = 0;
+        });
+        document.getElementById("active-mix-label").textContent = "Empty Mix";
+        renderChannels();
+        applyAllChannelsToAudio();
+        showToast("All channels cleared");
+      }
+
+      // ── Presets & IndexedDB ──
+      function renderPresetsSheet() {
+        document.getElementById("builtin-presets-list").innerHTML =
+          BUILTIN_PRESETS.map(
+            (p, i) => `
+    <div class="mix-card" onclick="applyBuiltin(${i})">
+      <div>
+        <div class="mix-name">${p.name}</div>
+        <div class="mix-sub">${p.desc}</div>
+      </div>
+    </div>
+  `,
+          ).join("");
+
+        const customHeader = document.getElementById("custom-mixes-header");
+        const customList = document.getElementById("custom-mixes-list");
+        if (!customMixes.length) {
+          customHeader.style.display = "none";
+          customList.innerHTML = "";
+          return;
+        }
+        customHeader.style.display = "block";
+        customList.innerHTML = customMixes
+          .map(
+            (m) => `
+    <div class="mix-card" onclick="applyCustomMix(${m.id})">
+      <div>
+        <div class="mix-name">${m.name}</div>
+        <div class="mix-sub">${Object.values(m.mix).filter((v) => v.vol > 0).length} active sounds</div>
+      </div>
+      <button class="btn-del-mix" onclick="event.stopPropagation(); deleteCustomMix(${m.id})" aria-label="Delete">
+        <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+      </button>
+    </div>
+  `,
+          )
+          .join("");
+      }
+
+      function applyBuiltin(idx) {
+        const p = BUILTIN_PRESETS[idx];
+        applyMixObj(p.name, p.mix);
+      }
+
+      function applyCustomMix(id) {
+        const m = customMixes.find((x) => x.id === id);
+        if (m) applyMixObj(m.name, m.mix);
+      }
+
+      async function saveCurrentMix() {
+        const input = document.getElementById("mix-name-input");
+        const name = input.value.trim();
+        if (!name) return showToast("Enter a mix name");
+        const mix = {};
+        CHANNELS.forEach((c) => {
+          mix[c.id] = { vol: c.vol, tone: c.tone, pan: c.pan };
+        });
+        const item = { id: Date.now(), name, mix };
+        await dbAction("put", item);
+        customMixes.unshift(item);
+        input.value = "";
+        document.getElementById("active-mix-label").textContent = name;
+        renderPresetsSheet();
+        showToast("Mix Saved!");
+      }
+
+      async function deleteCustomMix(id) {
+        await dbAction("delete", id);
+        customMixes = customMixes.filter((x) => x.id !== id);
+        renderPresetsSheet();
+        showToast("Mix Deleted");
+      }
+
+      // ── Sleep Timer ──
+      let sleepInterval = null;
+      let sleepRemainingSec = 0;
+
+      function setSleepTimer(minutes) {
+        clearInterval(sleepInterval);
+        document
+          .querySelectorAll(".timer-opt")
+          .forEach((b) =>
+            b.classList.toggle("active", Number(b.dataset.min) === minutes),
+          );
+        const pill = document.getElementById("timer-pill");
+        const label = document.getElementById("timer-label");
+
+        if (minutes === 0) {
+          sleepRemainingSec = 0;
+          pill.classList.remove("active");
+          label.textContent = "Timer";
+          closeSheets();
+          showToast("Sleep Timer Off");
+          return;
+        }
+
+        sleepRemainingSec = minutes * 60;
+        pill.classList.add("active");
+        updateTimerLabel();
+        closeSheets();
+        showToast(`Timer set for ${minutes} min`);
+
+        sleepInterval = setInterval(() => {
+          sleepRemainingSec--;
+          updateTimerLabel();
+          if (sleepRemainingSec <= 0) {
+            clearInterval(sleepInterval);
+            pill.classList.remove("active");
+            label.textContent = "Timer";
+            if (isPlaying) togglePlay();
+            showToast("Sleep timer finished");
+          }
+        }, 1000);
+      }
+
+      function updateTimerLabel() {
+        const m = Math.floor(sleepRemainingSec / 60);
+        const s = sleepRemainingSec % 60;
+        document.getElementById("timer-label").textContent =
+          `${m}:${String(s).padStart(2, "0")}`;
+      }
+
+      // ── Sheets ──
+      function openSheet(id) {
+        if (id === "presets-sheet") renderPresetsSheet();
+        document.getElementById("overlay").classList.add("active");
+        document.getElementById(id).classList.add("active");
+      }
+
+      function closeSheets() {
+        document.getElementById("overlay").classList.remove("active");
+        document
+          .querySelectorAll(".bottom-sheet")
+          .forEach((s) => s.classList.remove("active"));
+        document.activeElement.blur();
+      }
+
+      // ── Boot ──
+      renderChannels();
+      openDB()
+        .then(async () => {
+          customMixes = (await dbAction("getAll")).sort((a, b) => b.id - a.id);
+        })
+        .catch(() => {});
+    </script>
+  </body>
+</html>

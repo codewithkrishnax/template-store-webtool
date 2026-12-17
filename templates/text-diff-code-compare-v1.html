@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Text Diff Code Compare</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #f2f5f9;
+  --surface: #ffffff;
+  --surface-variant: #e6ecf3;
+  --border: rgba(15, 23, 42, 0.09);
+  --text: #0f172a;
+  --sub: #64748b;
+  --primary: #2563eb;
+  --primary-soft: rgba(37, 99, 235, 0.14);
+  --on-primary: #ffffff;
+
+  --add-bg: #dcfce7;
+  --add-word: #86efac;
+  --add-text: #166534;
+  --del-bg: #fee2e2;
+  --del-word: #fca5a5;
+  --del-text: #991b1b;
+  --gutter-bg: #f8fafc;
+
+  --shadow: 0 6px 24px rgba(15, 23, 42, 0.07);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --safe-t: env(safe-area-inset-top, 12px);
+  --safe-b: env(safe-area-inset-bottom, 12px);
+}
+
+[data-theme="dark"] {
+  --bg: #090d16;
+  --surface: #131a29;
+  --surface-variant: #1e293b;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #f8fafc;
+  --sub: #94a3b8;
+  --primary: #60a5fa;
+  --primary-soft: rgba(96, 165, 250, 0.16);
+  --on-primary: #090d16;
+
+  --add-bg: rgba(16, 185, 129, 0.16);
+  --add-word: rgba(16, 185, 129, 0.42);
+  --add-text: #6ee7b7;
+  --del-bg: rgba(239, 68, 68, 0.18);
+  --del-word: rgba(239, 68, 68, 0.45);
+  --del-text: #fca5a5;
+  --gutter-bg: #0f1523;
+
+  --shadow: 0 10px 32px rgba(0, 0, 0, 0.48);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  transition: background 0.25s, color 0.25s;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 1180px;
+  margin: 0 auto;
+  position: relative;
+}
+
+/* ── Top Bar ── */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: max(10px, var(--safe-t)) 14px 8px;
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.tab-switch {
+  display: flex;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 4px;
+  gap: 4px;
+  box-shadow: var(--shadow);
+}
+
+.tab-btn {
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 10px;
+  border: none;
+  background: transparent;
+  color: var(--sub);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.16s;
+}
+.tab-btn.active {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.btn-pill {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 13px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  white-space: nowrap;
+  transition: transform 0.14s;
+}
+.btn-pill:active { transform: scale(0.95); }
+.btn-pill svg { width: 17px; height: 17px; fill: currentColor; flex-shrink: 0; }
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  flex-shrink: 0;
+  transition: transform 0.14s;
+}
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn svg { width: 20px; height: 20px; fill: currentColor; }
+
+.icon-moon { display: none; }
+[data-theme="dark"] .icon-sun { display: none; }
+[data-theme="dark"] .icon-moon { display: block; }
+
+/* ── Options & Stats Strip ── */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 14px 10px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  flex-shrink: 0;
+}
+.toolbar::-webkit-scrollbar { display: none; }
+
+.chip-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.opt-chip {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1.5px solid var(--border);
+  color: var(--sub);
+  font-family: var(--sans);
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s;
+}
+.opt-chip:active { transform: scale(0.95); }
+.opt-chip.active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.stats-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.stat-badge {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+}
+.stat-add { background: var(--add-bg); color: var(--add-text); }
+.stat-del { background: var(--del-bg); color: var(--del-text); }
+
+/* ── Panels ── */
+.panel {
+  flex: 1;
+  min-height: 0;
+  display: none;
+  flex-direction: column;
+  padding: 0 14px calc(14px + var(--safe-b));
+  gap: 12px;
+}
+.panel.active { display: flex; }
+
+/* ── Editor Panel ── */
+.editors-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 12px;
+}
+@media (min-width: 768px) {
+  .editors-grid {
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: 1fr;
+  }
+}
+
+.editor-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 0;
+}
+
+.editor-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--gutter-bg);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.editor-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.dot-a, .dot-b {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+.dot-a { background: #ef4444; }
+.dot-b { background: #10b981; }
+
+.editor-btns {
+  display: flex;
+  gap: 6px;
+}
+.mini-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 9px;
+  background: var(--surface-variant);
+  border: none;
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mini-btn:active { transform: scale(0.94); }
+
+textarea.code-input {
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  border: none;
+  outline: none;
+  resize: none;
+  background: transparent;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.55;
+  padding: 12px 14px;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+textarea.code-input::placeholder { color: var(--sub); opacity: 0.7; }
+
+.compare-bar {
+  display: flex;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.btn-primary {
+  flex: 1;
+  height: 50px;
+  padding: 0 20px;
+  border-radius: 15px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border: none;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  box-shadow: 0 6px 20px var(--primary-soft);
+  transition: transform 0.14s;
+}
+.btn-primary:active { transform: scale(0.96); }
+.btn-primary svg { width: 19px; height: 19px; fill: currentColor; }
+
+.btn-secondary {
+  height: 50px;
+  padding: 0 16px;
+  border-radius: 15px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: var(--shadow);
+}
+.btn-secondary:active { transform: scale(0.96); }
+
+/* ── Diff Output Panel ── */
+.diff-card {
+  flex: 1;
+  min-height: 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.diff-scroll {
+  flex: 1;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.6;
+}
+
+/* Unified View Table */
+.diff-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: max-content;
+}
+.diff-table td {
+  padding: 2px 10px;
+  vertical-align: top;
+  white-space: pre;
+}
+.diff-table .ln {
+  width: 42px;
+  min-width: 42px;
+  text-align: right;
+  color: var(--sub);
+  background: var(--gutter-bg);
+  user-select: none;
+  border-right: 1px solid var(--border);
+  padding: 2px 8px;
+  font-size: 11.5px;
+}
+.diff-table .sign {
+  width: 24px;
+  min-width: 24px;
+  text-align: center;
+  user-select: none;
+  font-weight: 800;
+  padding: 2px 4px;
+}
+.diff-table .code {
+  width: 100%;
+  padding: 2px 12px 2px 6px;
+}
+
+.row-add { background: var(--add-bg); color: var(--add-text); }
+.row-del { background: var(--del-bg); color: var(--del-text); }
+.row-eq { color: var(--text); }
+
+.hl-add { background: var(--add-word); border-radius: 3px; padding: 0 1px; }
+.hl-del { background: var(--del-word); border-radius: 3px; padding: 0 1px; }
+
+/* Split View Table */
+.split-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 680px;
+  table-layout: fixed;
+}
+.split-table td {
+  padding: 2px 8px;
+  vertical-align: top;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+.split-table .ln {
+  width: 44px;
+  text-align: right;
+  color: var(--sub);
+  background: var(--gutter-bg);
+  border-right: 1px solid var(--border);
+  user-select: none;
+  font-size: 11.5px;
+}
+.split-table .divider {
+  border-right: 2px solid var(--border);
+}
+.cell-empty {
+  background: var(--gutter-bg);
+  opacity: 0.55;
+}
+
+/* Empty / Identical States */
+.diff-empty {
+  height: 100%;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 28px;
+  gap: 10px;
+  color: var(--sub);
+  font-family: var(--sans);
+}
+.diff-empty svg { width: 42px; height: 42px; fill: var(--primary); opacity: 0.85; }
+.diff-empty h3 { font-size: 17px; font-weight: 800; color: var(--text); }
+.diff-empty p { font-size: 13.5px; max-width: 280px; line-height: 1.45; }
+
+input[type="file"] { display: none; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: max(16px, var(--safe-t));
+  left: 50%;
+  transform: translate(-50%, -24px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 10px 20px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.25s;
+  z-index: 100;
+  white-space: nowrap;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Top Bar -->
+  <div class="top-bar">
+    <div class="tab-switch">
+      <button class="tab-btn active" id="tab-edit" onclick="switchTab('edit')">Input</button>
+      <button class="tab-btn" id="tab-diff" onclick="switchTab('diff')">Diff View</button>
+    </div>
+    <div class="top-actions">
+      <button class="btn-pill" onclick="loadSample()">Sample</button>
+      <button class="icon-btn" onclick="swapInputs()" title="Swap A and B">
+        <svg viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>
+      </button>
+      <button class="icon-btn" onclick="toggleTheme()" aria-label="Toggle Theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-3.03 0-5.5-2.47-5.5-5.5 0-1.82.89-3.42 2.26-4.4C12.92 3.04 12.46 3 12 3zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7c.19 0 .38.02.57.04C11.02 6.55 10 8.65 10 11s1.02 4.45 2.57 5.96c-.19.02-.38.04-.57.04z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Options & Live Diff Stats Strip -->
+  <div class="toolbar">
+    <div class="chip-group">
+      <button class="opt-chip active" id="view-unified" onclick="setDiffLayout('unified')">Unified</button>
+      <button class="opt-chip" id="view-split" onclick="setDiffLayout('split')">Split</button>
+      <button class="opt-chip" id="opt-ws" onclick="toggleOpt('ws')">Ignore Spaces</button>
+      <button class="opt-chip" id="opt-case" onclick="toggleOpt('case')">Ignore Case</button>
+      <button class="opt-chip" id="opt-changes" onclick="toggleOpt('changesOnly')">Changes Only</button>
+    </div>
+    <div class="stats-pills">
+      <span class="stat-badge stat-add" id="stat-add">+0</span>
+      <span class="stat-badge stat-del" id="stat-del">-0</span>
+    </div>
+  </div>
+
+  <!-- Hidden File Inputs -->
+  <input type="file" id="upload-a" accept=".txt,.js,.ts,.html,.css,.json,.md,.xml,.csv,.py,.java,.c,.cpp,.sql,text/*" onchange="handleFileUpload('a', this)">
+  <input type="file" id="upload-b" accept=".txt,.js,.ts,.html,.css,.json,.md,.xml,.csv,.py,.java,.c,.cpp,.sql,text/*" onchange="handleFileUpload('b', this)">
+
+  <!-- INPUT PANEL -->
+  <div class="panel active" id="panel-edit">
+    <div class="editors-grid">
+      <div class="editor-card">
+        <div class="editor-head">
+          <div class="editor-title"><span class="dot-a"></span> Original (A)</div>
+          <div class="editor-btns">
+            <button class="mini-btn" onclick="pasteTo('a')">Paste</button>
+            <button class="mini-btn" onclick="document.getElementById('upload-a').click()">File</button>
+            <button class="mini-btn" onclick="clearInput('a')">Clear</button>
+          </div>
+        </div>
+        <textarea id="input-a" class="code-input" placeholder="Paste original text or code here..." spellcheck="false" oninput="onTextChange()"></textarea>
+      </div>
+
+      <div class="editor-card">
+        <div class="editor-head">
+          <div class="editor-title"><span class="dot-b"></span> Modified (B)</div>
+          <div class="editor-btns">
+            <button class="mini-btn" onclick="pasteTo('b')">Paste</button>
+            <button class="mini-btn" onclick="document.getElementById('upload-b').click()">File</button>
+            <button class="mini-btn" onclick="clearInput('b')">Clear</button>
+          </div>
+        </div>
+        <textarea id="input-b" class="code-input" placeholder="Paste modified text or code here..." spellcheck="false" oninput="onTextChange()"></textarea>
+      </div>
+    </div>
+
+    <div class="compare-bar">
+      <button class="btn-secondary" onclick="clearAll()">Clear Both</button>
+      <button class="btn-primary" onclick="switchTab('diff')">
+        <svg viewBox="0 0 24 24"><path d="M10 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h5v2h2V1h-2v2zm0 15H5l5-6v6zm9-15h-5v2h5v13l-5-6v9h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+        Compare Now
+      </button>
+    </div>
+  </div>
+
+  <!-- DIFF OUTPUT PANEL -->
+  <div class="panel" id="panel-diff">
+    <div class="diff-card">
+      <div class="diff-scroll" id="diff-output"></div>
+    </div>
+
+    <div class="compare-bar">
+      <button class="btn-secondary" onclick="copyPatch()">Copy Patch</button>
+      <button class="btn-primary" onclick="downloadPatch()">
+        <svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg>
+        Export .diff File
+      </button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Theme ──
+function initTheme() {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+}
+initTheme();
+
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDark) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('theme', 'light');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('theme', 'dark');
+  }
+}
+
+// ── Toast ──
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2300);
+}
+
+// ── State ──
+const inputA = document.getElementById('input-a');
+const inputB = document.getElementById('input-b');
+let currentTab = 'edit';
+let diffLayout = window.innerWidth >= 768 ? 'split' : 'unified';
+const opts = { ws: false, case: false, changesOnly: false };
+let lastDiffOps = [];
+
+// Restore saved drafts
+inputA.value = localStorage.getItem('diff_draft_a') || '';
+inputB.value = localStorage.getItem('diff_draft_b') || '';
+
+function setDiffLayout(layout) {
+  diffLayout = layout;
+  document.getElementById('view-unified').classList.toggle('active', layout === 'unified');
+  document.getElementById('view-split').classList.toggle('active', layout === 'split');
+  runDiff();
+}
+setDiffLayout(diffLayout);
+
+function toggleOpt(key) {
+  opts[key] = !opts[key];
+  const map = { ws: 'opt-ws', case: 'opt-case', changesOnly: 'opt-changes' };
+  document.getElementById(map[key]).classList.toggle('active', opts[key]);
+  runDiff();
+}
+
+function switchTab(tab) {
+  currentTab = tab;
+  document.getElementById('tab-edit').classList.toggle('active', tab === 'edit');
+  document.getElementById('tab-diff').classList.toggle('active', tab === 'diff');
+  document.getElementById('panel-edit').classList.toggle('active', tab === 'edit');
+  document.getElementById('panel-diff').classList.toggle('active', tab === 'diff');
+  if (tab === 'diff') runDiff();
+}
+
+let debounceTimer;
+function onTextChange() {
+  localStorage.setItem('diff_draft_a', inputA.value);
+  localStorage.setItem('diff_draft_b', inputB.value);
+  clearTimeout(debounceTimer);
+  debounceTimer = setTimeout(runDiff, 180);
+}
+
+// ── Editor Actions ──
+async function pasteTo(which) {
+  try {
+    const txt = await navigator.clipboard.readText();
+    (which === 'a' ? inputA : inputB).value = txt;
+    onTextChange();
+    showToast(`Pasted into ${which.toUpperCase()}`);
+  } catch (e) {
+    showToast('Clipboard access denied');
+  }
+}
+
+function handleFileUpload(which, el) {
+  const file = el.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    (which === 'a' ? inputA : inputB).value = ev.target.result;
+    onTextChange();
+    showToast(`Loaded ${file.name}`);
+  };
+  reader.readAsText(file);
+  el.value = '';
+}
+
+function clearInput(which) {
+  (which === 'a' ? inputA : inputB).value = '';
+  onTextChange();
+}
+
+function clearAll() {
+  inputA.value = '';
+  inputB.value = '';
+  onTextChange();
+  showToast('Cleared both inputs');
+}
+
+function swapInputs() {
+  const tmp = inputA.value;
+  inputA.value = inputB.value;
+  inputB.value = tmp;
+  onTextChange();
+  showToast('Swapped A and B');
+}
+
+function loadSample() {
+  inputA.value = `function calculateTotal(items, taxRate) {\n  let total = 0;\n  for (let i = 0; i < items.length; i++) {\n    total += items[i].price;\n  }\n  return total + (total * taxRate);\n}\n\nconst cart = [\n  { name: "Notebook", price: 120 },\n  { name: "Pen", price: 30 }\n];\nconsole.log(calculateTotal(cart, 0.18));`;
+  inputB.value = `function calculateTotal(items, taxRate = 0.18) {\n  const subtotal = items.reduce((sum, item) => sum + item.price * (item.qty || 1), 0);\n  const tax = subtotal * taxRate;\n  return Number((subtotal + tax).toFixed(2));\n}\n\nconst cart = [\n  { name: "Notebook", price: 120, qty: 2 },\n  { name: "Pen", price: 30, qty: 3 }\n];\nconsole.log("Total:", calculateTotal(cart));`;
+  onTextChange();
+  switchTab('diff');
+  showToast('Sample code loaded');
+}
+
+// ── Pure JS Diff Engine (LCS with Prefix/Suffix Trimming + Inline Word Diff) ──
+function normalizeLine(s) {
+  let out = s;
+  if (opts.ws) out = out.replace(/\s+/g, ' ').trim();
+  if (opts.case) out = out.toLowerCase();
+  return out;
+}
+
+function escapeHTML(str) {
+  return str.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function computeLineDiff(linesA, linesB) {
+  const normA = linesA.map(normalizeLine);
+  const normB = linesB.map(normalizeLine);
+
+  let start = 0;
+  let endA = normA.length - 1;
+  let endB = normB.length - 1;
+
+  const prefix = [];
+  while (start <= endA && start <= endB && normA[start] === normB[start]) {
+    prefix.push({ type: 'eq', aIdx: start + 1, bIdx: start + 1, aText: linesA[start], bText: linesB[start] });
+    start++;
+  }
+
+  const suffix = [];
+  while (endA >= start && endB >= start && normA[endA] === normB[endB]) {
+    suffix.unshift({ type: 'eq', aIdx: endA + 1, bIdx: endB + 1, aText: linesA[endA], bText: linesB[endB] });
+    endA--;
+    endB--;
+  }
+
+  const midA = normA.slice(start, endA + 1);
+  const midB = normB.slice(start, endB + 1);
+  const m = midA.length;
+  const n = midB.length;
+  const middle = [];
+
+  if (m === 0) {
+    for (let j = 0; j < n; j++) {
+      middle.push({ type: 'add', aIdx: null, bIdx: start + j + 1, bText: linesB[start + j] });
+    }
+  } else if (n === 0) {
+    for (let i = 0; i < m; i++) {
+      middle.push({ type: 'del', aIdx: start + i + 1, bIdx: null, aText: linesA[start + i] });
+    }
+  } else if (m * n > 250000) {
+    // Fast linear fallback for massive changed blocks so mobile never lags
+    const maxLen = Math.max(m, n);
+    for (let k = 0; k < maxLen; k++) {
+      if (k < m) middle.push({ type: 'del', aIdx: start + k + 1, bIdx: null, aText: linesA[start + k] });
+      if (k < n) middle.push({ type: 'add', aIdx: null, bIdx: start + k + 1, bText: linesB[start + k] });
+    }
+  } else {
+    // Standard LCS DP Matrix
+    const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+    for (let i = m - 1; i >= 0; i--) {
+      for (let j = n - 1; j >= 0; j--) {
+        if (midA[i] === midB[j]) dp[i][j] = dp[i + 1][j + 1] + 1;
+        else dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+      }
+    }
+    let i = 0, j = 0;
+    while (i < m && j < n) {
+      if (midA[i] === midB[j]) {
+        middle.push({ type: 'eq', aIdx: start + i + 1, bIdx: start + j + 1, aText: linesA[start + i], bText: linesB[start + j] });
+        i++; j++;
+      } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+        middle.push({ type: 'del', aIdx: start + i + 1, bIdx: null, aText: linesA[start + i] });
+        i++;
+      } else {
+        middle.push({ type: 'add', aIdx: null, bIdx: start + j + 1, bText: linesB[start + j] });
+        j++;
+      }
+    }
+    while (i < m) { middle.push({ type: 'del', aIdx: start + i + 1, bIdx: null, aText: linesA[start + i] }); i++; }
+    while (j < n) { middle.push({ type: 'add', aIdx: null, bIdx: start + j + 1, bText: linesB[start + j] }); j++; }
+  }
+
+  return [...prefix, ...middle, ...suffix];
+}
+
+// Inline word/token diff for modified line pairs
+function inlineHighlight(strA, strB) {
+  const tokA = strA.split(/(\s+|\b)/).filter(Boolean);
+  const tokB = strB.split(/(\s+|\b)/).filter(Boolean);
+  const m = tokA.length, n = tokB.length;
+  if (m * n > 16000) return { htmlA: escapeHTML(strA), htmlB: escapeHTML(strB) };
+
+  const cmp = s => opts.case ? s.toLowerCase() : s;
+  const dp = Array.from({ length: m + 1 }, () => new Uint16Array(n + 1));
+  for (let i = m - 1; i >= 0; i--) {
+    for (let j = n - 1; j >= 0; j--) {
+      if (cmp(tokA[i]) === cmp(tokB[j])) dp[i][j] = dp[i + 1][j + 1] + 1;
+      else dp[i][j] = dp[i + 1][j] >= dp[i][j + 1] ? dp[i + 1][j] : dp[i][j + 1];
+    }
+  }
+
+  let htmlA = '', htmlB = '';
+  let i = 0, j = 0;
+  while (i < m && j < n) {
+    if (cmp(tokA[i]) === cmp(tokB[j])) {
+      htmlA += escapeHTML(tokA[i]);
+      htmlB += escapeHTML(tokB[j]);
+      i++; j++;
+    } else if (dp[i + 1][j] >= dp[i][j + 1]) {
+      htmlA += `<span class="hl-del">${escapeHTML(tokA[i])}</span>`;
+      i++;
+    } else {
+      htmlB += `<span class="hl-add">${escapeHTML(tokB[j])}</span>`;
+      j++;
+    }
+  }
+  while (i < m) { htmlA += `<span class="hl-del">${escapeHTML(tokA[i])}</span>`; i++; }
+  while (j < n) { htmlB += `<span class="hl-add">${escapeHTML(tokB[j])}</span>`; j++; }
+  return { htmlA, htmlB };
+}
+
+// ── Render Diff Output ──
+function runDiff() {
+  const textA = inputA.value;
+  const textB = inputB.value;
+  const out = document.getElementById('diff-output');
+
+  if (!textA && !textB) {
+    lastDiffOps = [];
+    document.getElementById('stat-add').textContent = '+0';
+    document.getElementById('stat-del').textContent = '-0';
+    out.innerHTML = `<div class="diff-empty">
+      <svg viewBox="0 0 24 24"><path d="M10 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h5v2h2V1h-2v2zm0 15H5l5-6v6zm9-15h-5v2h5v13l-5-6v9h5c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/></svg>
+      <h3>Nothing to Compare</h3>
+      <p>Paste text or upload files in the Input tab, or tap Sample to preview.</p>
+    </div>`;
+    return;
+  }
+
+  const linesA = textA.replace(/\r\n/g, '\n').split('\n');
+  const linesB = textB.replace(/\r\n/g, '\n').split('\n');
+  const ops = computeLineDiff(linesA, linesB);
+  lastDiffOps = ops;
+
+  let added = 0, deleted = 0;
+  ops.forEach(op => {
+    if (op.type === 'add') added++;
+    else if (op.type === 'del') deleted++;
+  });
+
+  document.getElementById('stat-add').textContent = `+${added}`;
+  document.getElementById('stat-del').textContent = `-${deleted}`;
+
+  if (added === 0 && deleted === 0) {
+    out.innerHTML = `<div class="diff-empty">
+      <svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
+      <h3>Exact Match</h3>
+      <p>Both inputs are identical under the current comparison rules.</p>
+    </div>`;
+    return;
+  }
+
+  // Pair consecutive del + add blocks for inline word highlighting & side-by-side alignment
+  const blocks = [];
+  let idx = 0;
+  while (idx < ops.length) {
+    if (ops[idx].type === 'eq') {
+      if (!opts.changesOnly) blocks.push({ kind: 'eq', op: ops[idx] });
+      idx++;
+    } else {
+      const dels = [], adds = [];
+      while (idx < ops.length && ops[idx].type !== 'eq') {
+        if (ops[idx].type === 'del') dels.push(ops[idx]);
+        else adds.push(ops[idx]);
+        idx++;
+      }
+      blocks.push({ kind: 'mod', dels, adds });
+    }
+  }
+
+  if (diffLayout === 'unified') {
+    let rows = '';
+    blocks.forEach(b => {
+      if (b.kind === 'eq') {
+        rows += `<tr class="row-eq"><td class="ln">${b.op.aIdx}</td><td class="ln">${b.op.bIdx}</td><td class="sign"> </td><td class="code">${escapeHTML(b.op.aText)}</td></tr>`;
+      } else {
+        const pairCount = Math.min(b.dels.length, b.adds.length);
+        const delHtmls = [], addHtmls = [];
+        for (let k = 0; k < pairCount; k++) {
+          const hl = inlineHighlight(b.dels[k].aText, b.adds[k].bText);
+          delHtmls.push(hl.htmlA);
+          addHtmls.push(hl.htmlB);
+        }
+        b.dels.forEach((d, k) => {
+          const html = k < pairCount ? delHtmls[k] : escapeHTML(d.aText);
+          rows += `<tr class="row-del"><td class="ln">${d.aIdx}</td><td class="ln"></td><td class="sign">-</td><td class="code">${html}</td></tr>`;
+        });
+        b.adds.forEach((a, k) => {
+          const html = k < pairCount ? addHtmls[k] : escapeHTML(a.bText);
+          rows += `<tr class="row-add"><td class="ln"></td><td class="ln">${a.bIdx}</td><td class="sign">+</td><td class="code">${html}</td></tr>`;
+        });
+      }
+    });
+    out.innerHTML = `<table class="diff-table"><tbody>${rows}</tbody></table>`;
+  } else {
+    let rows = '';
+    blocks.forEach(b => {
+      if (b.kind === 'eq') {
+        const safe = escapeHTML(b.op.aText);
+        rows += `<tr class="row-eq"><td class="ln">${b.op.aIdx}</td><td class="divider">${safe}</td><td class="ln">${b.op.bIdx}</td><td>${safe}</td></tr>`;
+      } else {
+        const maxLen = Math.max(b.dels.length, b.adds.length);
+        for (let k = 0; k < maxLen; k++) {
+          const d = b.dels[k];
+          const a = b.adds[k];
+          let leftHtml = '', rightHtml = '';
+          if (d && a) {
+            const hl = inlineHighlight(d.aText, a.bText);
+            leftHtml = hl.htmlA;
+            rightHtml = hl.htmlB;
+          } else {
+            if (d) leftHtml = escapeHTML(d.aText);
+            if (a) rightHtml = escapeHTML(a.bText);
+          }
+          rows += `<tr>
+            <td class="ln">${d ? d.aIdx : ''}</td>
+            <td class="divider ${d ? 'row-del' : 'cell-empty'}">${leftHtml}</td>
+            <td class="ln">${a ? a.bIdx : ''}</td>
+            <td class="${a ? 'row-add' : 'cell-empty'}">${rightHtml}</td>
+          </tr>`;
+        }
+      }
+    });
+    out.innerHTML = `<table class="split-table"><tbody>${rows}</tbody></table>`;
+  }
+}
+
+// ── Patch Generation & Export ──
+function buildUnifiedPatch() {
+  if (!lastDiffOps.length) return '';
+  const header = `--- Original (A)\n+++ Modified (B)\n`;
+  const body = lastDiffOps.map(op => {
+    if (op.type === 'eq') return ' ' + op.aText;
+    if (op.type === 'del') return '-' + op.aText;
+    return '+' + op.bText;
+  }).join('\n');
+  return header + body;
+}
+
+async function copyPatch() {
+  const patch = buildUnifiedPatch();
+  if (!patch) return showToast('Nothing to copy');
+  try {
+    await navigator.clipboard.writeText(patch);
+    showToast('Diff patch copied!');
+  } catch (e) {
+    showToast('Copy failed');
+  }
+}
+
+function downloadPatch() {
+  const patch = buildUnifiedPatch();
+  if (!patch) return showToast('Nothing to export');
+  const blob = new Blob([patch], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `compare_${Date.now()}.diff`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast('Exported .diff file!');
+}
+
+runDiff();
+</script>
+</body>
+</html>

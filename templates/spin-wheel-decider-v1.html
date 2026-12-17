@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Spin the Wheel Decider</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+:root {
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-variant: #e9ecf1;
+  --border: rgba(0, 0, 0, 0.08);
+  --text: #111827;
+  --sub: #6b7280;
+  --primary: #4f46e5;
+  --primary-soft: rgba(79, 70, 229, 0.14);
+  --on-primary: #ffffff;
+  --danger: #ef4444;
+  --danger-soft: rgba(239, 68, 68, 0.14);
+  --shadow: 0 8px 28px rgba(0, 0, 0, 0.08);
+  --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --safe-t: env(safe-area-inset-top, 16px);
+  --safe-b: env(safe-area-inset-bottom, 16px);
+}
+
+[data-theme="dark"] {
+  --bg: #0b0f19;
+  --surface: #151c2c;
+  --surface-variant: #222c42;
+  --border: rgba(255, 255, 255, 0.1);
+  --text: #f9fafb;
+  --sub: #9ca3af;
+  --primary: #818cf8;
+  --primary-soft: rgba(129, 140, 248, 0.18);
+  --on-primary: #0b0f19;
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.18);
+  --shadow: 0 10px 34px rgba(0, 0, 0, 0.45);
+}
+
+html, body {
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  transition: background 0.25s, color 0.25s;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  position: relative;
+}
+
+/* ── Top Floating Controls ── */
+.top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: max(14px, var(--safe-t)) 16px 8px;
+  gap: 10px;
+  z-index: 15;
+}
+
+.wheel-selector {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 0 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--text);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s;
+}
+.wheel-selector:active { transform: scale(0.97); }
+.wheel-selector span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wheel-selector svg { width: 18px; height: 18px; fill: var(--sub); flex-shrink: 0; }
+
+.top-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s, background 0.2s;
+}
+.icon-btn:active { transform: scale(0.92); }
+.icon-btn svg { width: 20px; height: 20px; fill: currentColor; }
+
+.icon-moon { display: none; }
+[data-theme="dark"] .icon-sun { display: none; }
+[data-theme="dark"] .icon-moon { display: block; }
+
+/* ── Wheel Stage ── */
+.stage {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  padding: 12px 20px;
+  min-height: 0;
+}
+
+.wheel-wrap {
+  position: relative;
+  width: min(86vw, 370px);
+  height: min(86vw, 370px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+canvas#wheel-canvas {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  cursor: pointer;
+  filter: drop-shadow(0 14px 28px rgba(0, 0, 0, 0.22));
+}
+
+/* Pointer Pin */
+.pointer {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 38px;
+  height: 46px;
+  z-index: 10;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+  transform-origin: top center;
+  transition: transform 0.08s ease-out;
+  pointer-events: none;
+}
+.pointer.tick { transform: translateX(-50%) rotate(-18deg); }
+
+/* Center Spin Hub */
+.center-hub {
+  position: absolute;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 4px solid var(--bg);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: var(--text);
+  cursor: pointer;
+  z-index: 8;
+  transition: transform 0.15s;
+}
+.center-hub:active { transform: scale(0.92); }
+
+.item-count-pill {
+  margin-top: 18px;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--sub);
+  box-shadow: var(--shadow);
+}
+
+/* ── Bottom Bar ── */
+.bottom-bar {
+  padding: 12px 20px calc(18px + var(--safe-b));
+  display: flex;
+  gap: 12px;
+  z-index: 15;
+}
+
+.btn-spin {
+  flex: 1;
+  height: 60px;
+  border-radius: 18px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border: none;
+  font-family: var(--sans);
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 8px 24px var(--primary-soft);
+  transition: transform 0.15s, opacity 0.2s;
+}
+.btn-spin:active { transform: scale(0.96); }
+.btn-spin:disabled { opacity: 0.55; pointer-events: none; }
+.btn-spin svg { width: 22px; height: 22px; fill: currentColor; }
+
+.btn-edit {
+  width: 60px;
+  height: 60px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  box-shadow: var(--shadow);
+  transition: transform 0.15s;
+}
+.btn-edit:active { transform: scale(0.94); }
+.btn-edit svg { width: 24px; height: 24px; fill: currentColor; }
+
+/* ── Confetti Canvas ── */
+canvas#confetti-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 90;
+}
+
+/* ── Overlays & Sheets ── */
+.overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+  z-index: 40;
+}
+.overlay.active { opacity: 1; pointer-events: auto; }
+
+.bottom-sheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  max-width: 560px;
+  max-height: 88dvh;
+  background: var(--surface);
+  border-radius: 28px 28px 0 0;
+  box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.35);
+  z-index: 50;
+  transform: translateY(105%);
+  transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+  display: flex;
+  flex-direction: column;
+}
+.bottom-sheet.active { transform: translateY(0); }
+
+.sheet-handle {
+  width: 44px;
+  height: 5px;
+  background: var(--border);
+  border-radius: 99px;
+  margin: 12px auto 0;
+}
+
+.sheet-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.sheet-title { font-size: 18px; font-weight: 800; }
+.btn-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--surface-variant);
+  border: none;
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.btn-close svg { width: 18px; height: 18px; fill: currentColor; }
+
+.sheet-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px 20px calc(24px + var(--safe-b));
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* Editor Inputs */
+.field-label {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--sub);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 6px;
+  display: block;
+}
+
+.text-input {
+  width: 100%;
+  height: 48px;
+  background: var(--surface-variant);
+  border: 2px solid transparent;
+  border-radius: 14px;
+  padding: 0 14px;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+  outline: none;
+}
+.text-input:focus { border-color: var(--primary); }
+
+.add-row { display: flex; gap: 8px; }
+.btn-add {
+  height: 48px;
+  padding: 0 18px;
+  border-radius: 14px;
+  background: var(--primary);
+  color: var(--on-primary);
+  border: none;
+  font-weight: 800;
+  font-size: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.btn-add:active { transform: scale(0.95); }
+
+.entries-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.entry-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--surface-variant);
+  padding: 8px 10px 8px 12px;
+  border-radius: 12px;
+}
+.entry-dot { width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0; }
+.entry-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+.btn-del-entry {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: transparent;
+  border: none;
+  color: var(--danger);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.btn-del-entry:active { background: var(--danger-soft); }
+.btn-del-entry svg { width: 18px; height: 18px; fill: currentColor; }
+
+.sheet-footer {
+  display: flex;
+  gap: 10px;
+  padding-top: 6px;
+}
+.btn-full {
+  flex: 1;
+  height: 50px;
+  border-radius: 14px;
+  border: none;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 1rem;
+}
+.btn-full.primary { background: var(--primary); color: var(--on-primary); }
+.btn-full.danger { background: var(--danger-soft); color: var(--danger); }
+.btn-full.ghost { background: var(--surface-variant); color: var(--text); }
+
+/* Presets List */
+.wheel-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--surface-variant);
+  border-radius: 16px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.15s;
+}
+.wheel-card:active { transform: scale(0.98); }
+.wheel-card.active { border-color: var(--primary); background: var(--primary-soft); }
+.wc-name { font-size: 15px; font-weight: 800; color: var(--text); }
+.wc-sub { font-size: 12px; font-weight: 600; color: var(--sub); margin-top: 2px; }
+
+/* Winner Modal */
+.winner-modal {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.85);
+  width: calc(100% - 40px);
+  max-width: 380px;
+  background: var(--surface);
+  border-radius: 28px;
+  padding: 28px 24px 24px;
+  text-align: center;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+  z-index: 60;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.28s cubic-bezier(0.2, 0.85, 0.25, 1);
+}
+.winner-modal.active { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+
+.winner-badge {
+  display: inline-block;
+  padding: 6px 14px;
+  border-radius: 99px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 14px;
+}
+.winner-text {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--text);
+  line-height: 1.25;
+  word-break: break-word;
+  margin-bottom: 24px;
+}
+.winner-actions { display: flex; flex-direction: column; gap: 10px; }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: max(18px, var(--safe-t));
+  left: 50%;
+  transform: translate(-50%, -24px);
+  background: var(--text);
+  color: var(--bg);
+  padding: 11px 22px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0;
+  pointer-events: none;
+  transition: all 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  z-index: 120;
+  white-space: nowrap;
+}
+.toast.show { transform: translate(-50%, 0); opacity: 1; }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Top Controls -->
+  <div class="top-bar">
+    <button class="wheel-selector" onclick="openWheelsSheet()">
+      <span id="current-wheel-name">What to Eat?</span>
+      <svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5z"/></svg>
+    </button>
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-sound" onclick="toggleSound()" title="Toggle Sound">
+        <svg id="icon-sound-on" viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+        <svg id="icon-sound-off" style="display:none" viewBox="0 0 24 24"><path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/></svg>
+      </button>
+      <button class="icon-btn" onclick="toggleTheme()" title="Toggle Theme">
+        <svg class="icon-sun" viewBox="0 0 24 24"><path d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"/></svg>
+        <svg class="icon-moon" viewBox="0 0 24 24"><path d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-3.03 0-5.5-2.47-5.5-5.5 0-1.82.89-3.42 2.26-4.4C12.92 3.04 12.46 3 12 3zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7c.19 0 .38.02.57.04C11.02 6.55 10 8.65 10 11s1.02 4.45 2.57 5.96c-.19.02-.38.04-.57.04z"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Wheel Stage -->
+  <div class="stage">
+    <div class="wheel-wrap">
+      <svg class="pointer" id="pointer" viewBox="0 0 40 48">
+        <path d="M20 46 L4 14 A16 16 0 1 1 36 14 Z" fill="#ef4444" stroke="#ffffff" stroke-width="3"/>
+        <circle cx="20" cy="16" r="5" fill="#ffffff"/>
+      </svg>
+      <canvas id="wheel-canvas" onclick="spinWheel()"></canvas>
+      <button class="center-hub" onclick="spinWheel()">SPIN</button>
+    </div>
+    <div class="item-count-pill" id="item-count-pill">6 Options</div>
+  </div>
+
+  <!-- Bottom Action Bar -->
+  <div class="bottom-bar">
+    <button class="btn-spin" id="btn-spin" onclick="spinWheel()">
+      <svg viewBox="0 0 24 24"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+      SPIN THE WHEEL
+    </button>
+    <button class="btn-edit" onclick="openEditorSheet()" title="Edit Options">
+      <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+    </button>
+  </div>
+
+</div>
+
+<canvas id="confetti-canvas"></canvas>
+<div class="overlay" id="overlay" onclick="closeAllModals()"></div>
+
+<!-- Winner Modal -->
+<div class="winner-modal" id="winner-modal">
+  <div class="winner-badge">We Have a Winner</div>
+  <div class="winner-text" id="winner-text">Pizza</div>
+  <div class="winner-actions">
+    <button class="btn-full primary" onclick="closeAllModals()">Keep & Spin Again</button>
+    <button class="btn-full danger" id="btn-remove-winner" onclick="removeWinner()">Remove Winner & Continue</button>
+  </div>
+</div>
+
+<!-- Edit Options Sheet -->
+<div class="bottom-sheet" id="editor-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title">Edit Wheel</div>
+    <button class="btn-close" onclick="closeAllModals()">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body">
+    <div>
+      <label class="field-label">Wheel Title</label>
+      <input type="text" id="edit-wheel-name" class="text-input" placeholder="e.g. Weekend Plans" maxlength="32">
+    </div>
+    <div>
+      <label class="field-label">Add Option</label>
+      <div class="add-row">
+        <input type="text" id="new-entry-input" class="text-input" placeholder="Type an option..." maxlength="30">
+        <button class="btn-add" onclick="addEntry()">Add</button>
+      </div>
+    </div>
+    <div>
+      <label class="field-label">Options (<span id="edit-count">0</span>)</label>
+      <div class="entries-list" id="entries-list"></div>
+    </div>
+    <div class="sheet-footer">
+      <button class="btn-full ghost" onclick="shuffleEntries()">Shuffle</button>
+      <button class="btn-full primary" onclick="saveWheelEdits()">Save Wheel</button>
+    </div>
+  </div>
+</div>
+
+<!-- Wheels / Presets Sheet -->
+<div class="bottom-sheet" id="wheels-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <div class="sheet-title">My Wheels & Presets</div>
+    <button class="btn-close" onclick="closeAllModals()">
+      <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>
+    </button>
+  </div>
+  <div class="sheet-body">
+    <div id="wheels-list" style="display:flex; flex-direction:column; gap:10px;"></div>
+    <button class="btn-full primary" onclick="createNewWheel()">+ Create New Wheel</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Theme & Sound State ──
+let soundEnabled = localStorage.getItem('wheel_sound') !== 'off';
+let audioCtx = null;
+
+function initTheme() {
+  const saved = localStorage.getItem('theme');
+  if (saved === 'dark' || (!saved && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  }
+}
+initTheme();
+
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+  if (isDark) {
+    document.documentElement.removeAttribute('data-theme');
+    localStorage.setItem('theme', 'light');
+  } else {
+    document.documentElement.setAttribute('data-theme', 'dark');
+    localStorage.setItem('theme', 'dark');
+  }
+}
+
+function updateSoundIcon() {
+  document.getElementById('icon-sound-on').style.display = soundEnabled ? 'block' : 'none';
+  document.getElementById('icon-sound-off').style.display = soundEnabled ? 'none' : 'block';
+}
+updateSoundIcon();
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  localStorage.setItem('wheel_sound', soundEnabled ? 'on' : 'off');
+  updateSoundIcon();
+  showToast(soundEnabled ? 'Sound On' : 'Sound Muted');
+}
+
+function playTick() {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(680, audioCtx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(220, audioCtx.currentTime + 0.035);
+    gain.gain.setValueAtTime(0.14, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.035);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.04);
+  } catch (e) {}
+}
+
+function playWinChime() {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const start = audioCtx.currentTime + i * 0.08;
+      gain.gain.setValueAtTime(0.16, start);
+      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(start);
+      osc.stop(start + 0.36);
+    });
+  } catch (e) {}
+}
+
+// ── IndexedDB ──
+const DB_NAME = 'spin_wheel_decider_db';
+const STORE = 'wheels';
+let db;
+
+const DEFAULT_WHEELS = [
+  { id: 1, name: 'What to Eat?', items: ['Biryani', 'Pizza', 'Burgers', 'Dosa', 'Noodles', 'Tacos'] },
+  { id: 2, name: 'Yes or No', items: ['YES', 'NO', 'YES', 'NO', 'MAYBE', 'TRY AGAIN'] },
+  { id: 3, name: 'Weekend Activity', items: ['Movie Night', 'Gaming', 'Long Drive', 'Read a Book', 'Workout', 'Cook Something'] }
+];
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = e => {
+      const store = e.target.result.createObjectStore(STORE, { keyPath: 'id' });
+      DEFAULT_WHEELS.forEach(w => store.put(w));
+    };
+    req.onsuccess = () => { db = req.result; resolve(); };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function dbAction(action, data) {
+  return new Promise((res, rej) => {
+    const mode = action === 'getAll' ? 'readonly' : 'readwrite';
+    const store = db.transaction(STORE, mode).objectStore(STORE);
+    const req = action === 'getAll' ? store.getAll() : action === 'put' ? store.put(data) : store.delete(data);
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+
+// ── Wheel Engine ──
+const PALETTE = [
+  '#4f46e5', '#ec4899', '#10b981', '#f59e0b',
+  '#06b6d4', '#8b5cf6', '#ef4444', '#14b8a6',
+  '#f97316', '#3b82f6', '#84cc16', '#d946ef'
+];
+
+const canvas = document.getElementById('wheel-canvas');
+const ctx = canvas.getContext('2d');
+const pointerEl = document.getElementById('pointer');
+
+let wheels = [];
+let activeWheel = null;
+let draftItems = [];
+let currentAngle = 0; // radians
+let isSpinning = false;
+let lastWinnerIndex = -1;
+
+function resizeCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width = rect.width * dpr;
+  canvas.height = rect.height * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawWheel();
+}
+window.addEventListener('resize', resizeCanvas);
+
+function drawWheel() {
+  if (!activeWheel || !activeWheel.items.length) return;
+  const items = activeWheel.items;
+  const rect = canvas.getBoundingClientRect();
+  const size = rect.width;
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = size / 2 - 4;
+  const arc = (Math.PI * 2) / items.length;
+
+  ctx.clearRect(0, 0, size, size);
+
+  items.forEach((label, i) => {
+    const startAngle = currentAngle + i * arc;
+    const endAngle = startAngle + arc;
+
+    // Slice
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, radius, startAngle, endAngle);
+    ctx.closePath();
+    ctx.fillStyle = PALETTE[i % PALETTE.length];
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)';
+    ctx.stroke();
+
+    // Label
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(startAngle + arc / 2);
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    const fontSize = items.length > 10 ? 12 : items.length > 6 ? 14 : 16;
+    ctx.font = `800 ${fontSize}px system-ui, -apple-system, sans-serif`;
+    ctx.shadowColor = 'rgba(0,0,0,0.28)';
+    ctx.shadowBlur = 4;
+    const displayLabel = label.length > 14 ? label.slice(0, 13) + '…' : label;
+    ctx.fillText(displayLabel, radius - 18, 0);
+    ctx.restore();
+  });
+
+  // Outer Rim
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.stroke();
+}
+
+function getSelectedIndex(angle) {
+  const items = activeWheel.items;
+  const arc = (Math.PI * 2) / items.length;
+  // Pointer is at top (-Math.PI / 2)
+  const pointerAngle = (Math.PI * 1.5 - (angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
+  return Math.floor(pointerAngle / arc) % items.length;
+}
+
+function spinWheel() {
+  if (isSpinning || !activeWheel || activeWheel.items.length < 2) {
+    if (activeWheel && activeWheel.items.length < 2) showToast('Add at least 2 options');
+    return;
+  }
+
+  isSpinning = true;
+  document.getElementById('btn-spin').disabled = true;
+
+  const startAngle = currentAngle;
+  const extraSpins = (5 + Math.random() * 4) * Math.PI * 2;
+  const randomOffset = Math.random() * Math.PI * 2;
+  const totalDelta = extraSpins + randomOffset;
+  const duration = 10200 + Math.random() * 800;
+  const startTime = performance.now();
+
+  let prevIndex = getSelectedIndex(currentAngle);
+
+  function animate(now) {
+    const elapsed = now - startTime;
+    const t = Math.min(elapsed / duration, 1);
+    // Quintic ease-out for realistic friction
+    const ease = 1 - Math.pow(1 - t, 5);
+    currentAngle = startAngle + totalDelta * ease;
+    drawWheel();
+
+    const currIndex = getSelectedIndex(currentAngle);
+    if (currIndex !== prevIndex) {
+      prevIndex = currIndex;
+      playTick();
+      if (navigator.vibrate) navigator.vibrate(8);
+      pointerEl.classList.add('tick');
+      setTimeout(() => pointerEl.classList.remove('tick'), 65);
+    }
+
+    if (t < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      isSpinning = false;
+      document.getElementById('btn-spin').disabled = false;
+      lastWinnerIndex = getSelectedIndex(currentAngle);
+      showWinner(activeWheel.items[lastWinnerIndex]);
+    }
+  }
+
+  requestAnimationFrame(animate);
+}
+
+// ── Winner Modal & Confetti ──
+function showWinner(text) {
+  playWinChime();
+  if (navigator.vibrate) navigator.vibrate([40, 60, 80]);
+  document.getElementById('winner-text').textContent = text;
+  document.getElementById('btn-remove-winner').style.display = activeWheel.items.length > 2 ? 'block' : 'none';
+  document.getElementById('overlay').classList.add('active');
+  document.getElementById('winner-modal').classList.add('active');
+  launchConfetti();
+}
+
+async function removeWinner() {
+  if (lastWinnerIndex < 0 || activeWheel.items.length <= 2) return;
+  const removed = activeWheel.items.splice(lastWinnerIndex, 1)[0];
+  await dbAction('put', activeWheel);
+  closeAllModals();
+  updateWheelUI();
+  showToast(`Removed "${removed}"`);
+}
+
+function launchConfetti() {
+  const c = document.getElementById('confetti-canvas');
+  const cctx = c.getContext('2d');
+  c.width = window.innerWidth;
+  c.height = window.innerHeight;
+  const particles = Array.from({ length: 70 }, () => ({
+    x: c.width / 2,
+    y: c.height / 2,
+    vx: (Math.random() - 0.5) * 14,
+    vy: (Math.random() - 0.7) * 16,
+    size: 6 + Math.random() * 6,
+    color: PALETTE[Math.floor(Math.random() * PALETTE.length)],
+    rot: Math.random() * 360,
+    vrot: (Math.random() - 0.5) * 12,
+    life: 1
+  }));
+
+  function step() {
+    cctx.clearRect(0, 0, c.width, c.height);
+    let alive = false;
+    particles.forEach(p => {
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.35;
+      p.rot += p.vrot;
+      p.life -= 0.015;
+      if (p.life > 0) {
+        alive = true;
+        cctx.save();
+        cctx.globalAlpha = p.life;
+        cctx.translate(p.x, p.y);
+        cctx.rotate((p.rot * Math.PI) / 180);
+        cctx.fillStyle = p.color;
+        cctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+        cctx.restore();
+      }
+    });
+    if (alive) requestAnimationFrame(step);
+    else cctx.clearRect(0, 0, c.width, c.height);
+  }
+  requestAnimationFrame(step);
+}
+
+// ── Modals & Editor ──
+function closeAllModals() {
+  document.getElementById('overlay').classList.remove('active');
+  document.getElementById('winner-modal').classList.remove('active');
+  document.getElementById('editor-sheet').classList.remove('active');
+  document.getElementById('wheels-sheet').classList.remove('active');
+  document.activeElement.blur();
+}
+
+function openEditorSheet() {
+  if (isSpinning) return;
+  document.getElementById('edit-wheel-name').value = activeWheel.name;
+  draftItems = [...activeWheel.items];
+  renderDraftEntries();
+  document.getElementById('overlay').classList.add('active');
+  document.getElementById('editor-sheet').classList.add('active');
+}
+
+function renderDraftEntries() {
+  document.getElementById('edit-count').textContent = draftItems.length;
+  const list = document.getElementById('entries-list');
+  list.innerHTML = draftItems.map((item, i) => `
+    <div class="entry-row">
+      <div class="entry-dot" style="background:${PALETTE[i % PALETTE.length]}"></div>
+      <input type="text" class="entry-input" value="${item.replace(/"/g, '&quot;')}" oninput="draftItems[${i}] = this.value">
+      <button class="btn-del-entry" onclick="deleteDraftEntry(${i})" aria-label="Delete">
+        <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12 19 6.41z"/></svg>
+      </button>
+    </div>
+  `).join('');
+}
+
+function addEntry() {
+  const input = document.getElementById('new-entry-input');
+  const val = input.value.trim();
+  if (!val) return;
+  draftItems.push(val);
+  input.value = '';
+  renderDraftEntries();
+}
+
+document.getElementById('new-entry-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') addEntry();
+});
+
+function deleteDraftEntry(idx) {
+  if (draftItems.length <= 2) {
+    showToast('Keep at least 2 options');
+    return;
+  }
+  draftItems.splice(idx, 1);
+  renderDraftEntries();
+}
+
+function shuffleEntries() {
+  for (let i = draftItems.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [draftItems[i], draftItems[j]] = [draftItems[j], draftItems[i]];
+  }
+  renderDraftEntries();
+}
+
+async function saveWheelEdits() {
+  const cleaned = draftItems.map(s => s.trim()).filter(Boolean);
+  if (cleaned.length < 2) {
+    showToast('Add at least 2 options');
+    return;
+  }
+  activeWheel.name = document.getElementById('edit-wheel-name').value.trim() || 'My Wheel';
+  activeWheel.items = cleaned;
+  await dbAction('put', activeWheel);
+  closeAllModals();
+  updateWheelUI();
+  showToast('Wheel saved');
+}
+
+// ── Wheels Selector ──
+function openWheelsSheet() {
+  if (isSpinning) return;
+  const list = document.getElementById('wheels-list');
+  list.innerHTML = wheels.map(w => `
+    <div class="wheel-card ${w.id === activeWheel.id ? 'active' : ''}" onclick="selectWheel(${w.id})">
+      <div>
+        <div class="wc-name">${w.name}</div>
+        <div class="wc-sub">${w.items.length} options</div>
+      </div>
+      ${wheels.length > 1 ? `
+        <button class="btn-del-entry" onclick="event.stopPropagation(); deleteWheel(${w.id})" title="Delete Wheel">
+          <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        </button>` : ''}
+    </div>
+  `).join('');
+  document.getElementById('overlay').classList.add('active');
+  document.getElementById('wheels-sheet').classList.add('active');
+}
+
+function selectWheel(id) {
+  activeWheel = wheels.find(w => w.id === id) || wheels[0];
+  localStorage.setItem('active_wheel_id', activeWheel.id);
+  closeAllModals();
+  updateWheelUI();
+}
+
+async function createNewWheel() {
+  const newWheel = {
+    id: Date.now(),
+    name: 'Custom Wheel',
+    items: ['Option 1', 'Option 2', 'Option 3', 'Option 4']
+  };
+  await dbAction('put', newWheel);
+  wheels.push(newWheel);
+  activeWheel = newWheel;
+  localStorage.setItem('active_wheel_id', activeWheel.id);
+  updateWheelUI();
+  closeAllModals();
+  openEditorSheet();
+}
+
+async function deleteWheel(id) {
+  if (wheels.length <= 1) return;
+  await dbAction('delete', id);
+  wheels = wheels.filter(w => w.id !== id);
+  if (activeWheel.id === id) {
+    activeWheel = wheels[0];
+    localStorage.setItem('active_wheel_id', activeWheel.id);
+    updateWheelUI();
+  }
+  openWheelsSheet();
+  showToast('Wheel deleted');
+}
+
+function updateWheelUI() {
+  document.getElementById('current-wheel-name').textContent = activeWheel.name;
+  document.getElementById('item-count-pill').textContent = `${activeWheel.items.length} Options`;
+  drawWheel();
+}
+
+// ── Toast ──
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Boot ──
+openDB().then(async () => {
+  wheels = await dbAction('getAll');
+  if (!wheels.length) {
+    for (const w of DEFAULT_WHEELS) await dbAction('put', w);
+    wheels = [...DEFAULT_WHEELS];
+  }
+  const savedId = Number(localStorage.getItem('active_wheel_id'));
+  activeWheel = wheels.find(w => w.id === savedId) || wheels[0];
+  updateWheelUI();
+  resizeCanvas();
+}).catch(() => {
+  wheels = [...DEFAULT_WHEELS];
+  activeWheel = wheels[0];
+  updateWheelUI();
+  resizeCanvas();
+});
+</script>
+</body>
+</html>
