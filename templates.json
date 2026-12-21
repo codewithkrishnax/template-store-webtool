@@ -1171,7 +1171,7 @@
   {
     "appId": "pocket-piano-synth-v1",
     "appName": "Pocket Piano Synth",
-    "description": "A responsive, 100% offline Web Audio synthesizer and MIDI player. Play the multi-touch keyboard with 6 waveforms (including Piano and Organ) and 8 instrument presets, or upload a MIDI file or paste notes to play them automatically. Shape your sound with ADSR, filter cutoff and resonance, plus a built-in FX rack: reverb, echo, chorus, drive, vibrato and thickness. Includes chord pads, playback speed and loop controls, auto octave follow, and IndexedDB loop recording.",
+    "description": "A fully offline synthesizer and MIDI player featuring 6 waveforms, 8 presets, customizable ADSR, filters, audio effects, chord pads, MIDI playback, and loop recording.",
     "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/pocket-piano-synth-v1.png",
     "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/pocket-piano-synth-v1.html",
     "date": "2026-12-21",
@@ -1181,7 +1181,7 @@
   {
     "appId": "storage-quota-analyzer-v1",
     "appName": "Storage Quota Analyzer",
-    "description": "A sci-fi HUD for inspecting browser storage, 100% offline. Track StorageManager quota on an animated reactor gauge, scan every IndexedDB database and object store, and browse, edit, export or clear records. It also covers Cache Storage, localStorage, sessionStorage, service workers, cookies and OPFS. Includes a usage history graph with a time-to-full forecast, a 0-100 health score with one-tap fixes, a live monitor with quota alerts, a command console, four HUD color themes, and JSON/CSV export.",
+    "description": "Offline sci-fi dashboard for monitoring browser storage, managing databases, tracking usage, forecasting capacity, and exporting records with health alerts.",
     "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/storage-quota-analyzer-v1.png",
     "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/storage-quota-analyzer-v1.html",
     "date": "2026-12-21",
@@ -1191,7 +1191,7 @@
   {
     "appId": "youtube-music-visualizer-v1",
     "appName": "YouTube Music Visualizer",
-    "description": "Play YouTube URLs or local audio files with a centered thumbnail previewer, reactive circular visualizer, custom photo/video backgrounds, and distraction-free full-screen mode on double tap anywhere.",
+    "description": "Play YouTube and local audio with thumbnail previews, dynamic visualizers, customizable backgrounds, and immersive full-screen mode.",
     "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/youtube-music-visualizer-v1.png",
     "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/youtube-music-visualizer-v1.html",
     "date": "2026-12-21",
@@ -1211,7 +1211,7 @@
   {
     "appId": "cine-player-3d-vr-v1",
     "appName": "Cine Player 3D + VR",
-    "description": "Watch YouTube videos in a customizable 3D perspective stage and side-by-side VR headset mode with parallax canvas scenes, color grading, gyro look-around, and local photo/video backgrounds.",
+    "description": "Watch YouTube in immersive 3D and VR modes with parallax scenes, color grading, gyro controls, and custom photo/video backgrounds.",
     "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/cine-player-3d-vr-v1.png",
     "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/cine-player-3d-vr-v1.html",
     "date": "2026-12-21",
@@ -1221,7 +1221,7 @@
   {
     "appId": "network-speed-test-v1",
     "appName": "Network Speed Test",
-    "description": "Measure download speed, upload speed, ping latency, and jitter directly in the browser with a live speedometer gauge, real-time throughput chart, and IndexedDB test history.",
+    "description": "Measure download and upload speeds, ping, and jitter with a live speedometer, real-time throughput chart, and IndexedDB test history.",
     "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/network-speed-test-v1.png",
     "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/network-speed-test-v1.html",
     "date": "2026-12-21",
@@ -1251,7 +1251,7 @@
   {
     "appId": "music-player-visualizer-v1",
     "appName": "Music Player & Visualizer",
-    "description": "Audio-only music player with local MP3 and YouTube IFrame playback, live visualizers, thumbnail/gallery backgrounds with fit, zoom, and border radius controls, and double-tap UI toggle.",
+    "description": "Audio player with MP3 and YouTube playback, live visualizers, customizable gallery backgrounds, image controls, and double-tap UI toggle.",
     "icon": "fa fa-music",
     "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/music-player-visualizer-v1.png",
     "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/music-player-visualizer-v1.html",
@@ -1266,14 +1266,14 @@
     "icon": "fa fa-map-marker-alt",
     "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/gps-location-saver-v1.png",
     "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/gps-location-saver-v1.html",
-    "date": "2026-12-26",
+    "date": "2026-12-21",
     "isPremium": true,
     "show": false
   },
   {
     "appId": "calendar-planner-v1",
     "appName": "Offline Calendar Planner",
-    "description": "Mobile-first offline calendar powered by the JavaScript Date API and IndexedDB with Month, Week, and Agenda views, recurring events, search, reminders metadata, and ICS/JSON backup.",
+    "description": "Offline mobile-first calendar with Month, Week, and Agenda views, recurring events, search, reminders, and ICS/JSON backup using IndexedDB.",
     "icon": "fa fa-calendar-alt",
     "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/calendar-planner-v1.png",
     "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/calendar-planner-v1.html",
@@ -1288,7 +1288,7 @@
     "icon": "fa fa-bullhorn",
     "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/emergency-alert-v1.png",
     "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/emergency-alert-v1.html",
-    "date": "2026-12-26",
+    "date": "2026-12-21",
     "isPremium": true,
     "show": true
   },
@@ -1299,7 +1299,7 @@
     "icon": "fa fa-file-pdf",
     "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/pdf-toolkit-suite-v1.png",
     "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/pdf-toolkit-suite-v1.html",
-    "date": "2026-12-26",
+    "date": "2026-12-21",
     "isPremium": true,
     "show": true
   }
