@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Audio Frequency Generator</title>
+  <style>
+    :root {
+      --bg-app: #09090b;
+      --bg-surface: #121217;
+      --bg-elevated: #1c1c24;
+      --bg-stage: #0b0b0f;
+      --border: #272732;
+      --border-strong: #3f3f4e;
+      --text-main: #f4f4f6;
+      --text-muted: #a1a1b0;
+      --accent: #06b6d4;
+      --accent-hover: #0891b2;
+      --accent-soft: rgba(6, 182, 212, 0.16);
+      --danger: #ef4444;
+      --success: #10b981;
+      --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.5);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f4f4f8;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f1f1f6;
+      --bg-stage: #e6e6ee;
+      --border: #e2e2ec;
+      --border-strong: #cbcbe0;
+      --text-main: #18181b;
+      --text-muted: #646478;
+      --accent: #0891b2;
+      --accent-hover: #0e7490;
+      --accent-soft: rgba(8, 145, 178, 0.12);
+      --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .tap:active {
+      transform: scale(0.95);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* App Shell */
+    .app-shell {
+      height: 100dvh;
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    /* Header */
+    .app-header {
+      flex-shrink: 0;
+      height: 56px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #06b6d4, #6366f1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(6, 182, 212, 0.35);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Scope Stage */
+    .stage {
+      position: relative;
+      flex-shrink: 0;
+      padding: 12px 14px;
+      background: var(--bg-stage);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .scope-wrap {
+      position: relative;
+      width: 100%;
+      height: 146px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #09090b;
+      box-shadow: var(--shadow-lg);
+    }
+
+    #scopeCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .freq-readout {
+      position: absolute;
+      top: 10px;
+      left: 12px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 12px;
+      background: rgba(9, 9, 11, 0.78);
+      backdrop-filter: blur(6px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .freq-num {
+      font-size: 20px;
+      font-weight: 800;
+      color: #22d3ee;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+    }
+
+    .freq-unit {
+      font-size: 11px;
+      font-weight: 700;
+      color: #a1a1b0;
+    }
+
+    .note-pill {
+      position: absolute;
+      top: 10px;
+      right: 12px;
+      padding: 5px 10px;
+      border-radius: 12px;
+      background: rgba(9, 9, 11, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f4f4f6;
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Primary Transport Row */
+    .transport-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .power-btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 13px;
+      background: var(--accent);
+      color: #09090b;
+      font-size: 13px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 4px 16px rgba(6, 182, 212, 0.3);
+      transition: background 0.15s, transform 0.12s;
+    }
+
+    .power-btn.playing {
+      background: var(--danger);
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(239, 68, 68, 0.32);
+    }
+
+    .step-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 16px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Controls Panel */
+    .controls-panel {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface);
+    }
+
+    .tabs-bar {
+      flex-shrink: 0;
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs-track {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+    }
+
+    .tab-btn {
+      padding: 7px 6px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .panel-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px 24px;
+      scrollbar-width: none;
+    }
+
+    .panel-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    .section-block {
+      margin-bottom: 15px;
+    }
+
+    .section-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .wave-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+
+    .choice-btn {
+      padding: 9px 6px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      transition: all 0.15s;
+    }
+
+    .choice-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Sliders */
+    .slider-group {
+      margin-bottom: 14px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .slider-val {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg-surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.18);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg-surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Presets Grid */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .preset-card {
+      position: relative;
+      padding: 10px;
+      border-radius: 13px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      text-align: left;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+
+    .preset-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .preset-hz {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preset-name {
+      font-size: 12px;
+      font-weight: 700;
+      margin-top: 2px;
+    }
+
+    .preset-del {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.55);
+      color: #fff;
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preset-del:hover {
+      background: var(--danger);
+    }
+
+    /* Cards & Save */
+    .card-box {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .save-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-save {
+      height: 40px;
+      padding: 0 16px;
+      border-radius: 11px;
+      background: var(--accent);
+      color: #09090b;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* Sweep Controls */
+    .sweep-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .num-field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .num-field label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .num-input {
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 10px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      outline: none;
+    }
+
+    .btn-secondary-full {
+      width: 100%;
+      height: 42px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-secondary-full.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(64px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -12px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--text-main);
+      color: var(--bg-app);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    /* Desktop Layout */
+    @media (min-width: 900px) {
+      .workspace {
+        flex-direction: row;
+      }
+      .stage {
+        flex: 1;
+        border-bottom: none;
+        border-right: 1px solid var(--border);
+        justify-content: center;
+        padding: 24px;
+      }
+      .scope-wrap {
+        height: 260px;
+      }
+      .controls-panel {
+        width: 410px;
+        flex-shrink: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <path d="M2 12c2.5-6 5-6 7.5 0s5 6 7.5 0 5-6 5 0"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Frequency Generator</div>
+          <div class="brand-sub">Web Audio Tone Synth</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnMute" class="icon-btn tap" title="Toggle Mute">
+          <svg id="iconVolOn" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+          </svg>
+          <svg id="iconVolOff" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+            <line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/>
+          </svg>
+        </button>
+
+        <button id="btnTheme" class="icon-btn tap" title="Toggle Dark/Light Theme">
+          <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg id="iconMoon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Oscilloscope & Transport Stage -->
+      <section class="stage">
+        <div class="scope-wrap">
+          <canvas id="scopeCanvas"></canvas>
+          <div class="freq-readout">
+            <span id="freqNum" class="freq-num">440.0</span>
+            <span class="freq-unit">Hz</span>
+          </div>
+          <div id="notePill" class="note-pill">A4 • 0¢</div>
+        </div>
+
+        <div class="transport-row">
+          <button id="btnStepDown" class="step-btn tap" title="-1 Hz">-1</button>
+          <button id="btnPower" class="power-btn tap">
+            <svg id="iconPlay" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+            <svg id="iconStop" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="4" y="4" width="16" height="16" rx="2"/>
+            </svg>
+            <span id="txtPower">PLAY TONE</span>
+          </button>
+          <button id="btnStepUp" class="step-btn tap" title="+1 Hz">+1</button>
+        </div>
+      </section>
+
+      <!-- Controls Panel -->
+      <aside class="controls-panel">
+        <div class="tabs-bar">
+          <div class="tabs-track">
+            <button data-tab="synth" class="tab-btn active">Synth</button>
+            <button data-tab="presets" class="tab-btn">Presets</button>
+            <button data-tab="sweep" class="tab-btn">Sweep</button>
+          </div>
+        </div>
+
+        <div class="panel-scroll">
+          <!-- TAB 1: SYNTH -->
+          <div id="tab-synth" class="tab-panel">
+            <div class="section-block">
+              <span class="section-label">Waveform</span>
+              <div class="wave-grid">
+                <button data-wave="sine" class="choice-btn wave-btn tap active">Sine</button>
+                <button data-wave="triangle" class="choice-btn wave-btn tap">Triangle</button>
+                <button data-wave="square" class="choice-btn wave-btn tap">Square</button>
+                <button data-wave="sawtooth" class="choice-btn wave-btn tap">Saw</button>
+              </div>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Frequency (Logarithmic)</span>
+                <span id="valFreq" class="slider-val">440.0 Hz</span>
+              </div>
+              <input id="slFreq" type="range" min="0" max="1000" step="1" value="448" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Volume / Gain</span>
+                <span id="valVol" class="slider-val">35%</span>
+              </div>
+              <input id="slVol" type="range" min="0" max="100" step="1" value="35" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Stereo Pan</span>
+                <span id="valPan" class="slider-val">Center</span>
+              </div>
+              <input id="slPan" type="range" min="-100" max="100" step="1" value="0" />
+            </div>
+
+            <div class="card-box">
+              <div style="font-size:12px; font-weight:700;">Save Custom Tone</div>
+              <div class="save-row">
+                <input id="inputPresetName" type="text" maxlength="24" class="text-input" placeholder="e.g. Sub Bass 60Hz" />
+                <button id="btnSavePreset" class="btn-save tap">Save</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: PRESETS -->
+          <div id="tab-presets" class="tab-panel hidden">
+            <div id="presetsGrid" class="presets-grid"></div>
+          </div>
+
+          <!-- TAB 3: SWEEP -->
+          <div id="tab-sweep" class="tab-panel hidden">
+            <div class="card-box">
+              <span class="section-label">Frequency Sweep Range</span>
+              <div class="sweep-row">
+                <div class="num-field">
+                  <label for="sweepStart">Start (Hz)</label>
+                  <input id="sweepStart" type="number" class="num-input" min="20" max="19000" value="100" />
+                </div>
+                <div class="num-field">
+                  <label for="sweepEnd">End (Hz)</label>
+                  <input id="sweepEnd" type="number" class="num-input" min="30" max="20000" value="2000" />
+                </div>
+              </div>
+              <div class="slider-group" style="margin-bottom:0;">
+                <div class="slider-head">
+                  <span>Duration</span>
+                  <span id="valSweepDur" class="slider-val">6s</span>
+                </div>
+                <input id="slSweepDur" type="range" min="2" max="20" step="1" value="6" />
+              </div>
+            </div>
+
+            <button id="btnToggleSweep" class="btn-secondary-full tap">
+              Start Frequency Sweep
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">Ready</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ==========================================
+      // 1. BUILT-IN PRESETS & STATE
+      // ==========================================
+      const BUILTIN_PRESETS = [
+        { id: 'f1', name: 'Sub Bass', freq: 60, wave: 'sine' },
+        { id: 'f2', name: 'Earthing Hum', freq: 110, wave: 'sine' },
+        { id: 'f3', name: 'Solfeggio', freq: 528, wave: 'sine' },
+        { id: 'f4', name: 'Concert A4', freq: 440, wave: 'sine' },
+        { id: 'f5', name: 'Middle C4', freq: 261.63, wave: 'triangle' },
+        { id: 'f6', name: 'Test Tone', freq: 1000, wave: 'sine' },
+        { id: 'f7', name: '8-Bit Lead', freq: 880, wave: 'square' },
+        { id: 'f8', name: 'Hearing High', freq: 12000, wave: 'sine' },
+      ];
+
+      const state = {
+        freq: 440,
+        wave: 'sine',
+        volume: 0.35,
+        pan: 0,
+        muted: false,
+        sweepStart: 100,
+        sweepEnd: 2000,
+        sweepDuration: 6,
+        activePresetId: 'f4',
+      };
+
+      let customPresets = [];
+      let audioCtx = null;
+      let osc = null;
+      let gainNode = null;
+      let panNode = null;
+      let analyser = null;
+      let isPlaying = false;
+
+      let sweepActive = false;
+      let sweepFrame = null;
+      let sweepStartTime = 0;
+
+      let scopePhase = 0;
+      let toastTimer = null;
+
+      const MIN_FREQ = 20;
+      const MAX_FREQ = 20000;
+
+      const canvas = document.getElementById('scopeCanvas');
+      const ctx = canvas.getContext('2d');
+      const slFreq = document.getElementById('slFreq');
+      const slVol = document.getElementById('slVol');
+      const slPan = document.getElementById('slPan');
+
+      // ==========================================
+      // 2. LOGARITHMIC FREQ MAPPING & NOTE NAME
+      // ==========================================
+      function sliderToFreq(pos) {
+        const t = pos / 1000;
+        return MIN_FREQ * Math.pow(MAX_FREQ / MIN_FREQ, t);
+      }
+
+      function freqToSlider(freq) {
+        const clamped = Math.max(MIN_FREQ, Math.min(MAX_FREQ, freq));
+        return Math.round((Math.log(clamped / MIN_FREQ) / Math.log(MAX_FREQ / MIN_FREQ)) * 1000);
+      }
+
+      function freqToNote(freq) {
+        const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const midi = 69 + 12 * Math.log2(freq / 440);
+        const rounded = Math.round(midi);
+        const cents = Math.round((midi - rounded) * 100);
+        const name = noteNames[((rounded % 12) + 12) % 12];
+        const octave = Math.floor(rounded / 12) - 1;
+        const sign = cents > 0 ? '+' : '';
+        return `${name}${octave} • ${sign}${cents}¢`;
+      }
+
+      // ==========================================
+      // 3. INDEXEDDB FOR CUSTOM PRESETS
+      // ==========================================
+      const DB_NAME = 'FreqGenDB_v1';
+      const STORE_NAME = 'presets';
+
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function loadCustomPresets() {
+        try {
+          const db = await openDB();
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).getAll();
+          return new Promise((resolve) => {
+            req.onsuccess = () => {
+              customPresets = (req.result || []).sort((a, b) => b.createdAt - a.createdAt);
+              resolve(customPresets);
+            };
+            req.onerror = () => resolve([]);
+          });
+        } catch {
+          return [];
+        }
+      }
+
+      async function saveCustomPreset(item) {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(item);
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function deleteCustomPreset(id) {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      // ==========================================
+      // 4. WEB AUDIO SYNTHESIS
+      // ==========================================
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 2048;
+
+          gainNode = audioCtx.createGain();
+          gainNode.gain.value = 0;
+
+          if (audioCtx.createStereoPanner) {
+            panNode = audioCtx.createStereoPanner();
+            panNode.pan.value = state.pan;
+            gainNode.connect(panNode);
+            panNode.connect(analyser);
+          } else {
+            gainNode.connect(analyser);
+          }
+          analyser.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+      }
+
+      function startTone() {
+        ensureAudio();
+        stopOscOnly();
+
+        osc = audioCtx.createOscillator();
+        osc.type = state.wave;
+        osc.frequency.setValueAtTime(state.freq, audioCtx.currentTime);
+        osc.connect(gainNode);
+
+        const now = audioCtx.currentTime;
+        const targetGain = state.muted ? 0 : state.volume * 0.5;
+        gainNode.gain.cancelScheduledValues(now);
+        gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+        gainNode.gain.linearRampToValueAtTime(targetGain, now + 0.03);
+
+        osc.start(now);
+        isPlaying = true;
+        updatePowerUI();
+      }
+
+      function stopOscOnly() {
+        if (osc) {
+          try {
+            osc.stop();
+            osc.disconnect();
+          } catch {}
+          osc = null;
+        }
+      }
+
+      function stopTone() {
+        stopSweep();
+        if (gainNode && audioCtx) {
+          const now = audioCtx.currentTime;
+          gainNode.gain.cancelScheduledValues(now);
+          gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+          gainNode.gain.linearRampToValueAtTime(0, now + 0.025);
+        }
+        setTimeout(() => {
+          if (!isPlaying) stopOscOnly();
+        }, 40);
+        isPlaying = false;
+        updatePowerUI();
+      }
+
+      function syncAudioParams() {
+        if (!audioCtx || !gainNode) return;
+        const now = audioCtx.currentTime;
+        if (osc) {
+          osc.type = state.wave;
+          osc.frequency.setTargetAtTime(state.freq, now, 0.015);
+        }
+        const targetGain = state.muted ? 0 : state.volume * 0.5;
+        gainNode.gain.setTargetAtTime(targetGain, now, 0.02);
+        if (panNode) {
+          panNode.pan.setTargetAtTime(state.pan, now, 0.02);
+        }
+      }
+
+      // ==========================================
+      // 5. FREQUENCY SWEEP
+      // ==========================================
+      function stopSweep() {
+        sweepActive = false;
+        if (sweepFrame) cancelAnimationFrame(sweepFrame);
+        sweepFrame = null;
+        document.getElementById('btnToggleSweep').textContent = 'Start Frequency Sweep';
+        document.getElementById('btnToggleSweep').classList.remove('active');
+      }
+
+      function startSweep() {
+        const startF = Math.max(MIN_FREQ, Math.min(MAX_FREQ, parseFloat(document.getElementById('sweepStart').value) || 100));
+        const endF = Math.max(MIN_FREQ, Math.min(MAX_FREQ, parseFloat(document.getElementById('sweepEnd').value) || 2000));
+        state.sweepStart = startF;
+        state.sweepEnd = endF;
+
+        sweepActive = true;
+        sweepStartTime = performance.now();
+        document.getElementById('btnToggleSweep').textContent = 'Stop Sweep';
+        document.getElementById('btnToggleSweep').classList.add('active');
+
+        state.freq = startF;
+        syncUI();
+        if (!isPlaying) startTone();
+
+        const step = (now) => {
+          if (!sweepActive) return;
+          const elapsed = (now - sweepStartTime) / 1000;
+          const t = Math.min(1, elapsed / state.sweepDuration);
+          state.freq = startF * Math.pow(endF / startF, t);
+          syncUI();
+          syncAudioParams();
+
+          if (t >= 1) {
+            stopSweep();
+            showToast('Sweep complete');
+            return;
+          }
+          sweepFrame = requestAnimationFrame(step);
+        };
+        sweepFrame = requestAnimationFrame(step);
+      }
+
+      // ==========================================
+      // 6. LIVE OSCILLOSCOPE
+      // ==========================================
+      let waveBuf = new Uint8Array(1024);
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.max(240, Math.round(rect.width * dpr));
+        canvas.height = Math.max(100, Math.round(rect.height * dpr));
+      }
+
+      function drawScope() {
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.fillStyle = '#09090b';
+        ctx.fillRect(0, 0, w, h);
+
+        // Center grid line
+        ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(0, h / 2);
+        ctx.lineTo(w, h / 2);
+        ctx.stroke();
+
+        ctx.save();
+        ctx.strokeStyle = isPlaying ? '#22d3ee' : '#52525b';
+        ctx.lineWidth = Math.max(2, w * 0.004);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        if (isPlaying) {
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = '#06b6d4';
+        }
+
+        ctx.beginPath();
+        if (analyser && isPlaying && !state.muted) {
+          if (waveBuf.length !== analyser.fftSize) waveBuf = new Uint8Array(analyser.fftSize);
+          analyser.getByteTimeDomainData(waveBuf);
+          const step = w / waveBuf.length;
+          for (let i = 0; i < waveBuf.length; i++) {
+            const v = (waveBuf[i] - 128) / 128;
+            const y = h / 2 + v * h * 0.42;
+            if (i === 0) ctx.moveTo(0, y);
+            else ctx.lineTo(i * step, y);
+          }
+        } else {
+          scopePhase += 0.04;
+          const cycles = 2.5;
+          for (let x = 0; x <= w; x += 2) {
+            const t = (x / w) * Math.PI * 2 * cycles + scopePhase;
+            let v = Math.sin(t);
+            if (state.wave === 'square') v = v >= 0 ? 0.85 : -0.85;
+            else if (state.wave === 'triangle') v = (2 / Math.PI) * Math.asin(Math.sin(t));
+            else if (state.wave === 'sawtooth') v = 2 * ((t / (Math.PI * 2)) % 1) - 1;
+            const y = h / 2 - v * h * 0.34;
+            if (x === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        requestAnimationFrame(drawScope);
+      }
+
+      // ==========================================
+      // 7. UI SYNC & PRESETS RENDER
+      // ==========================================
+      function updatePowerUI() {
+        const btn = document.getElementById('btnPower');
+        btn.classList.toggle('playing', isPlaying);
+        document.getElementById('iconPlay').classList.toggle('hidden', isPlaying);
+        document.getElementById('iconStop').classList.toggle('hidden', !isPlaying);
+        document.getElementById('txtPower').textContent = isPlaying ? 'STOP TONE' : 'PLAY TONE';
+      }
+
+      function syncUI() {
+        const fText = state.freq >= 1000 ? (state.freq / 1000).toFixed(2) + 'k' : state.freq.toFixed(1);
+        document.getElementById('freqNum').textContent = fText;
+        document.getElementById('valFreq').textContent = `${state.freq.toFixed(1)} Hz`;
+        document.getElementById('notePill').textContent = freqToNote(state.freq);
+
+        slFreq.value = freqToSlider(state.freq);
+        slVol.value = Math.round(state.volume * 100);
+        document.getElementById('valVol').textContent = `${Math.round(state.volume * 100)}%`;
+
+        slPan.value = Math.round(state.pan * 100);
+        document.getElementById('valPan').textContent =
+          state.pan === 0 ? 'Center' : (state.pan < 0 ? `L ${Math.abs(Math.round(state.pan * 100))}%` : `R ${Math.round(state.pan * 100)}%`);
+
+        document.querySelectorAll('.wave-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.wave === state.wave);
+        });
+      }
+
+      function renderPresetsGrid() {
+        const all = [...customPresets, ...BUILTIN_PRESETS];
+        document.getElementById('presetsGrid').innerHTML = all.map(p => {
+          const active = state.activePresetId === p.id;
+          return `
+            <div data-pid="${p.id}" class="preset-card tap ${active ? 'active' : ''}">
+              ${p.isCustom ? `<button data-del-id="${p.id}" class="preset-del" title="Delete">✕</button>` : ''}
+              <div class="preset-hz">${Number(p.freq).toFixed(p.freq % 1 === 0 ? 0 : 1)} Hz</div>
+              <div class="preset-name">${p.name}</div>
+              <div style="font-size:10px; color:var(--text-muted); text-transform:capitalize;">${p.wave}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('iconSun').classList.toggle('hidden', theme === 'light');
+        document.getElementById('iconMoon').classList.toggle('hidden', theme === 'dark');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#09090b' : '#f4f4f8');
+      }
+
+      // ==========================================
+      // 8. EVENTS
+      // ==========================================
+      function initEvents() {
+        window.addEventListener('resize', resizeCanvas);
+
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
+          });
+        });
+
+        // Power & Step Buttons
+        document.getElementById('btnPower').addEventListener('click', () => {
+          if (isPlaying) stopTone();
+          else startTone();
+        });
+
+        document.getElementById('btnStepDown').addEventListener('click', () => {
+          stopSweep();
+          state.freq = Math.max(MIN_FREQ, state.freq - 1);
+          state.activePresetId = null;
+          syncUI();
+          syncAudioParams();
+          renderPresetsGrid();
+        });
+
+        document.getElementById('btnStepUp').addEventListener('click', () => {
+          stopSweep();
+          state.freq = Math.min(MAX_FREQ, state.freq + 1);
+          state.activePresetId = null;
+          syncUI();
+          syncAudioParams();
+          renderPresetsGrid();
+        });
+
+        // Waveforms
+        document.querySelectorAll('.wave-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.wave = btn.dataset.wave;
+            state.activePresetId = null;
+            syncUI();
+            syncAudioParams();
+            renderPresetsGrid();
+          });
+        });
+
+        // Sliders
+        slFreq.addEventListener('input', (e) => {
+          stopSweep();
+          state.freq = sliderToFreq(parseInt(e.target.value, 10));
+          state.activePresetId = null;
+          syncUI();
+          syncAudioParams();
+          renderPresetsGrid();
+        });
+
+        slVol.addEventListener('input', (e) => {
+          state.volume = parseInt(e.target.value, 10) / 100;
+          if (state.volume > 0 && state.muted) state.muted = false;
+          syncMuteUI();
+          syncUI();
+          syncAudioParams();
+        });
+
+        slPan.addEventListener('input', (e) => {
+          state.pan = parseInt(e.target.value, 10) / 100;
+          syncUI();
+          syncAudioParams();
+        });
+
+        // Mute
+        function syncMuteUI() {
+          document.getElementById('iconVolOn').classList.toggle('hidden', state.muted);
+          document.getElementById('iconVolOff').classList.toggle('hidden', !state.muted);
+        }
+
+        document.getElementById('btnMute').addEventListener('click', () => {
+          state.muted = !state.muted;
+          syncMuteUI();
+          syncAudioParams();
+          showToast(state.muted ? 'Muted' : 'Unmuted');
+        });
+
+        // Presets Grid
+        document.getElementById('presetsGrid').addEventListener('click', async (e) => {
+          const del = e.target.closest('.preset-del');
+          if (del) {
+            e.stopPropagation();
+            await deleteCustomPreset(del.dataset.delId);
+            await loadCustomPresets();
+            renderPresetsGrid();
+            showToast('Preset deleted');
+            return;
+          }
+          const card = e.target.closest('.preset-card');
+          if (!card) return;
+          const found = [...customPresets, ...BUILTIN_PRESETS].find(p => String(p.id) === String(card.dataset.pid));
+          if (!found) return;
+          stopSweep();
+          state.freq = found.freq;
+          state.wave = found.wave;
+          state.activePresetId = found.id;
+          syncUI();
+          syncAudioParams();
+          renderPresetsGrid();
+          if (!isPlaying) startTone();
+        });
+
+        // Save Preset
+        document.getElementById('btnSavePreset').addEventListener('click', async () => {
+          const input = document.getElementById('inputPresetName');
+          const name = input.value.trim();
+          if (!name) {
+            showToast('Enter a preset name');
+            input.focus();
+            return;
+          }
+          const item = {
+            id: 'custom-' + Date.now(),
+            name,
+            freq: state.freq,
+            wave: state.wave,
+            isCustom: true,
+            createdAt: Date.now(),
+          };
+          await saveCustomPreset(item);
+          await loadCustomPresets();
+          state.activePresetId = item.id;
+          input.value = '';
+          renderPresetsGrid();
+          showToast(`Saved "${name}"`);
+        });
+
+        // Sweep Controls
+        document.getElementById('slSweepDur').addEventListener('input', (e) => {
+          state.sweepDuration = parseInt(e.target.value, 10);
+          document.getElementById('valSweepDur').textContent = `${state.sweepDuration}s`;
+        });
+
+        document.getElementById('btnToggleSweep').addEventListener('click', () => {
+          if (sweepActive) stopSweep();
+          else startSweep();
+        });
+
+        // Theme
+        document.getElementById('btnTheme').addEventListener('click', () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          try { localStorage.setItem('freqgen_theme', next); } catch {}
+        });
+      }
+
+      // ==========================================
+      // 9. BOOTSTRAP
+      // ==========================================
+      async function init() {
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('freqgen_theme') || 'dark'; } catch {}
+        applyTheme(savedTheme);
+
+        await loadCustomPresets();
+        initEvents();
+        syncUI();
+        renderPresetsGrid();
+        resizeCanvas();
+        drawScope();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

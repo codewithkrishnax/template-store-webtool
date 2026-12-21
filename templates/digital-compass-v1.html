@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07090f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Digital Compass</title>
+  <style>
+    :root {
+      --bg-app: #07090f;
+      --bg-surface: #0e121d;
+      --bg-elevated: #161c2c;
+      --border: #232b40;
+      --border-strong: #344161;
+      --text-main: #f3f6fc;
+      --text-muted: #8f9bb3;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --north: #ef4444;
+      --target: #f59e0b;
+      --ok: #10b981;
+      --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.55);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --radius-sm: 11px;
+      --radius-md: 16px;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #eef2f8;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f3f6fb;
+      --border: #dce3ef;
+      --border-strong: #c2cde0;
+      --text-main: #0f172a;
+      --text-muted: #5a677e;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --shadow-lg: 0 14px 32px rgba(15, 23, 42, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button, input { font-family: inherit; color: inherit; }
+    button { border: none; background: none; cursor: pointer; }
+    .tap:active { transform: scale(0.95); }
+    .hidden { display: none !important; }
+
+    .app-shell {
+      height: 100dvh;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    .app-header {
+      flex-shrink: 0;
+      height: 58px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #38bdf8, #2563eb);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+    }
+
+    .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; }
+    .brand-sub { font-size: 11px; color: var(--text-muted); font-weight: 500; }
+
+    .header-actions { display: flex; align-items: center; gap: 8px; }
+
+    .icon-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+
+    .icon-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .main-area {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      padding: 12px 14px 14px;
+      gap: 12px;
+      overflow-y: auto;
+      scrollbar-width: none;
+    }
+    .main-area::-webkit-scrollbar { display: none; }
+
+    .style-bar {
+      flex-shrink: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+      padding: 4px;
+      border-radius: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+    }
+
+    .style-btn {
+      padding: 8px 6px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+
+    .style-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .dial-stage {
+      position: relative;
+      flex: 1;
+      min-height: 290px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 24px;
+      background: radial-gradient(circle at 50% 42%, var(--bg-elevated), var(--bg-surface) 72%);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      padding: 16px;
+      overflow: hidden;
+    }
+
+    .compass-wrap {
+      position: relative;
+      width: min(76vw, 310px);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #compassCanvas { width: 100%; height: 100%; display: block; }
+
+    .center-readout {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .heading-deg {
+      font-size: 42px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .heading-cardinal {
+      margin-top: 4px;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+    }
+
+    .target-delta {
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--target);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .sensor-strip {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    /* No backdrop-filter: it was expensive on every FPS text update */
+    .status-chip {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(9, 12, 20, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #f3f6fc;
+      font-size: 10.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--target); }
+    .dot.live { background: var(--ok); box-shadow: 0 0 8px var(--ok); }
+
+    .action-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .action-btn {
+      height: 42px;
+      border-radius: 13px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s;
+    }
+
+    .action-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tele-card {
+      padding: 11px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+    }
+
+    .tele-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .tele-val {
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .modal-root {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .modal-root.open .modal-backdrop { opacity: 1; }
+
+    .modal-sheet {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      padding: 16px 20px calc(22px + var(--safe-bottom));
+      box-shadow: var(--shadow-lg);
+      transform: translateY(100%);
+      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .modal-root.open .modal-sheet { transform: translateY(0); }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      margin: 0 auto 14px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .field-row { display: flex; gap: 8px; margin-top: 10px; }
+
+    .num-input {
+      flex: 1;
+      height: 42px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+
+    .btn-primary {
+      height: 42px;
+      padding: 0 18px;
+      border-radius: 11px;
+      background: var(--accent);
+      color: #07090f;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+
+    .cal-steps {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-muted);
+    }
+
+    .cal-steps li {
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(66px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -12px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--text-main);
+      color: var(--bg-app);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 80;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3">
+            <circle cx="12" cy="12" r="9"/>
+            <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" fill="currentColor" stroke="none"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Digital Compass</div>
+          <div class="brand-sub">60fps Magnetometer Lab</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnEnableSensor" class="icon-btn tap active" title="Enable Compass Sensor">
+          <span id="txtSensorBtn">Enable</span>
+        </button>
+
+        <button id="btnTheme" class="icon-btn tap" title="Toggle Dark/Light Theme">
+          <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg id="iconMoon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <main class="main-area">
+      <div class="style-bar">
+        <button data-compass="radar" class="style-btn tap active">1. Radar HUD</button>
+        <button data-compass="classic" class="style-btn tap">2. Classic Rose</button>
+        <button data-compass="gyro" class="style-btn tap">3. Gyro Ring</button>
+      </div>
+
+      <section class="dial-stage">
+        <div class="sensor-strip">
+          <div class="status-chip">
+            <span id="sensorDot" class="dot"></span>
+            <span id="sensorLabel">Sensor Pending</span>
+          </div>
+          <div id="fpsChip" class="status-chip">60 FPS</div>
+        </div>
+
+        <div class="compass-wrap">
+          <canvas id="compassCanvas"></canvas>
+          <div class="center-readout">
+            <div id="headingDeg" class="heading-deg">0°</div>
+            <div id="headingCardinal" class="heading-cardinal">N</div>
+            <div id="targetDelta" class="target-delta hidden">Target: 0°</div>
+          </div>
+        </div>
+      </section>
+
+      <div class="action-row">
+        <button id="btnLockTarget" class="action-btn tap"><span>Lock Bearing</span></button>
+        <button id="btnQibla" class="action-btn tap"><span>Qibla Dir</span></button>
+        <button id="btnCalibrate" class="action-btn tap"><span>Calibrate</span></button>
+      </div>
+
+      <div >
+       
+        <div class="tele-card" style="text-align:center">
+          <div class="tele-label">Pitch / Roll</div>
+          <div id="tiltVals" class="tele-val" >0° / 0°</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <div id="targetModal" class="modal-root hidden">
+    <div id="targetBackdrop" class="modal-backdrop"></div>
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div style="font-size:16px; font-weight:800;">Target Bearing Lock</div>
+        <button id="btnCloseTarget" class="icon-btn tap" style="border-radius:50%; width:32px; height:32px; padding:0;">✕</button>
+      </div>
+      <p style="font-size:12px; color:var(--text-muted);">Set a custom azimuth (0–360°) or lock your current direction.</p>
+      <div class="field-row">
+        <input id="inputBearing" type="number" min="0" max="360" class="num-input" placeholder="0 - 360°" />
+        <button id="btnApplyBearing" class="btn-primary tap">Lock</button>
+      </div>
+      <div class="field-row">
+        <button id="btnLockCurrent" class="icon-btn tap" style="flex:1; height:40px;">Lock Current Heading</button>
+        <button id="btnClearTarget" class="icon-btn tap" style="height:40px; color:var(--north);">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="calModal" class="modal-root hidden">
+    <div id="calBackdrop" class="modal-backdrop"></div>
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div style="font-size:16px; font-weight:800;">Compass Calibration</div>
+        <button id="btnCloseCal" class="icon-btn tap" style="border-radius:50%; width:32px; height:32px; padding:0;">✕</button>
+      </div>
+      <ul class="cal-steps">
+        <li><strong>1. Figure-8 Motion:</strong> Wave your phone in a smooth figure-8 pattern across all three axes.</li>
+        <li><strong>2. Avoid Magnets:</strong> Step away from metal cases, speakers, car mounts, and cables.</li>
+        <li><strong>3. Level Hold:</strong> Hold the phone flat for true horizontal azimuth accuracy.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Ready</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ==========================================
+      // 1. STATE, CONSTANTS, CACHED DOM
+      // ==========================================
+      const CARDINALS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+      const POINTER_COLOR = '#f59e0b';
+      const D2R = Math.PI / 180;
+
+      const $ = (id) => document.getElementById(id);
+      const elDeg = $('headingDeg');
+      const elCard = $('headingCardinal');
+      const elTilt = $('tiltVals');
+      const elDelta = $('targetDelta');
+      const elFps = $('fpsChip');
+      const elDot = $('sensorDot');
+      const elLabel = $('sensorLabel');
+      const elGps = $('gpsCoords');
+      const elSensorBtnTxt = $('txtSensorBtn');
+
+      const state = {
+        style: 'radar',
+        heading: 0,
+        targetHeading: 0,
+        targetBearing: null,
+        targetLabel: '',
+        pitch: 0,
+        targetPitch: 0,
+        roll: 0,
+        targetRoll: 0,
+        accuracy: null,
+        sensorLive: false,
+        gpsLat: null,
+        gpsLon: null,
+      };
+
+      let toastTimer = null;
+      let fallbackAngle = 0;
+      let lastSensorTime = 0;
+      let lastFrameTime = performance.now();
+      let fpsAccum = 0;
+      let fpsFrames = 0;
+      let lastDegText = '';
+      let lastCardText = '';
+      let lastDeltaText = '';
+      let lastTiltText = '';
+      let lastDeltaHidden = true;
+
+      let sensorsAttached = false;
+      let absoluteSeen = false;
+
+      // Offscreen dial cache
+      const dialCache = document.createElement('canvas');
+      const dialCtx = dialCache.getContext('2d');
+      let dialDirty = true;
+      let dialSize = 0;
+
+      const canvas = $('compassCanvas');
+      const ctx = canvas.getContext('2d', { alpha: true });
+
+      // ==========================================
+      // 2. ANGLE & GEO MATH
+      // ==========================================
+      function normalizeDeg(deg) {
+        return ((deg % 360) + 360) % 360;
+      }
+
+      function shortestAngleDiff(current, target) {
+        return ((target - current + 540) % 360) - 180;
+      }
+
+      function degToCardinal(deg) {
+        return CARDINALS[Math.round(normalizeDeg(deg) / 45) % 8];
+      }
+
+      function calculateQiblaBearing(lat, lon) {
+        const kaabaLat = 21.4225 * D2R;
+        const kaabaLon = 39.8262 * D2R;
+        const phi = lat * D2R;
+        const lambda = lon * D2R;
+        const y = Math.sin(kaabaLon - lambda);
+        const x = Math.cos(phi) * Math.tan(kaabaLat) - Math.sin(phi) * Math.cos(kaabaLon - lambda);
+        return normalizeDeg((Math.atan2(y, x) * 180) / Math.PI);
+      }
+
+      // Tilt-compensated compass heading from alpha/beta/gamma (W3C method)
+      function tiltCompensatedHeading(alpha, beta, gamma) {
+        const x = (beta || 0) * D2R;
+        const y = (gamma || 0) * D2R;
+        const z = (alpha || 0) * D2R;
+        const cY = Math.cos(y), cZ = Math.cos(z);
+        const sX = Math.sin(x), sY = Math.sin(y), sZ = Math.sin(z);
+        const Vx = -cZ * sY - sZ * sX * cY;
+        const Vy = -sZ * sY + cZ * sX * cY;
+        let h = Math.atan2(Vx, Vy);
+        if (h < 0) h += 2 * Math.PI;
+        return h / D2R;
+      }
+
+      // ==========================================
+      // 3. DEVICEORIENTATION & GEOLOCATION
+      // ==========================================
+      function getScreenAngle() {
+        return (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+      }
+
+      function applyReading(e, heading) {
+        state.targetHeading = normalizeDeg(heading + getScreenAngle());
+        if (!state.sensorLive) {
+          state.sensorLive = true;
+          // Snap on first real reading so the dial doesn't sweep from the demo angle
+          state.heading = state.targetHeading;
+        }
+        lastSensorTime = performance.now();
+        updateSensorBadge();
+        if (typeof e.beta === 'number') state.targetPitch = e.beta;
+        if (typeof e.gamma === 'number') state.targetRoll = e.gamma;
+      }
+
+      // Android: true-north absolute event
+      function handleAbsolute(e) {
+        if (typeof e.alpha !== 'number' || isNaN(e.alpha)) return;
+        absoluteSeen = true;
+        applyReading(e, tiltCompensatedHeading(e.alpha, e.beta, e.gamma));
+      }
+
+      // iOS (webkitCompassHeading) and fallback. Relative-only alpha is ignored
+      // because it has no north reference.
+      function handleOrientation(e) {
+        if (typeof e.webkitCompassHeading === 'number' && !isNaN(e.webkitCompassHeading)) {
+          if (typeof e.webkitCompassAccuracy === 'number' && e.webkitCompassAccuracy > 0) {
+            state.accuracy = Math.round(e.webkitCompassAccuracy);
+          }
+          applyReading(e, e.webkitCompassHeading);
+        } else if (!absoluteSeen && e.absolute === true && typeof e.alpha === 'number' && !isNaN(e.alpha)) {
+          applyReading(e, tiltCompensatedHeading(e.alpha, e.beta, e.gamma));
+        } else {
+          // Still track tilt for the Pitch/Roll card
+          if (typeof e.beta === 'number') state.targetPitch = e.beta;
+          if (typeof e.gamma === 'number') state.targetRoll = e.gamma;
+        }
+      }
+
+      function attachSensors() {
+        if (sensorsAttached) return;
+        sensorsAttached = true;
+        window.addEventListener('deviceorientationabsolute', handleAbsolute, true);
+        window.addEventListener('deviceorientation', handleOrientation, true);
+      }
+
+      async function requestSensorPermission() {
+        try {
+          if (typeof DeviceOrientationEvent !== 'undefined' &&
+              typeof DeviceOrientationEvent.requestPermission === 'function') {
+            const res = await DeviceOrientationEvent.requestPermission();
+            if (res === 'granted') {
+              attachSensors();
+              showToast('Compass sensor enabled');
+              elSensorBtnTxt.textContent = 'Live';
+            } else {
+              showToast('Sensor permission denied');
+            }
+          } else {
+            attachSensors();
+            showToast('Listening for compass sensor...');
+            elSensorBtnTxt.textContent = 'Live';
+          }
+        } catch {
+          showToast('Sensor unavailable on this device');
+        }
+      }
+
+      function initGeolocation() {
+        if (!navigator.geolocation) {
+          elGps.textContent = 'Unavailable';
+          return;
+        }
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            state.gpsLat = pos.coords.latitude;
+            state.gpsLon = pos.coords.longitude;
+            elGps.textContent = `${state.gpsLat.toFixed(4)}°, ${state.gpsLon.toFixed(4)}°`;
+          },
+          () => { elGps.textContent = 'Location off'; },
+          { enableHighAccuracy: true, timeout: 8000 }
+        );
+      }
+
+      function updateSensorBadge() {
+        elDot.classList.toggle('live', state.sensorLive);
+        elLabel.textContent = state.sensorLive
+          ? (state.accuracy ? `Live • ±${state.accuracy}°` : 'Sensor Live')
+          : 'Demo Motion';
+      }
+
+      // ==========================================
+      // 4. PRE-RENDERED OFFSCREEN DIALS
+      // ==========================================
+      function isLightTheme() {
+        return document.documentElement.getAttribute('data-theme') === 'light';
+      }
+
+      function rebuildDialCache(size) {
+        if (!dialDirty && dialSize === size) return;
+        dialDirty = false;
+        dialSize = size;
+
+        const light = isLightTheme();
+        dialCache.width = size;
+        dialCache.height = size;
+        const dCtx = dialCtx;
+        dCtx.clearRect(0, 0, size, size);
+
+        const cx = size / 2;
+        const cy = size / 2;
+        const r = size * 0.47;
+        const tickCol = light ? '#475569' : '#94a3b8';
+
+        if (state.style === 'radar') {
+          dCtx.strokeStyle = light ? 'rgba(15,23,42,0.16)' : 'rgba(56,189,248,0.24)';
+          dCtx.lineWidth = r * 0.036;
+          dCtx.beginPath();
+          dCtx.arc(cx, cy, r * 0.94, 0, Math.PI * 2);
+          dCtx.stroke();
+
+          [0.72, 0.50].forEach((frac) => {
+            dCtx.strokeStyle = light ? 'rgba(15,23,42,0.08)' : 'rgba(148,163,184,0.14)';
+            dCtx.lineWidth = 1.5;
+            dCtx.beginPath();
+            dCtx.arc(cx, cy, r * frac, 0, Math.PI * 2);
+            dCtx.stroke();
+          });
+
+          for (let deg = 0; deg < 360; deg += 5) {
+            const rad = (deg - 90) * D2R;
+            const isMajor = deg % 30 === 0;
+            const isCardinal = deg % 90 === 0;
+            const inner = r * (isCardinal ? 0.76 : isMajor ? 0.82 : 0.88);
+            const outer = r * 0.93;
+
+            dCtx.strokeStyle = deg === 0 ? '#ef4444' : (isMajor ? tickCol : 'rgba(148,163,184,0.34)');
+            dCtx.lineWidth = deg === 0 ? r * 0.024 : (isMajor ? r * 0.014 : r * 0.007);
+            dCtx.beginPath();
+            dCtx.moveTo(cx + Math.cos(rad) * inner, cy + Math.sin(rad) * inner);
+            dCtx.lineTo(cx + Math.cos(rad) * outer, cy + Math.sin(rad) * outer);
+            dCtx.stroke();
+          }
+
+          const labels = [
+            { t: 'N', deg: 0, col: '#ef4444' },
+            { t: 'E', deg: 90, col: light ? '#0f172a' : '#f3f6fc' },
+            { t: 'S', deg: 180, col: light ? '#0f172a' : '#f3f6fc' },
+            { t: 'W', deg: 270, col: light ? '#0f172a' : '#f3f6fc' },
+          ];
+          dCtx.font = `800 ${Math.round(r * 0.13)}px system-ui, sans-serif`;
+          dCtx.textAlign = 'center';
+          dCtx.textBaseline = 'middle';
+          labels.forEach((l) => {
+            const rad = (l.deg - 90) * D2R;
+            dCtx.fillStyle = l.col;
+            dCtx.fillText(l.t, cx + Math.cos(rad) * r * 0.65, cy + Math.sin(rad) * r * 0.65);
+          });
+        } else if (state.style === 'classic') {
+          dCtx.strokeStyle = light ? '#334155' : '#475569';
+          dCtx.lineWidth = r * 0.055;
+          dCtx.beginPath();
+          dCtx.arc(cx, cy, r * 0.92, 0, Math.PI * 2);
+          dCtx.stroke();
+
+          for (let i = 0; i < 8; i++) {
+            const rad = (i * Math.PI) / 4 - Math.PI / 2;
+            const isPrimary = i % 2 === 0;
+            const len = r * (isPrimary ? 0.78 : 0.56);
+            const wid = r * (isPrimary ? 0.14 : 0.09);
+
+            dCtx.fillStyle = i === 0 ? '#ef4444' : (isPrimary ? (light ? '#1e293b' : '#e2e8f0') : '#64748b');
+            dCtx.beginPath();
+            dCtx.moveTo(cx, cy);
+            dCtx.lineTo(cx + Math.cos(rad - 0.25) * wid, cy + Math.sin(rad - 0.25) * wid);
+            dCtx.lineTo(cx + Math.cos(rad) * len, cy + Math.sin(rad) * len);
+            dCtx.lineTo(cx + Math.cos(rad + 0.25) * wid, cy + Math.sin(rad + 0.25) * wid);
+            dCtx.closePath();
+            dCtx.fill();
+          }
+
+          for (let deg = 0; deg < 360; deg += 10) {
+            const rad = (deg - 90) * D2R;
+            const inner = r * (deg % 30 === 0 ? 0.80 : 0.86);
+            dCtx.strokeStyle = light ? '#0f172a' : '#cbd5e1';
+            dCtx.lineWidth = deg % 30 === 0 ? 2 : 1;
+            dCtx.beginPath();
+            dCtx.moveTo(cx + Math.cos(rad) * inner, cy + Math.sin(rad) * inner);
+            dCtx.lineTo(cx + Math.cos(rad) * r * 0.90, cy + Math.sin(rad) * r * 0.90);
+            dCtx.stroke();
+          }
+
+          dCtx.fillStyle = light ? '#ffffff' : '#0e121d';
+          dCtx.beginPath();
+          dCtx.arc(cx, cy, r * 0.36, 0, Math.PI * 2);
+          dCtx.fill();
+        } else {
+          // Gyro ring
+          const segs = 12;
+          for (let i = 0; i < segs; i++) {
+            const a0 = (i / segs) * Math.PI * 2 + 0.05;
+            const a1 = ((i + 1) / segs) * Math.PI * 2 - 0.05;
+            dCtx.strokeStyle = i === 0 ? '#ef4444' : (light ? 'rgba(2,132,199,0.35)' : 'rgba(56,189,248,0.35)');
+            dCtx.lineWidth = r * 0.055;
+            dCtx.beginPath();
+            dCtx.arc(cx, cy, r * 0.92, a0, a1);
+            dCtx.stroke();
+          }
+
+          dCtx.fillStyle = '#ef4444';
+          dCtx.beginPath();
+          dCtx.moveTo(cx, cy - r * 0.84);
+          dCtx.lineTo(cx + r * 0.09, cy - r * 0.36);
+          dCtx.lineTo(cx - r * 0.09, cy - r * 0.36);
+          dCtx.closePath();
+          dCtx.fill();
+
+          dCtx.fillStyle = light ? '#64748b' : '#475569';
+          dCtx.beginPath();
+          dCtx.moveTo(cx, cy + r * 0.84);
+          dCtx.lineTo(cx + r * 0.07, cy + r * 0.36);
+          dCtx.lineTo(cx - r * 0.07, cy + r * 0.36);
+          dCtx.closePath();
+          dCtx.fill();
+
+          dCtx.fillStyle = light ? '#ffffff' : '#0e121d';
+          dCtx.beginPath();
+          dCtx.arc(cx, cy, r * 0.35, 0, Math.PI * 2);
+          dCtx.fill();
+        }
+      }
+
+      // ==========================================
+      // 5. DELTA-TIMED RENDER LOOP
+      // ==========================================
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+        const size = Math.max(220, Math.round(rect.width * dpr));
+        if (canvas.width !== size || canvas.height !== size) {
+          canvas.width = size;
+          canvas.height = size;
+        }
+        rebuildDialCache(size);
+      }
+
+      function loop(now) {
+        const dt = Math.min(0.05, Math.max(0.001, (now - lastFrameTime) / 1000));
+        lastFrameTime = now;
+
+        // FPS telemetry
+        fpsAccum += dt;
+        fpsFrames++;
+        if (fpsAccum >= 0.5) {
+          elFps.textContent = `${Math.round(fpsFrames / fpsAccum)} FPS`;
+          fpsAccum = 0;
+          fpsFrames = 0;
+        }
+
+        // If the sensor stopped sending data, drop back to demo mode
+        if (state.sensorLive && now - lastSensorTime > 3000) {
+          state.sensorLive = false;
+          updateSensorBadge();
+        }
+
+        // Demo motion when no sensor data
+        if (!state.sensorLive && now - lastSensorTime > 2000) {
+          fallbackAngle = normalizeDeg(fallbackAngle + 8.5 * dt);
+          state.targetHeading = fallbackAngle;
+        }
+
+        // Frame-rate independent smoothing (lower rate = smoother)
+        const alpha = 1 - Math.exp(-10 * dt);
+        const diff = shortestAngleDiff(state.heading, state.targetHeading);
+        // Dead-band: ignore tiny sensor noise so the dial doesn't shimmer
+        const step = Math.abs(diff) < 0.4 ? 0 : diff * alpha;
+        state.heading = normalizeDeg(state.heading + step);
+        state.pitch += (state.targetPitch - state.pitch) * alpha;
+        state.roll += (state.targetRoll - state.roll) * alpha;
+
+        const size = canvas.width;
+        const cx = size / 2;
+        const cy = size / 2;
+        const r = size * 0.47;
+
+        rebuildDialCache(size);
+        ctx.clearRect(0, 0, size, size);
+
+        // Gyro horizon line
+        if (state.style === 'gyro') {
+          const pitchShift = Math.max(-0.22, Math.min(0.22, state.pitch / 180)) * r;
+          const rollRad = Math.max(-35, Math.min(35, state.roll)) * D2R;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(-rollRad);
+          ctx.strokeStyle = 'rgba(16, 185, 129, 0.45)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(-r * 0.72, pitchShift);
+          ctx.lineTo(r * 0.72, pitchShift);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Composite cached rotating dial
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(-state.heading * D2R);
+        ctx.drawImage(dialCache, -cx, -cy);
+
+        if (state.targetBearing !== null) {
+          const rad = (state.targetBearing - 90) * D2R;
+          ctx.fillStyle = POINTER_COLOR;
+          ctx.beginPath();
+          ctx.arc(Math.cos(rad) * r * 0.93, Math.sin(rad) * r * 0.93, r * 0.058, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Fixed lubber indicator (radar)
+        if (state.style === 'radar') {
+          ctx.fillStyle = '#38bdf8';
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - r * 0.99);
+          ctx.lineTo(cx - r * 0.065, cy - r * 0.85);
+          ctx.lineTo(cx + r * 0.065, cy - r * 0.85);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // DOM updates only when text changes
+        const degText = `${Math.round(state.heading) % 360}°`;
+        if (degText !== lastDegText) {
+          lastDegText = degText;
+          elDeg.textContent = degText;
+        }
+        const cardText = degToCardinal(state.heading);
+        if (cardText !== lastCardText) {
+          lastCardText = cardText;
+          elCard.textContent = cardText;
+        }
+        const tiltText = `${Math.round(state.pitch)}° / ${Math.round(state.roll)}°`;
+        if (tiltText !== lastTiltText) {
+          lastTiltText = tiltText;
+          elTilt.textContent = tiltText;
+        }
+
+        if (state.targetBearing !== null) {
+          const d = Math.round(shortestAngleDiff(state.heading, state.targetBearing));
+          const dir = d === 0 ? 'Aligned!' : (d > 0 ? `Turn R ${d}°` : `Turn L ${Math.abs(d)}°`);
+          const deltaText = `${state.targetLabel || 'Target'} ${Math.round(state.targetBearing)}° • ${dir}`;
+          if (deltaText !== lastDeltaText) {
+            lastDeltaText = deltaText;
+            elDelta.textContent = deltaText;
+          }
+          if (lastDeltaHidden) {
+            elDelta.classList.remove('hidden');
+            lastDeltaHidden = false;
+          }
+        } else if (!lastDeltaHidden) {
+          elDelta.classList.add('hidden');
+          lastDeltaHidden = true;
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      // ==========================================
+      // 6. MODALS, TOAST, THEME & EVENTS
+      // ==========================================
+      function showToast(msg) {
+        const toast = $('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2100);
+      }
+
+      function toggleModal(id, open) {
+        const el = $(id);
+        if (open) {
+          el.classList.remove('hidden');
+          requestAnimationFrame(() => el.classList.add('open'));
+        } else {
+          el.classList.remove('open');
+          setTimeout(() => el.classList.add('hidden'), 220);
+        }
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        $('iconSun').classList.toggle('hidden', theme === 'light');
+        $('iconMoon').classList.toggle('hidden', theme === 'dark');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#07090f' : '#eef2f8');
+        dialDirty = true;
+      }
+
+      function initEvents() {
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('orientationchange', () => setTimeout(resizeCanvas, 200));
+
+        document.querySelectorAll('.style-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.style = btn.dataset.compass;
+            dialDirty = true;
+            document.querySelectorAll('.style-btn').forEach((b) =>
+              b.classList.toggle('active', b.dataset.compass === state.style));
+            try { localStorage.setItem('compass_style', state.style); } catch {}
+          });
+        });
+
+        $('btnEnableSensor').addEventListener('click', requestSensorPermission);
+
+        $('btnLockTarget').addEventListener('click', () => {
+          $('inputBearing').value = state.targetBearing !== null
+            ? Math.round(state.targetBearing)
+            : Math.round(state.heading);
+          toggleModal('targetModal', true);
+        });
+        $('btnCloseTarget').addEventListener('click', () => toggleModal('targetModal', false));
+        $('targetBackdrop').addEventListener('click', () => toggleModal('targetModal', false));
+
+        $('btnApplyBearing').addEventListener('click', () => {
+          const val = parseFloat($('inputBearing').value);
+          if (isNaN(val)) return showToast('Enter a valid degree (0–360)');
+          state.targetBearing = normalizeDeg(val);
+          state.targetLabel = 'Lock';
+          $('btnLockTarget').classList.add('active');
+          $('btnQibla').classList.remove('active');
+          toggleModal('targetModal', false);
+          showToast(`Locked target at ${Math.round(state.targetBearing)}°`);
+        });
+
+        $('btnLockCurrent').addEventListener('click', () => {
+          state.targetBearing = Math.round(state.heading) % 360;
+          state.targetLabel = 'Lock';
+          $('btnLockTarget').classList.add('active');
+          $('btnQibla').classList.remove('active');
+          toggleModal('targetModal', false);
+          showToast(`Locked ${state.targetBearing}°`);
+        });
+
+        $('btnClearTarget').addEventListener('click', () => {
+          state.targetBearing = null;
+          state.targetLabel = '';
+          $('btnLockTarget').classList.remove('active');
+          $('btnQibla').classList.remove('active');
+          toggleModal('targetModal', false);
+          showToast('Target cleared');
+        });
+
+        $('btnQibla').addEventListener('click', () => {
+          if (state.gpsLat === null || state.gpsLon === null) {
+            showToast('Waiting for GPS location...');
+            initGeolocation();
+            return;
+          }
+          state.targetBearing = calculateQiblaBearing(state.gpsLat, state.gpsLon);
+          state.targetLabel = 'Qibla';
+          $('btnQibla').classList.add('active');
+          $('btnLockTarget').classList.remove('active');
+          showToast(`Qibla bearing: ${Math.round(state.targetBearing)}°`);
+        });
+
+        $('btnCalibrate').addEventListener('click', () => toggleModal('calModal', true));
+        $('btnCloseCal').addEventListener('click', () => toggleModal('calModal', false));
+        $('calBackdrop').addEventListener('click', () => toggleModal('calModal', false));
+
+        $('btnTheme').addEventListener('click', () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          try { localStorage.setItem('compass_theme', next); } catch {}
+        });
+      }
+
+      // ==========================================
+      // 7. BOOTSTRAP
+      // ==========================================
+      function init() {
+        let savedTheme = 'dark';
+        let savedStyle = 'radar';
+        try {
+          savedTheme = localStorage.getItem('compass_theme') || 'dark';
+          savedStyle = localStorage.getItem('compass_style') || 'radar';
+        } catch {}
+
+        applyTheme(savedTheme);
+        state.style = ['radar', 'classic', 'gyro'].includes(savedStyle) ? savedStyle : 'radar';
+        document.querySelectorAll('.style-btn').forEach((b) =>
+          b.classList.toggle('active', b.dataset.compass === state.style));
+
+        initEvents();
+        resizeCanvas();
+        updateSensorBadge();
+        initGeolocation();
+
+        // Android / desktop: no permission prompt needed, attach immediately.
+        // iOS: waits for the Enable button tap.
+        if (typeof DeviceOrientationEvent !== 'undefined' &&
+            typeof DeviceOrientationEvent.requestPermission !== 'function') {
+          attachSensors();
+        }
+
+        requestAnimationFrame(loop);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#07080d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Haptic Vibration Controller</title>
+  <style>
+    :root {
+      --bg-app: #07080d;
+      --bg-surface: rgba(16, 19, 30, 0.85);
+      --bg-elevated: rgba(28, 33, 50, 0.88);
+      --border: rgba(255, 255, 255, 0.1);
+      --border-strong: rgba(255, 255, 255, 0.22);
+      --text-main: #f4f6fb;
+      --text-muted: #94a0b8;
+      --accent: #f43f5e;
+      --accent-2: #a855f7;
+      --accent-soft: rgba(244, 63, 94, 0.18);
+      --ok: #10b981;
+      --warn: #f59e0b;
+      --shadow-lg: 0 20px 50px rgba(0, 0, 0, 0.6);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f3f4f8;
+      --bg-surface: rgba(255, 255, 255, 0.9);
+      --bg-elevated: rgba(238, 240, 248, 0.95);
+      --border: rgba(15, 23, 42, 0.1);
+      --border-strong: rgba(15, 23, 42, 0.22);
+      --text-main: #0f172a;
+      --text-muted: #5b6780;
+      --accent: #e11d48;
+      --accent-2: #9333ea;
+      --accent-soft: rgba(225, 29, 72, 0.12);
+      --shadow-lg: 0 16px 38px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .tap:active {
+      transform: scale(0.95);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Fullscreen Ambient Background */
+    .ambient-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      background:
+        radial-gradient(circle at 50% 38%, rgba(244, 63, 94, 0.16), transparent 52%),
+        radial-gradient(circle at 80% 85%, rgba(168, 85, 247, 0.14), transparent 48%),
+        var(--bg-app);
+      transition: background 0.3s ease;
+    }
+
+    body.vibrating .ambient-bg {
+      background:
+        radial-gradient(circle at 50% 38%, rgba(244, 63, 94, 0.34), transparent 58%),
+        radial-gradient(circle at 20% 80%, rgba(168, 85, 247, 0.24), transparent 52%),
+        var(--bg-app);
+    }
+
+    /* Fullscreen Shell */
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      height: 100dvh;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding:
+        calc(10px + var(--safe-top))
+        calc(16px + var(--safe-right))
+        calc(16px + var(--safe-bottom))
+        calc(16px + var(--safe-left));
+    }
+
+    /* Minimal Top Bar */
+    .top-bar {
+      flex-shrink: 0;
+      height: 46px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--warn);
+    }
+
+    .status-dot.supported {
+      background: var(--ok);
+      box-shadow: 0 0 8px var(--ok);
+    }
+
+    .status-dot.active {
+      background: var(--accent);
+      box-shadow: 0 0 12px var(--accent);
+    }
+
+    .icon-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+
+    /* Center Hero Vibration Pad */
+    .pad-stage {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      position: relative;
+    }
+
+    .orb-wrap {
+      position: relative;
+      width: min(68vw, 270px);
+      aspect-ratio: 1 / 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .ripple {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    body.vibrating .ripple {
+      animation: rippleOut 1.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    body.vibrating .ripple.r2 {
+      animation-delay: 0.46s;
+    }
+
+    body.vibrating .ripple.r3 {
+      animation-delay: 0.92s;
+    }
+
+    @keyframes rippleOut {
+      0% {
+        transform: scale(0.76);
+        opacity: 0.65;
+      }
+      100% {
+        transform: scale(1.42);
+        opacity: 0;
+      }
+    }
+
+    .power-orb {
+      position: relative;
+      width: 76%;
+      height: 76%;
+      border-radius: 50%;
+      background: linear-gradient(145deg, var(--bg-elevated), var(--bg-surface));
+      border: 2px solid var(--border-strong);
+      box-shadow: var(--shadow-lg), inset 0 2px 12px rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      color: var(--text-main);
+      touch-action: none;
+      transition: transform 0.14s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+    }
+
+    .power-orb:active {
+      transform: scale(0.94);
+    }
+
+    body.vibrating .power-orb {
+      background: linear-gradient(145deg, var(--accent), var(--accent-2));
+      border-color: rgba(255, 255, 255, 0.45);
+      color: #ffffff;
+      box-shadow: 0 0 42px rgba(244, 63, 94, 0.55), 0 0 84px rgba(168, 85, 247, 0.28);
+      animation: microShake 0.1s linear infinite;
+    }
+
+    @keyframes microShake {
+      0% { transform: translate(0, 0) scale(0.97); }
+      25% { transform: translate(-1.5px, 1px) scale(0.97); }
+      50% { transform: translate(1.5px, -1px) scale(0.97); }
+      75% { transform: translate(-1px, -1.5px) scale(0.97); }
+      100% { transform: translate(1px, 1px) scale(0.97); }
+    }
+
+    .orb-state {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .orb-sub {
+      font-size: 11px;
+      font-weight: 600;
+      opacity: 0.72;
+    }
+
+    /* Mode Segmented Switch */
+    .mode-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      width: 220px;
+      border-radius: 999px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .mode-btn {
+      height: 34px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.18s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Bottom Controls Deck */
+    .deck {
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      padding: 15px 14px 16px;
+      border-radius: 24px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow-lg);
+    }
+
+    /* Preset Chips */
+    .preset-row {
+      display: flex;
+      gap: 7px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+
+    .preset-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      flex-shrink: 0;
+      height: 34px;
+      padding: 0 13px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+
+    /* Sliders */
+    .sliders-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .slider-box {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .slider-val {
+      color: var(--text-main);
+      font-variant-numeric: tabular-nums;
+      font-weight: 800;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg-surface);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.15);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg-surface);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+    }
+
+    /* Quick Stop Button */
+    .stop-btn {
+      width: 100%;
+      height: 42px;
+      border-radius: 13px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--text-main);
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+    }
+
+    body.vibrating .stop-btn {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(64px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -12px);
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--text-main);
+      color: var(--bg-app);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 50;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    @media (min-height: 760px) {
+      .orb-wrap {
+        width: min(72vw, 300px);
+      }
+      .deck {
+        padding: 18px 16px 20px;
+        gap: 15px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg"></div>
+
+  <div class="app-shell">
+    <!-- Minimal Header -->
+    <header class="top-bar">
+      <div class="status-pill">
+        <span id="statusDot" class="status-dot"></span>
+        <span id="statusText">Checking API...</span>
+      </div>
+
+      <button id="btnTheme" class="icon-btn tap" title="Toggle Theme">
+        <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <svg id="iconMoon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Fullscreen Hero Orb -->
+    <main class="pad-stage">
+      <div class="orb-wrap">
+        <div class="ripple r1"></div>
+        <div class="ripple r2"></div>
+        <div class="ripple r3"></div>
+
+        <button id="powerOrb" class="power-orb" aria-label="Toggle Vibration">
+          <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="7" y="4" width="10" height="16" rx="2"/>
+            <path d="M3 8c-.6 1.2-.6 6.8 0 8"/>
+            <path d="M21 8c.6 1.2.6 6.8 0 8"/>
+            <line x1="12" y1="17" x2="12.01" y2="17"/>
+          </svg>
+          <span id="orbState" class="orb-state">START</span>
+          <span id="orbSub" class="orb-sub">Tap to vibrate</span>
+        </button>
+      </div>
+
+      <div class="mode-switch">
+        <button data-mode="toggle" class="mode-btn active">Toggle</button>
+        <button data-mode="hold" class="mode-btn">Hold</button>
+      </div>
+    </main>
+
+    <!-- Bottom Controls Deck -->
+    <section class="deck">
+      <div id="presetRow" class="preset-row">
+        <button data-preset="steady" class="chip tap active">Steady</button>
+        <button data-preset="pulse" class="chip tap">Pulse</button>
+        <button data-preset="heartbeat" class="chip tap">Heartbeat</button>
+        <button data-preset="wave" class="chip tap">Wave</button>
+        <button data-preset="rapid" class="chip tap">Rapid</button>
+        <button data-preset="sos" class="chip tap">SOS</button>
+      </div>
+
+      <div class="sliders-grid">
+        <div class="slider-box">
+          <div class="slider-head">
+            <span>Pulse On</span>
+            <span id="valOn" class="slider-val">400ms</span>
+          </div>
+          <input id="slOn" type="range" min="30" max="1000" step="10" value="400" />
+        </div>
+
+        <div class="slider-box">
+          <div class="slider-head">
+            <span>Pause Off</span>
+            <span id="valOff" class="slider-val">0ms</span>
+          </div>
+          <input id="slOff" type="range" min="0" max="1000" step="10" value="0" />
+        </div>
+      </div>
+
+      <button id="btnStop" class="stop-btn tap">Stop Vibration</button>
+    </section>
+  </div>
+
+  <div id="toast" class="toast">Ready</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const PRESETS = {
+        steady:    { on: 500, off: 0, pattern: null },
+        pulse:     { on: 220, off: 180, pattern: null },
+        heartbeat: { on: 110, off: 100, pattern: [110, 90, 140, 560] },
+        wave:      { on: 300, off: 140, pattern: [80, 60, 160, 80, 260, 100, 160, 80, 80, 220] },
+        rapid:     { on: 50,  off: 50,  pattern: null },
+        sos:       { on: 120, off: 120, pattern: [120, 80, 120, 80, 120, 200, 320, 80, 320, 80, 320, 200, 120, 80, 120, 80, 120, 500] },
+      };
+
+      const canVibrate = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+
+      const state = {
+        running: false,
+        mode: 'toggle', // 'toggle' | 'hold'
+        preset: 'steady',
+        onMs: 500,
+        offMs: 0,
+      };
+
+      let loopTimer = null;
+      let toastTimer = null;
+
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      const orbState = document.getElementById('orbState');
+      const orbSub = document.getElementById('orbSub');
+      const powerOrb = document.getElementById('powerOrb');
+      const slOn = document.getElementById('slOn');
+      const slOff = document.getElementById('slOff');
+
+      function showToast(msg) {
+        const t = document.getElementById('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2100);
+      }
+
+      function savePrefs() {
+        try {
+          localStorage.setItem('haptic_prefs', JSON.stringify({
+            mode: state.mode,
+            preset: state.preset,
+            onMs: state.onMs,
+            offMs: state.offMs,
+          }));
+        } catch {}
+      }
+
+      function loadPrefs() {
+        try {
+          const p = JSON.parse(localStorage.getItem('haptic_prefs') || 'null');
+          if (!p) return;
+          if (p.mode === 'hold' || p.mode === 'toggle') state.mode = p.mode;
+          if (typeof p.onMs === 'number') state.onMs = p.onMs;
+          if (typeof p.offMs === 'number') state.offMs = p.offMs;
+          if (p.preset === 'custom' || PRESETS[p.preset]) state.preset = p.preset;
+        } catch {}
+      }
+
+      function updateUI() {
+        document.body.classList.toggle('vibrating', state.running);
+        slOn.value = state.onMs;
+        slOff.value = state.offMs;
+        document.getElementById('valOn').textContent = `${state.onMs}ms`;
+        document.getElementById('valOff').textContent = `${state.offMs}ms`;
+
+        document.querySelectorAll('.mode-btn').forEach(b => {
+          b.classList.toggle('active', b.dataset.mode === state.mode);
+        });
+        document.querySelectorAll('.chip').forEach(c => {
+          c.classList.toggle('active', c.dataset.preset === state.preset);
+        });
+
+        if (state.running) {
+          orbState.textContent = 'ACTIVE';
+          orbSub.textContent = state.mode === 'hold' ? 'Release to stop' : 'Tap to stop';
+          statusDot.className = 'status-dot active';
+          statusText.textContent = canVibrate ? 'Vibrating' : 'Simulating';
+        } else {
+          orbState.textContent = state.mode === 'hold' ? 'HOLD' : 'START';
+          orbSub.textContent = state.mode === 'hold' ? 'Hold to vibrate' : 'Tap to vibrate';
+          statusDot.className = canVibrate ? 'status-dot supported' : 'status-dot';
+          statusText.textContent = canVibrate ? 'Vibration Ready' : 'API Unsupported';
+        }
+      }
+
+      function clearLoop() {
+        if (loopTimer) {
+          clearTimeout(loopTimer);
+          loopTimer = null;
+        }
+      }
+
+      function triggerCycle() {
+        if (!state.running) return;
+        const presetDef = PRESETS[state.preset];
+
+        if (presetDef && presetDef.pattern) {
+          const total = presetDef.pattern.reduce((a, b) => a + b, 0);
+          if (canVibrate) {
+            try { navigator.vibrate(presetDef.pattern); } catch {}
+          }
+          loopTimer = setTimeout(triggerCycle, Math.max(120, total));
+          return;
+        }
+
+        if (state.offMs <= 0) {
+          if (canVibrate) {
+            try { navigator.vibrate(Math.max(400, state.onMs)); } catch {}
+          }
+          loopTimer = setTimeout(triggerCycle, Math.max(350, state.onMs - 30));
+        } else {
+          if (canVibrate) {
+            try { navigator.vibrate([state.onMs, state.offMs]); } catch {}
+          }
+          loopTimer = setTimeout(triggerCycle, state.onMs + state.offMs);
+        }
+      }
+
+      function startVibration() {
+        if (!canVibrate && !state.running) {
+          showToast('Vibration API not supported on this browser');
+        }
+        clearLoop();
+        state.running = true;
+        updateUI();
+        triggerCycle();
+      }
+
+      function stopVibration() {
+        clearLoop();
+        state.running = false;
+        if (canVibrate) {
+          try { navigator.vibrate(0); } catch {}
+        }
+        updateUI();
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('iconSun').classList.toggle('hidden', theme === 'light');
+        document.getElementById('iconMoon').classList.toggle('hidden', theme === 'dark');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#07080d' : '#f3f4f8');
+      }
+
+      function initEvents() {
+        // Orb interactions (Toggle vs Hold)
+        powerOrb.addEventListener('pointerdown', (e) => {
+          if (state.mode === 'hold') {
+            e.preventDefault();
+            startVibration();
+          }
+        });
+
+        powerOrb.addEventListener('click', () => {
+          if (state.mode !== 'toggle') return;
+          if (state.running) stopVibration();
+          else startVibration();
+        });
+
+        const releaseHold = () => {
+          if (state.mode === 'hold' && state.running) {
+            stopVibration();
+          }
+        };
+        window.addEventListener('pointerup', releaseHold);
+        window.addEventListener('pointercancel', releaseHold);
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && state.running) stopVibration();
+        });
+
+        // Mode switch
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            stopVibration();
+            state.mode = btn.dataset.mode;
+            savePrefs();
+            updateUI();
+          });
+        });
+
+        // Presets
+        document.getElementById('presetRow').addEventListener('click', (e) => {
+          const chip = e.target.closest('.chip');
+          if (!chip) return;
+          const key = chip.dataset.preset;
+          const def = PRESETS[key];
+          if (!def) return;
+          state.preset = key;
+          state.onMs = def.on;
+          state.offMs = def.off;
+          savePrefs();
+          updateUI();
+          if (state.running) triggerCycle();
+        });
+
+        // Sliders
+        slOn.addEventListener('input', (e) => {
+          state.onMs = parseInt(e.target.value, 10);
+          state.preset = 'custom';
+          savePrefs();
+          updateUI();
+          if (state.running) { clearLoop(); triggerCycle(); }
+        });
+
+        slOff.addEventListener('input', (e) => {
+          state.offMs = parseInt(e.target.value, 10);
+          state.preset = 'custom';
+          savePrefs();
+          updateUI();
+          if (state.running) { clearLoop(); triggerCycle(); }
+        });
+
+        // Stop button
+        document.getElementById('btnStop').addEventListener('click', () => {
+          stopVibration();
+        });
+
+        // Theme toggle
+        document.getElementById('btnTheme').addEventListener('click', () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          try { localStorage.setItem('haptic_theme', next); } catch {}
+        });
+      }
+
+      function init() {
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('haptic_theme') || 'dark'; } catch {}
+        applyTheme(savedTheme);
+        loadPrefs();
+        initEvents();
+        updateUI();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

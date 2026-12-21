@@ -1,0 +1,2194 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#07070b" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <title>Music Player</title>
+    <style>
+      :root {
+        --bg1: #07070b;
+        --bg2: #1a0b2e;
+        --ac1: #38bdf8;
+        --ac2: #ec4899;
+        --on-ac: #fff;
+        --text: #f4f4f6;
+        --muted: #a8a8bc;
+        --glass: rgba(14, 14, 20, 0.55);
+        --glass-b: rgba(255, 255, 255, 0.1);
+        --btn: rgba(255, 255, 255, 0.09);
+        --btn-b: rgba(255, 255, 255, 0.14);
+        --track: rgba(255, 255, 255, 0.16);
+        --sheet: rgba(18, 18, 26, 0.97);
+        --field: rgba(255, 255, 255, 0.07);
+        --danger: #ef4444;
+        --bg-fit: cover;
+        --bg-zoom: 1;
+        --bg-radius: 0px;
+      }
+      [data-mode="light"] {
+        --text: #16161c;
+        --muted: #5c5c70;
+        --glass: rgba(255, 255, 255, 0.6);
+        --glass-b: rgba(0, 0, 0, 0.08);
+        --btn: rgba(0, 0, 0, 0.06);
+        --btn-b: rgba(0, 0, 0, 0.12);
+        --track: rgba(0, 0, 0, 0.14);
+        --sheet: rgba(255, 255, 255, 0.98);
+        --field: rgba(0, 0, 0, 0.05);
+      }
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+      html,
+      body {
+        height: 100%;
+        width: 100%;
+        overflow: hidden;
+        background: var(--bg1);
+        color: var(--text);
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        font-size: 14px;
+        user-select: none;
+        -webkit-user-select: none;
+        overscroll-behavior: none;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        border: none;
+        background: none;
+        cursor: pointer;
+      }
+      button:disabled {
+        cursor: not-allowed;
+      }
+
+      .bg-layer {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+      }
+      .bg-frame {
+        position: fixed;
+        inset: 0;
+        z-index: 0;
+        overflow: hidden;
+        pointer-events: none;
+      }
+      #bgPhoto {
+        width: 100%;
+        height: 100%;
+        object-fit: var(--bg-fit);
+        transform: scale(var(--bg-zoom));
+        transform-origin: center;
+        border-radius: var(--bg-radius);
+        transition:
+          transform 0.18s ease,
+          border-radius 0.18s ease;
+      }
+      #bgVideo {
+        z-index: 0;
+        object-fit: var(--bg-fit);
+        transform: scale(var(--bg-zoom));
+        transform-origin: center;
+        border-radius: var(--bg-radius);
+      }
+      #bgScrim {
+        z-index: 1;
+        background: rgba(7, 7, 11, 0.35);
+      }
+      [data-mode="light"] #bgScrim {
+        background: rgba(255, 255, 255, 0.28);
+      }
+      #viz {
+        z-index: 2;
+        display: block;
+      }
+
+      /* Hidden YouTube audio-only embed */
+      #ytWrap {
+        position: fixed;
+        width: 1px;
+        height: 1px;
+        left: -9999px;
+        top: -9999px;
+        opacity: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      .hide {
+        display: none !important;
+      }
+      .vh {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .ui {
+        position: fixed;
+        inset: 0;
+        z-index: 10;
+        pointer-events: none;
+        display: flex;
+        flex-direction: column;
+        padding: calc(env(safe-area-inset-top) + 12px)
+          calc(env(safe-area-inset-right) + 14px)
+          calc(env(safe-area-inset-bottom) + 14px)
+          calc(env(safe-area-inset-left) + 14px);
+      }
+      .ui .top,
+      .ui .bottom {
+        pointer-events: auto;
+        transition:
+          opacity 0.28s ease,
+          transform 0.28s ease;
+      }
+      .ui.hidden-top .top {
+        opacity: 0;
+        transform: translateY(-14px);
+        pointer-events: none;
+      }
+      .ui.hidden-ui .top {
+        opacity: 0;
+        transform: translateY(-14px);
+        pointer-events: none;
+      }
+      .ui.hidden-ui .bottom {
+        opacity: 0;
+        transform: translateY(14px);
+        pointer-events: none;
+      }
+
+      .top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .brand {
+        flex: 1;
+        min-width: 0;
+        font-size: 15px;
+        font-weight: 800;
+        letter-spacing: -0.01em;
+      }
+      .brand small {
+        display: block;
+        font-size: 11px;
+        font-weight: 500;
+        color: var(--muted);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .top-btns {
+        display: flex;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      .pill {
+        height: 38px;
+        padding: 0 13px;
+        border-radius: 19px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--btn);
+        border: 1px solid var(--btn-b);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        font-weight: 700;
+        font-size: 12.5px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .pill:active,
+      .chip:active,
+      .tbtn:active {
+        transform: scale(0.95);
+      }
+
+      .viz-space {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: flex-end;
+        padding-bottom: 18px;
+        pointer-events: none;
+      }
+      .now-card {
+        text-align: center;
+        max-width: min(92vw, 460px);
+        padding: 10px 16px;
+        border-radius: 16px;
+        background: var(--glass);
+        border: 1px solid var(--glass-b);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
+      .now-title {
+        font-size: 16px;
+        font-weight: 800;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .now-sub {
+        font-size: 11.5px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+
+      .bottom {
+        max-width: 540px;
+        width: 100%;
+        margin: 0 auto;
+      }
+      .glass {
+        background: var(--glass);
+        border: 1px solid var(--glass-b);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+      }
+      .panel {
+        padding: 14px;
+        border-radius: 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .seek {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .times {
+        display: flex;
+        justify-content: space-between;
+        font-size: 11px;
+        font-weight: 700;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+      }
+      .transport {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+      }
+      .tbtn {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: var(--btn);
+        border: 1px solid var(--btn-b);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        font-weight: 800;
+      }
+      .tbtn:disabled {
+        opacity: 0.35;
+      }
+      #btnPlay {
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--on-ac);
+        background: linear-gradient(135deg, var(--ac1), var(--ac2));
+        box-shadow: 0 6px 22px rgba(0, 0, 0, 0.3);
+      }
+      #btnPlay:active {
+        transform: scale(0.94);
+      }
+      #btnPlay:disabled {
+        opacity: 0.4;
+        box-shadow: none;
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 6px;
+        border-radius: 999px;
+        outline: none;
+        cursor: pointer;
+        background:
+          linear-gradient(90deg, var(--ac1), var(--ac2)) 0 / var(--fill, 0%)
+            100% no-repeat,
+          var(--track);
+      }
+      input[type="range"]:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        border: none;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
+      }
+      input[type="range"]::-moz-range-thumb {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        border: none;
+      }
+
+      .backdrop {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: rgba(0, 0, 0, 0.45);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s;
+      }
+      .backdrop.open {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .sheet {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        z-index: 30;
+        max-width: 560px;
+        margin: 0 auto;
+        max-height: 84vh;
+        overflow-y: auto;
+        padding: 16px 16px calc(env(safe-area-inset-bottom) + 18px);
+        border-radius: 22px 22px 0 0;
+        background: var(--sheet);
+        border: 1px solid var(--glass-b);
+        transform: translateY(105%);
+        visibility: hidden;
+        transition:
+          transform 0.25s,
+          visibility 0.25s;
+      }
+      .sheet.open {
+        transform: none;
+        visibility: visible;
+      }
+      .sheet-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 10px;
+      }
+      .sheet-title {
+        font-size: 16px;
+        font-weight: 800;
+      }
+      .x {
+        width: 34px;
+        height: 34px;
+        border-radius: 50%;
+        background: var(--btn);
+        font-size: 15px;
+      }
+      .sec {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 16px 0 8px;
+        display: flex;
+        justify-content: space-between;
+      }
+      .chips,
+      .btn-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+      }
+      .chip {
+        height: 34px;
+        padding: 0 13px;
+        border-radius: 17px;
+        background: var(--btn);
+        border: 1px solid var(--btn-b);
+        font-weight: 700;
+        font-size: 12.5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      .chip.on {
+        background: linear-gradient(135deg, var(--ac1), var(--ac2));
+        color: var(--on-ac);
+        border-color: transparent;
+      }
+      .swatches {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+      .swatch {
+        position: relative;
+        height: 62px;
+        border-radius: 14px;
+        border: 2px solid transparent;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        align-items: flex-start;
+        padding: 6px 8px;
+        overflow: hidden;
+      }
+      .swatch.on {
+        border-color: var(--text);
+      }
+      .swatch i {
+        position: absolute;
+        top: 7px;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+      }
+      .swatch i:nth-child(1) {
+        left: 8px;
+      }
+      .swatch i:nth-child(2) {
+        left: 24px;
+      }
+      .swatch span {
+        font-size: 11px;
+        font-weight: 800;
+      }
+      .colors {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 8px;
+      }
+      .colors label {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: var(--muted);
+      }
+      .colors input {
+        width: 100%;
+        height: 38px;
+        border: none;
+        padding: 0;
+        background: none;
+        border-radius: 10px;
+        cursor: pointer;
+      }
+      .toggle-line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 14px;
+      }
+      .lbl {
+        font-size: 14px;
+        font-weight: 800;
+      }
+      .desc {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 2px;
+      }
+      .switch {
+        position: relative;
+        width: 52px;
+        height: 30px;
+        border-radius: 999px;
+        flex-shrink: 0;
+        background: var(--track);
+        transition: background 0.2s;
+        visibility: hidden;
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 24px;
+        height: 24px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+        transition: transform 0.2s;
+      }
+      .switch[aria-checked="true"] {
+        background: linear-gradient(135deg, var(--ac1), var(--ac2));
+      }
+      .switch[aria-checked="true"]::after {
+        transform: translateX(22px);
+      }
+      .yt-row {
+        display: flex;
+        gap: 8px;
+        margin-top: 6px;
+      }
+      input[type="text"] {
+        flex: 1;
+        width: 100%;
+        background: var(--field);
+        border: 1px solid var(--glass-b);
+        color: var(--text);
+        border-radius: 12px;
+        padding: 10px 12px;
+        font: inherit;
+        font-size: 15px;
+        outline: none;
+        user-select: text;
+        -webkit-user-select: text;
+      }
+      .tip {
+        font-size: 11px;
+        color: var(--muted);
+        margin-top: 8px;
+        line-height: 1.45;
+      }
+
+      .toast {
+        position: fixed;
+        top: calc(64px + env(safe-area-inset-top));
+        left: 50%;
+        transform: translate(-50%, -12px);
+        padding: 9px 16px;
+        border-radius: 999px;
+        background: var(--text);
+        color: var(--bg1);
+        font-size: 12px;
+        font-weight: 700;
+        opacity: 0;
+        pointer-events: none;
+        transition:
+          opacity 0.2s,
+          transform 0.2s;
+        z-index: 50;
+        max-width: 92vw;
+        text-align: center;
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+      .toast.error {
+        background: var(--danger);
+        color: #fff;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bg-frame"><img id="bgPhoto" class="hide" alt="" /></div>
+    <video
+      id="bgVideo"
+      class="bg-layer hide"
+      muted
+      loop
+      playsinline
+      autoplay
+    ></video>
+    <div id="bgScrim" class="bg-layer hide"></div>
+    <canvas id="viz" class="bg-layer"></canvas>
+
+    <div id="ytWrap" aria-hidden="true"><div id="ytPlayer"></div></div>
+
+    <div class="ui" id="ui">
+      <div class="top">
+        <div class="brand">
+          Music Player<small id="brandSub">No song loaded</small>
+        </div>
+        <div class="top-btns">
+          <label class="pill" for="fileInput">Open</label>
+          <button class="pill" id="btnYT">YouTube</button>
+          <button class="pill" id="btnStyle">Style</button>
+        </div>
+      </div>
+
+      <div class="viz-space" id="vizSpace">
+        <div class="now-card" id="nowCard">
+          <div class="now-title" id="nowTitle">No song loaded</div>
+          <div class="now-sub" id="nowSub">
+            Double-tap anywhere to hide/show controls
+          </div>
+        </div>
+      </div>
+
+      <div class="bottom">
+        <div class="panel glass">
+          <div class="seek">
+            <input
+              id="seekBar"
+              type="range"
+              min="0"
+              max="100"
+              step="0.1"
+              value="0"
+              disabled
+            />
+            <div class="times">
+              <span id="curTime">00:00</span><span id="totTime">00:00</span>
+            </div>
+          </div>
+          <div class="transport">
+            <button class="tbtn" id="btnPrev" disabled aria-label="Previous">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <rect x="5" y="5" width="2.5" height="14" rx="1" />
+                <polygon points="19 5 9 12 19 19" />
+              </svg>
+            </button>
+            <button
+              class="tbtn"
+              id="btnBack"
+              disabled
+              aria-label="Back 10 seconds"
+            >
+              −10
+            </button>
+            <button id="btnPlay" disabled aria-label="Play or pause">
+              <svg
+                id="icoPlay"
+                width="24"
+                height="24"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                style="margin-left: 2px"
+              >
+                <polygon points="5 3 19 12 5 21 5 3" />
+              </svg>
+              <svg
+                id="icoPause"
+                class="hide"
+                width="22"
+                height="22"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <rect x="6" y="4" width="4" height="16" rx="1" />
+                <rect x="14" y="4" width="4" height="16" rx="1" />
+              </svg>
+            </button>
+            <button
+              class="tbtn"
+              id="btnFwd"
+              disabled
+              aria-label="Forward 10 seconds"
+            >
+              +10
+            </button>
+            <button class="tbtn" id="btnNext" disabled aria-label="Next">
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+              >
+                <polygon points="5 5 15 12 5 19" />
+                <rect x="16.5" y="5" width="2.5" height="14" rx="1" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="backdrop" id="backdrop"></div>
+
+    <!-- Style sheet -->
+    <section class="sheet" id="sheetStyle" aria-label="Style">
+      <div class="sheet-head">
+        <div class="sheet-title">Style</div>
+        <button class="x" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="toggle-line" style="margin-top: 4px">
+        <div>
+          <div class="lbl">Hide top header</div>
+          <div class="desc">Double-tap anywhere to show/hide all controls</div>
+        </div>
+        <button
+          class="switch"
+          id="swTopBar"
+          role="switch"
+          aria-checked="false"
+          aria-label="Hide top header"
+        ></button>
+      </div>
+      <div class="sec">Background media</div>
+      <div class="btn-row">
+        <label class="chip" for="bgInput">Photo / Video from gallery</label>
+        <button class="chip" id="btnClearBg">Clear media</button>
+      </div>
+      <div class="sec">Background image fit</div>
+      <div class="chips">
+        <button class="chip" data-g="bgFit" data-v="cover">Cover</button>
+        <button class="chip" data-g="bgFit" data-v="contain">Fit</button>
+        <button class="chip" data-g="bgFit" data-v="fill">Stretch</button>
+      </div>
+      <div class="sec">
+        <span>Background zoom</span><span id="zoomVal">1.0×</span>
+      </div>
+      <div class="btn-row">
+        <button class="chip" id="btnZoomOut">Zoom out</button>
+        <button class="chip" id="btnZoomIn">Zoom in</button>
+        <button class="chip" id="btnZoomReset">100%</button>
+      </div>
+      <input
+        id="zoomRange"
+        type="range"
+        min="0.5"
+        max="2.5"
+        step="0.05"
+        value="1"
+        style="margin-top: 8px"
+      />
+      <div class="sec">
+        <span>Background border radius</span><span id="radVal">0px</span>
+      </div>
+      <input id="radRange" type="range" min="0" max="48" step="2" value="0" />
+      <div class="sec">Theme</div>
+      <div class="swatches" id="themeGrid"></div>
+      <div class="sec">Custom colors</div>
+      <div class="colors">
+        <label>Background<input type="color" id="cBg1" /></label>
+        <label>Background 2<input type="color" id="cBg2" /></label>
+        <label>Accent<input type="color" id="cAc1" /></label>
+        <label>Accent 2<input type="color" id="cAc2" /></label>
+      </div>
+      <div class="sec">Background</div>
+      <div class="chips">
+        <button class="chip" data-g="bgStyle" data-v="gradient">
+          Gradient
+        </button>
+        <button class="chip" data-g="bgStyle" data-v="solid">Solid</button>
+        <button class="chip" data-g="bgStyle" data-v="aurora">Aurora</button>
+      </div>
+      <div class="sec">Visualizer</div>
+      <div class="chips">
+        <button class="chip" data-g="viz" data-v="circle">Circle</button>
+        <button class="chip" data-g="viz" data-v="bars">Bars</button>
+        <button class="chip" data-g="viz" data-v="wave">Wave</button>
+        <button class="chip" data-g="viz" data-v="led">LED</button>
+        <button class="chip" data-g="viz" data-v="off">Off</button>
+      </div>
+      <div class="sec">Visualizer colors</div>
+      <div class="chips">
+        <button class="chip" data-g="vizColor" data-v="theme">Theme</button>
+        <button class="chip" data-g="vizColor" data-v="rainbow">Rainbow</button>
+      </div>
+      <div class="sec">
+        <span>Sensitivity</span><span id="sensVal">1.2×</span>
+      </div>
+      <input
+        id="sensRange"
+        type="range"
+        min="0.5"
+        max="2"
+        step="0.05"
+        value="1.2"
+      />
+      <div class="toggle-line">
+        <div><div class="lbl">Floating particles</div></div>
+        <button
+          class="switch"
+          id="swParticles"
+          role="switch"
+          aria-checked="true"
+          aria-label="Particles"
+        ></button>
+      </div>
+      <div class="sec"></div>
+      <button class="chip" id="btnReset">Reset style</button>
+    </section>
+
+    <!-- YouTube audio-only sheet -->
+    <section class="sheet" id="sheetYT" aria-label="YouTube audio">
+      <div class="sheet-head">
+        <div class="sheet-title">YouTube Audio Only</div>
+        <button class="x" data-close aria-label="Close">✕</button>
+      </div>
+      <div class="yt-row">
+        <input
+          id="ytInput"
+          type="text"
+          placeholder="Paste YouTube URL or video ID"
+          autocomplete="off"
+        />
+        <button class="chip on" id="btnLoadYT">Load</button>
+      </div>
+      <input
+        id="ytApiKey"
+        type="text"
+        placeholder="Optional YouTube Data API v3 key (for snippet thumbnails)"
+        autocomplete="off"
+        style="margin-top: 8px"
+      />
+      <p class="tip">
+        Plays audio-only via the YouTube IFrame API. The thumbnail is rendered
+        inside the Circle visualizer while other visualizers keep your normal
+        background.
+      </p>
+    </section>
+
+    <input
+      id="fileInput"
+      class="vh"
+      type="file"
+      multiple
+      accept="audio/*,.mp3,.wav,.m4a,.aac,.ogg,.opus,.flac,.weba"
+    />
+    <input id="bgInput" class="vh" type="file" accept="image/*,video/*" />
+    <div class="toast" id="toast"></div>
+
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script>
+      (() => {
+        "use strict";
+        const $ = (id) => document.getElementById(id);
+
+        // ================= Settings & themes =================
+        const KEY = "musicplayer_audio_v4";
+        const THEMES = [
+          {
+            id: "neon",
+            name: "Neon",
+            bg1: "#07070b",
+            bg2: "#1a0b2e",
+            ac1: "#38bdf8",
+            ac2: "#ec4899",
+          },
+          {
+            id: "sunset",
+            name: "Sunset",
+            bg1: "#2a0a3a",
+            bg2: "#8a2a3c",
+            ac1: "#ffb347",
+            ac2: "#ff5e62",
+          },
+          {
+            id: "ocean",
+            name: "Ocean",
+            bg1: "#031a2b",
+            bg2: "#075985",
+            ac1: "#22d3ee",
+            ac2: "#3b82f6",
+          },
+          {
+            id: "forest",
+            name: "Forest",
+            bg1: "#04170f",
+            bg2: "#0f4d36",
+            ac1: "#34d399",
+            ac2: "#a3e635",
+          },
+          {
+            id: "royal",
+            name: "Royal",
+            bg1: "#0b0630",
+            bg2: "#3b1c8c",
+            ac1: "#a78bfa",
+            ac2: "#f472b6",
+          },
+          {
+            id: "mono",
+            name: "Mono",
+            bg1: "#0a0a0a",
+            bg2: "#232323",
+            ac1: "#ffffff",
+            ac2: "#9ca3af",
+          },
+          {
+            id: "light",
+            name: "Light",
+            bg1: "#f4f5f8",
+            bg2: "#dfe3f0",
+            ac1: "#4f46e5",
+            ac2: "#db2777",
+          },
+          {
+            id: "candy",
+            name: "Candy",
+            bg1: "#fde2f3",
+            bg2: "#c7d2fe",
+            ac1: "#ec4899",
+            ac2: "#6366f1",
+          },
+        ];
+        const DEFAULTS = {
+          theme: "neon",
+          bg1: "#07070b",
+          bg2: "#1a0b2e",
+          ac1: "#38bdf8",
+          ac2: "#ec4899",
+          bgStyle: "gradient",
+          viz: "circle",
+          vizColor: "theme",
+          sens: 1.2,
+          particles: true,
+          hideTop: false,
+          bgFit: "cover",
+          bgZoom: 1,
+          bgRadius: 0,
+          ytApiKey: "",
+        };
+        let settings = { ...DEFAULTS };
+        try {
+          const s = JSON.parse(localStorage.getItem(KEY) || "null");
+          if (s && typeof s === "object") settings = { ...DEFAULTS, ...s };
+        } catch (e) {}
+        ["bg1", "bg2", "ac1", "ac2"].forEach((k) => {
+          if (!/^#[0-9a-f]{6}$/i.test(settings[k])) settings[k] = DEFAULTS[k];
+        });
+        if (!(settings.sens >= 0.5 && settings.sens <= 2))
+          settings.sens = DEFAULTS.sens;
+        if (!(settings.bgZoom >= 0.5 && settings.bgZoom <= 2.5))
+          settings.bgZoom = 1;
+        if (!(settings.bgRadius >= 0 && settings.bgRadius <= 48))
+          settings.bgRadius = 0;
+        function save() {
+          try {
+            localStorage.setItem(KEY, JSON.stringify(settings));
+          } catch (e) {}
+        }
+
+        const hexToRgb = (h) => {
+          const n = parseInt(h.slice(1), 16);
+          return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        };
+        const lum = (c) =>
+          (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
+        const mixc = (a, b, t) => [
+          a[0] + (b[0] - a[0]) * t,
+          a[1] + (b[1] - a[1]) * t,
+          a[2] + (b[2] - a[2]) * t,
+        ];
+        const rgba = (c, a) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
+        let C = {
+          bg1: [7, 7, 11],
+          bg2: [26, 11, 46],
+          ac1: [56, 189, 248],
+          ac2: [236, 72, 153],
+        };
+        let bgUrl = null,
+          bgKind = "none";
+
+        // Offscreen image used ONLY inside the Circle visualizer for YouTube tracks
+        const ytThumbImg = new Image();
+        ytThumbImg.crossOrigin = "anonymous";
+        let ytThumbReady = false,
+          ytThumbId = null;
+
+        function applyTheme() {
+          C = {
+            bg1: hexToRgb(settings.bg1),
+            bg2: hexToRgb(settings.bg2),
+            ac1: hexToRgb(settings.ac1),
+            ac2: hexToRgb(settings.ac2),
+          };
+          const root = document.documentElement;
+          root.style.setProperty("--bg1", settings.bg1);
+          root.style.setProperty("--bg2", settings.bg2);
+          root.style.setProperty("--ac1", settings.ac1);
+          root.style.setProperty("--ac2", settings.ac2);
+          root.style.setProperty("--bg-fit", settings.bgFit || "cover");
+          root.style.setProperty("--bg-zoom", String(settings.bgZoom || 1));
+          root.style.setProperty(
+            "--bg-radius",
+            (settings.bgRadius || 0) + "px",
+          );
+          const bgLum =
+            settings.bgStyle === "solid"
+              ? lum(C.bg1)
+              : (lum(C.bg1) + lum(C.bg2)) / 2;
+          root.dataset.mode = bgLum > 0.5 ? "light" : "dark";
+          root.style.setProperty(
+            "--on-ac",
+            lum(mixc(C.ac1, C.ac2, 0.5)) > 0.62 ? "#111" : "#fff",
+          );
+          const meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute("content", settings.bg1);
+          $("ui").classList.toggle("hidden-top", !!settings.hideTop);
+          syncStyleUI();
+        }
+
+        function syncStyleUI() {
+          document
+            .querySelectorAll(".swatch")
+            .forEach((b) =>
+              b.classList.toggle("on", b.dataset.id === settings.theme),
+            );
+          document
+            .querySelectorAll(".chip[data-g]")
+            .forEach((b) =>
+              b.classList.toggle("on", settings[b.dataset.g] === b.dataset.v),
+            );
+          $("cBg1").value = settings.bg1;
+          $("cBg2").value = settings.bg2;
+          $("cAc1").value = settings.ac1;
+          $("cAc2").value = settings.ac2;
+          $("sensRange").value = settings.sens;
+          $("sensVal").textContent =
+            settings.sens.toFixed(2).replace(/0$/, "") + "×";
+          setFillOf($("sensRange"), ((settings.sens - 0.5) / 1.5) * 100);
+          $("zoomRange").value = settings.bgZoom;
+          $("zoomVal").textContent =
+            settings.bgZoom.toFixed(2).replace(/0$/, "") + "×";
+          setFillOf($("zoomRange"), ((settings.bgZoom - 0.5) / 2.0) * 100);
+          $("radRange").value = settings.bgRadius;
+          $("radVal").textContent = settings.bgRadius + "px";
+          setFillOf($("radRange"), (settings.bgRadius / 48) * 100);
+          $("swParticles").setAttribute(
+            "aria-checked",
+            String(!!settings.particles),
+          );
+          $("swTopBar").setAttribute(
+            "aria-checked",
+            String(!!settings.hideTop),
+          );
+          if ($("ytApiKey").value !== (settings.ytApiKey || ""))
+            $("ytApiKey").value = settings.ytApiKey || "";
+        }
+
+        function buildThemeGrid() {
+          const grid = $("themeGrid");
+          THEMES.forEach((th) => {
+            const b = document.createElement("button");
+            b.className = "swatch";
+            b.dataset.id = th.id;
+            b.style.background = `linear-gradient(135deg,${th.bg1},${th.bg2})`;
+            const dark =
+              lum(mixc(hexToRgb(th.bg1), hexToRgb(th.bg2), 0.5)) > 0.5;
+            b.innerHTML = `<i style="background:${th.ac1}"></i><i style="background:${th.ac2}"></i><span style="color:${dark ? "#16161c" : "#f4f4f6"}">${th.name}</span>`;
+            b.addEventListener("click", () => {
+              settings.theme = th.id;
+              settings.bg1 = th.bg1;
+              settings.bg2 = th.bg2;
+              settings.ac1 = th.ac1;
+              settings.ac2 = th.ac2;
+              save();
+              applyTheme();
+            });
+            grid.appendChild(b);
+          });
+        }
+
+        function setFillOf(el, pct) {
+          el.style.setProperty("--fill", Math.max(0, Math.min(100, pct)) + "%");
+        }
+
+        function setBackgroundMedia(file) {
+          if (!file) return;
+          clearBackgroundMedia(true);
+          bgUrl = URL.createObjectURL(file);
+          const img = $("bgPhoto"),
+            vid = $("bgVideo"),
+            scrim = $("bgScrim");
+          if (file.type.startsWith("video/")) {
+            bgKind = "video";
+            img.classList.add("hide");
+            vid.src = bgUrl;
+            vid.classList.remove("hide");
+            vid.play().catch(() => {});
+          } else {
+            bgKind = "image";
+            vid.classList.add("hide");
+            vid.removeAttribute("src");
+            vid.load();
+            img.src = bgUrl;
+            img.classList.remove("hide");
+          }
+          scrim.classList.remove("hide");
+          toast("Background updated");
+        }
+
+        async function loadYouTubeThumbnail(videoId) {
+          ytThumbId = videoId;
+          ytThumbReady = false;
+          let url = `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg`;
+          if (settings.ytApiKey) {
+            try {
+              const res = await fetch(
+                `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(videoId)}&key=${encodeURIComponent(settings.ytApiKey)}`,
+              );
+              if (res.ok) {
+                const data = await res.json();
+                const thumbs =
+                  data &&
+                  data.items &&
+                  data.items[0] &&
+                  data.items[0].snippet &&
+                  data.items[0].snippet.thumbnails;
+                const pick =
+                  thumbs &&
+                  (thumbs.maxres ||
+                    thumbs.high ||
+                    thumbs.medium ||
+                    thumbs.default);
+                if (pick && pick.url) url = pick.url;
+              }
+            } catch (e) {}
+          }
+          if (ytThumbId !== videoId) return;
+          ytThumbImg.onload = () => {
+            if (ytThumbId === videoId) ytThumbReady = true;
+          };
+          ytThumbImg.onerror = () => {
+            if (ytThumbId !== videoId) return;
+            if (ytThumbImg.src.includes("maxresdefault")) {
+              ytThumbImg.src = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`;
+            } else {
+              ytThumbReady = false;
+            }
+          };
+          ytThumbImg.src = url;
+        }
+
+        function clearYouTubeThumbnail() {
+          ytThumbId = null;
+          ytThumbReady = false;
+          ytThumbImg.onload = null;
+          ytThumbImg.onerror = null;
+          ytThumbImg.removeAttribute("src");
+        }
+
+        function clearBackgroundMedia(silent) {
+          if (bgUrl) {
+            try {
+              URL.revokeObjectURL(bgUrl);
+            } catch (e) {}
+            bgUrl = null;
+          }
+          bgKind = "none";
+          const img = $("bgPhoto"),
+            vid = $("bgVideo"),
+            scrim = $("bgScrim");
+          img.classList.add("hide");
+          img.removeAttribute("src");
+          vid.classList.add("hide");
+          vid.pause();
+          vid.removeAttribute("src");
+          vid.load();
+          scrim.classList.add("hide");
+          if (!silent) toast("Background cleared");
+        }
+
+        // ================= Player (Local Audio + YouTube IFrame API) =================
+        const audio = new Audio();
+        audio.preload = "auto";
+        audio.setAttribute("playsinline", "");
+
+        let queue = [],
+          qi = -1,
+          objectUrl = null,
+          autoplayNext = false;
+        let ac = null,
+          analyser = null,
+          freq = new Uint8Array(512),
+          wave = new Uint8Array(1024);
+        let seeking = false,
+          toastTimer = null,
+          currentTitle = "",
+          ytDuration = 0;
+
+        let ytPlayer = null,
+          ytReady = false,
+          pendingYT = null;
+
+        function parseYTId(raw) {
+          const s = String(raw || "").trim();
+          if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+          const m = s.match(
+            /(?:youtu\.be\/|youtube\.com\/(?:watch\?.*v=|embed\/|v\/|shorts\/|live\/))([a-zA-Z0-9_-]{11})/,
+          );
+          return m ? m[1] : null;
+        }
+
+        function syncYTTiming() {
+          if (currentSource() !== "yt" || !ytReady || !ytPlayer) return;
+          try {
+            const d =
+              typeof ytPlayer.getDuration === "function"
+                ? ytPlayer.getDuration()
+                : 0;
+            if (isFinite(d) && d > 0) ytDuration = d;
+            const info =
+              typeof ytPlayer.getVideoData === "function"
+                ? ytPlayer.getVideoData()
+                : null;
+            if (info && info.title && info.title !== currentTitle) {
+              currentTitle = info.title;
+              updateBrand();
+            }
+          } catch (e) {}
+        }
+
+        window.onYouTubeIframeAPIReady = () => {
+          ytPlayer = new YT.Player("ytPlayer", {
+            width: "1",
+            height: "1",
+            playerVars: {
+              autoplay: 0,
+              controls: 0,
+              disablekb: 1,
+              fs: 0,
+              iv_load_policy: 3,
+              modestbranding: 1,
+              playsinline: 1,
+              rel: 0,
+            },
+            events: {
+              onReady: () => {
+                ytReady = true;
+                if (pendingYT) {
+                  const id = pendingYT;
+                  pendingYT = null;
+                  loadYTId(id, true);
+                }
+              },
+              onStateChange: (ev) => {
+                if (currentSource() !== "yt") return;
+                syncYTTiming();
+                if (ev.data === YT.PlayerState.ENDED) {
+                  if (qi < queue.length - 1) loadTrack(qi + 1, true);
+                  else {
+                    ytPlayer.seekTo(0, true);
+                    updateTransport();
+                  }
+                } else {
+                  updateTransport();
+                  updateNav();
+                }
+              },
+              onError: () => {
+                if (currentSource() === "yt")
+                  toast("YouTube audio unavailable for this ID", true);
+              },
+            },
+          });
+        };
+
+        function currentTrack() {
+          return qi >= 0 && qi < queue.length ? queue[qi] : null;
+        }
+        function currentSource() {
+          const t = currentTrack();
+          return t ? t.kind : null;
+        }
+        function hasTrack() {
+          return !!currentTrack();
+        }
+
+        function fmt(s) {
+          if (!isFinite(s) || s < 0) return "00:00";
+          return (
+            String(Math.floor(s / 60)).padStart(2, "0") +
+            ":" +
+            String(Math.floor(s % 60)).padStart(2, "0")
+          );
+        }
+        function toast(msg, err) {
+          const t = $("toast");
+          t.textContent = msg;
+          t.className = "toast show" + (err ? " error" : "");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => t.classList.remove("show"), 2600);
+        }
+
+        function ensureGraph() {
+          if (ac) return;
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            ac = new AC();
+            analyser = ac.createAnalyser();
+            analyser.fftSize = 1024;
+            analyser.smoothingTimeConstant = 0.8;
+            freq = new Uint8Array(analyser.frequencyBinCount);
+            wave = new Uint8Array(analyser.fftSize);
+            const src = ac.createMediaElementSource(audio);
+            src.connect(analyser);
+            analyser.connect(ac.destination);
+          } catch (e) {
+            analyser = null;
+          }
+        }
+
+        function isPlaying() {
+          const kind = currentSource();
+          if (kind === "file") return !audio.paused;
+          if (
+            kind === "yt" &&
+            ytReady &&
+            ytPlayer &&
+            typeof ytPlayer.getPlayerState === "function"
+          ) {
+            return ytPlayer.getPlayerState() === YT.PlayerState.PLAYING;
+          }
+          return false;
+        }
+
+        function getPosition() {
+          const kind = currentSource();
+          if (kind === "file")
+            return isFinite(audio.currentTime) ? audio.currentTime : 0;
+          if (
+            kind === "yt" &&
+            ytReady &&
+            ytPlayer &&
+            typeof ytPlayer.getCurrentTime === "function"
+          ) {
+            return ytPlayer.getCurrentTime() || 0;
+          }
+          return 0;
+        }
+
+        function getDuration() {
+          const kind = currentSource();
+          if (kind === "file")
+            return isFinite(audio.duration) ? audio.duration : 0;
+          if (
+            kind === "yt" &&
+            ytReady &&
+            ytPlayer &&
+            typeof ytPlayer.getDuration === "function"
+          ) {
+            const d = ytPlayer.getDuration() || 0;
+            if (d > 0) ytDuration = d;
+            return ytDuration || 0;
+          }
+          return 0;
+        }
+
+        async function play() {
+          const kind = currentSource();
+          if (!kind) return;
+          if (kind === "file") {
+            ensureGraph();
+            try {
+              if (ac && ac.state !== "running") await ac.resume();
+            } catch (e) {}
+            try {
+              await audio.play();
+            } catch (e) {
+              toast("Tap play again", true);
+            }
+          } else if (kind === "yt") {
+            if (!ytReady || !ytPlayer) {
+              toast("Loading YouTube player…");
+              return;
+            }
+            ytPlayer.unMute();
+            ytPlayer.setVolume(100);
+            ytPlayer.playVideo();
+          }
+        }
+
+        function pause() {
+          const kind = currentSource();
+          if (kind === "file") audio.pause();
+          else if (kind === "yt" && ytReady && ytPlayer) ytPlayer.pauseVideo();
+        }
+
+        function togglePlay() {
+          if (isPlaying()) pause();
+          else play();
+        }
+
+        function seekTo(t) {
+          const kind = currentSource();
+          if (!kind) return;
+          const dur = getDuration();
+          const clamped = Math.max(0, dur > 0 ? Math.min(t, dur) : t);
+          if (kind === "file") audio.currentTime = clamped;
+          else if (kind === "yt" && ytReady && ytPlayer)
+            ytPlayer.seekTo(clamped, true);
+        }
+
+        function updateTransport() {
+          const playing = isPlaying();
+          $("icoPlay").classList.toggle("hide", playing);
+          $("icoPause").classList.toggle("hide", !playing);
+          if ("mediaSession" in navigator) {
+            try {
+              navigator.mediaSession.playbackState = playing
+                ? "playing"
+                : "paused";
+            } catch (e) {}
+          }
+        }
+
+        function updateNav() {
+          const on = hasTrack();
+          $("btnPlay").disabled = !on;
+          $("seekBar").disabled = !on;
+          $("btnBack").disabled = !on;
+          $("btnFwd").disabled = !on;
+          $("btnPrev").disabled = !on;
+          $("btnNext").disabled = !(on && qi < queue.length - 1);
+        }
+
+        function updateBrand() {
+          const t = currentTrack();
+          const posTag = queue.length > 1 ? ` (${qi + 1}/${queue.length})` : "";
+          if (!t) {
+            $("brandSub").textContent = "No song loaded";
+            $("nowTitle").textContent = "No song loaded";
+            $("nowSub").textContent =
+              "Double-tap anywhere to hide/show controls";
+            return;
+          }
+          const label =
+            t.kind === "yt" ? `YouTube · ${currentTitle}` : currentTitle;
+          $("brandSub").textContent = label + posTag;
+          $("nowTitle").textContent = currentTitle;
+          $("nowSub").textContent =
+            t.kind === "yt"
+              ? "YouTube audio-only · thumbnail in circle"
+              : "Local audio file";
+        }
+
+        function isAudioFile(f) {
+          return (
+            (f.type && f.type.startsWith("audio/")) ||
+            /\.(mp3|wav|m4a|aac|ogg|opus|flac|weba|webm)$/i.test(f.name)
+          );
+        }
+
+        function setFilesQueue(files) {
+          const list = Array.from(files || [])
+            .filter(isAudioFile)
+            .map((file) => ({
+              kind: "file",
+              file,
+              title: file.name.replace(/\.[^/.]+$/, ""),
+            }));
+          if (!list.length) {
+            toast("Please choose audio files", true);
+            return;
+          }
+          queue = list;
+          loadTrack(0, true);
+        }
+
+        function loadYTId(id, autoplay) {
+          ytDuration = 0;
+          loadYouTubeThumbnail(id);
+          if (!ytReady || !ytPlayer) {
+            pendingYT = id;
+            return;
+          }
+          if (autoplay) ytPlayer.loadVideoById(id);
+          else ytPlayer.cueVideoById(id);
+          ytPlayer.unMute();
+          ytPlayer.setVolume(100);
+        }
+
+        function loadTrack(i, autoplay) {
+          if (i < 0 || i >= queue.length) return;
+          qi = i;
+          const item = queue[i];
+          autoplayNext = !!autoplay;
+
+          if (item.kind === "file") {
+            clearYouTubeThumbnail();
+            if (ytReady && ytPlayer) ytPlayer.stopVideo();
+            audio.pause();
+            if (objectUrl) {
+              try {
+                URL.revokeObjectURL(objectUrl);
+              } catch (e) {}
+            }
+            objectUrl = URL.createObjectURL(item.file);
+            audio.src = objectUrl;
+            audio.load();
+            currentTitle = item.title || item.file.name;
+          } else {
+            audio.pause();
+            audio.removeAttribute("src");
+            currentTitle = `YouTube (${item.id})`;
+            loadYTId(item.id, autoplay);
+          }
+
+          $("seekBar").value = 0;
+          setFillOf($("seekBar"), 0);
+          $("curTime").textContent = "00:00";
+          $("totTime").textContent = "00:00";
+          updateBrand();
+          updateNav();
+          updateTransport();
+          if (
+            "mediaSession" in navigator &&
+            typeof MediaMetadata !== "undefined"
+          ) {
+            try {
+              navigator.mediaSession.metadata = new MediaMetadata({
+                title: currentTitle,
+                artist: item.kind === "yt" ? "YouTube Audio" : "Local Audio",
+              });
+            } catch (e) {}
+          }
+        }
+
+        audio.addEventListener("loadedmetadata", () => {
+          if (currentSource() !== "file") return;
+          $("totTime").textContent = fmt(audio.duration);
+          if (autoplayNext) {
+            autoplayNext = false;
+            play();
+          }
+        });
+        audio.addEventListener("play", updateTransport);
+        audio.addEventListener("pause", updateTransport);
+        audio.addEventListener("error", () => {
+          if (currentSource() === "file")
+            toast("This file can’t be played", true);
+        });
+        audio.addEventListener("ended", () => {
+          if (currentSource() !== "file") return;
+          if (qi < queue.length - 1) loadTrack(qi + 1, true);
+          else {
+            audio.currentTime = 0;
+            updateTransport();
+          }
+        });
+
+        function prevTrack() {
+          if (!hasTrack()) return;
+          if (getPosition() > 3 || qi <= 0) seekTo(0);
+          else loadTrack(qi - 1, true);
+        }
+        function nextTrack() {
+          if (qi < queue.length - 1) loadTrack(qi + 1, true);
+        }
+
+        function initMediaSession() {
+          if (!("mediaSession" in navigator)) return;
+          const set = (a, fn) => {
+            try {
+              navigator.mediaSession.setActionHandler(a, fn);
+            } catch (e) {}
+          };
+          set("play", play);
+          set("pause", pause);
+          set("previoustrack", prevTrack);
+          set("nexttrack", nextTrack);
+          set("seekbackward", () => seekTo(getPosition() - 10));
+          set("seekforward", () => seekTo(getPosition() + 10));
+          set("seekto", (d) => {
+            if (d && typeof d.seekTime === "number") seekTo(d.seekTime);
+          });
+        }
+
+        // ================= Visualizer =================
+        let W = 0,
+          H = 0,
+          dpr = 1,
+          VZ = { cx: 0, cy: 0, w: 300, h: 300 };
+        function measure() {
+          const r = $("vizSpace").getBoundingClientRect();
+          VZ = {
+            cx: r.left + r.width / 2,
+            cy: r.top + r.height / 2,
+            w: r.width,
+            h: Math.max(120, r.height),
+          };
+        }
+        function resize() {
+          dpr = Math.min(2, window.devicePixelRatio || 1);
+          W = window.innerWidth;
+          H = window.innerHeight;
+          canvas.width = Math.round(W * dpr);
+          canvas.height = Math.round(H * dpr);
+          g.setTransform(dpr, 0, 0, dpr, 0, 0);
+          measure();
+        }
+
+        const canvas = $("viz"),
+          g = canvas.getContext("2d");
+        const particles = Array.from({ length: 55 }, () => ({
+          x: Math.random(),
+          y: Math.random(),
+          r: Math.random() * 2 + 0.8,
+          s: Math.random() * 0.0007 + 0.0003,
+          h: Math.random(),
+        }));
+        let hue = 0,
+          smoothBass = 0,
+          rot = 0;
+        const t0 = performance.now();
+
+        function colorAt(pos, alpha, lightAdd) {
+          if (settings.vizColor === "rainbow")
+            return `hsla(${(pos * 300 + hue) % 360},90%,${60 + (lightAdd || 0)}%,${alpha})`;
+          return rgba(mixc(C.ac1, C.ac2, pos), alpha);
+        }
+        function hGradient(x0, x1) {
+          const gr = g.createLinearGradient(x0, 0, x1, 0);
+          if (settings.vizColor === "rainbow") {
+            for (let k = 0; k <= 5; k++)
+              gr.addColorStop(k / 5, `hsl(${(k * 60 + hue) % 360},90%,62%)`);
+          } else {
+            gr.addColorStop(0, rgba(C.ac1, 1));
+            gr.addColorStop(1, rgba(C.ac2, 1));
+          }
+          return gr;
+        }
+        function rr(x, y, w, h, r) {
+          r = Math.min(r, w / 2, h / 2);
+          g.beginPath();
+          g.moveTo(x + r, y);
+          g.arcTo(x + w, y, x + w, y + h, r);
+          g.arcTo(x + w, y + h, x, y + h, r);
+          g.arcTo(x, y + h, x, y, r);
+          g.arcTo(x, y, x + w, y, r);
+          g.closePath();
+          g.fill();
+        }
+
+        function drawBackground(time, bass) {
+          if (bgKind !== "none") return;
+          if (settings.bgStyle === "solid") {
+            g.fillStyle = rgba(C.bg1, 1);
+            g.fillRect(0, 0, W, H);
+          } else {
+            const lg = g.createLinearGradient(0, 0, 0, H);
+            lg.addColorStop(0, rgba(C.bg1, 1));
+            lg.addColorStop(1, rgba(C.bg2, 1));
+            g.fillStyle = lg;
+            g.fillRect(0, 0, W, H);
+          }
+          if (settings.bgStyle === "aurora") {
+            const cols = [C.ac1, C.ac2, mixc(C.ac1, C.ac2, 0.5)];
+            for (let k = 0; k < 3; k++) {
+              const x = W * (0.5 + 0.42 * Math.sin(time * 0.15 + k * 2.1));
+              const y = H * (0.45 + 0.3 * Math.cos(time * 0.12 + k * 1.7));
+              const r = Math.max(W, H) * (0.45 + bass * 0.1);
+              const rg = g.createRadialGradient(x, y, 0, x, y, r);
+              rg.addColorStop(0, rgba(cols[k], 0.28 + bass * 0.15));
+              rg.addColorStop(1, rgba(cols[k], 0));
+              g.fillStyle = rg;
+              g.fillRect(0, 0, W, H);
+            }
+          }
+          const rg2 = g.createRadialGradient(
+            VZ.cx,
+            VZ.cy,
+            0,
+            VZ.cx,
+            VZ.cy,
+            Math.max(W, H) * 0.6,
+          );
+          rg2.addColorStop(0, rgba(C.ac1, 0.1 + bass * 0.22));
+          rg2.addColorStop(1, rgba(C.ac1, 0));
+          g.fillStyle = rg2;
+          g.fillRect(0, 0, W, H);
+        }
+
+        function drawParticles(time, bass) {
+          for (const p of particles) {
+            p.y -= p.s * (1 + bass * 6);
+            if (p.y < -0.02) {
+              p.y = 1.02;
+              p.x = Math.random();
+            }
+            g.beginPath();
+            g.fillStyle = colorAt(p.h, 0.2 + bass * 0.4, 10);
+            g.arc(
+              p.x * W + Math.sin(time + p.h * 9) * 10,
+              p.y * H,
+              p.r * (1 + bass * 1.5),
+              0,
+              Math.PI * 2,
+            );
+            g.fill();
+          }
+        }
+
+        function drawYTThumbInCircle(cx, cy, radius) {
+          if (currentSource() !== "yt" || !ytThumbReady) return;
+          g.save();
+          g.beginPath();
+          g.arc(cx, cy, Math.max(8, radius - 3), 0, Math.PI * 2);
+          g.clip();
+          const iw = ytThumbImg.naturalWidth || 16;
+          const ih = ytThumbImg.naturalHeight || 9;
+          const scale = Math.max((radius * 2) / iw, (radius * 2) / ih);
+          const dw = iw * scale,
+            dh = ih * scale;
+          g.drawImage(ytThumbImg, cx - dw / 2, cy - dh / 2, dw, dh);
+          g.restore();
+        }
+
+        function drawViz(time, live, playingYT, bass) {
+          const style = settings.viz;
+          if (style === "off") return;
+          const sens = settings.sens;
+          const level = (pos) => {
+            if (live) {
+              const idx = Math.min(
+                freq.length - 1,
+                Math.floor(Math.pow(pos, 1.7) * freq.length * 0.7) + 1,
+              );
+              const v = (freq[idx] / 255) * (1 + pos * 0.7) * sens;
+              return Math.pow(Math.min(1, v), 1.15);
+            }
+            if (playingYT) {
+              const beat =
+                0.42 +
+                0.34 * Math.sin(time * 5.2 + pos * 11) +
+                0.24 * Math.cos(time * 8.7 - pos * 19);
+              const env = Math.sin(Math.PI * Math.min(1, 0.15 + pos * 0.85));
+              return Math.min(1, Math.max(0.08, beat * env * sens * 0.78));
+            }
+            return 0.06 + 0.04 * Math.sin(time * 2 + pos * 9);
+          };
+          const cx = VZ.cx,
+            cy = VZ.cy;
+
+          if (style === "circle") {
+            const R = Math.min(VZ.w, VZ.h) * 0.5;
+            const baseR = R * 0.42 * (1 + bass * 0.1),
+              maxLen = R * 0.5,
+              N = 96;
+            drawYTThumbInCircle(cx, cy, baseR);
+            g.beginPath();
+            g.arc(cx, cy, baseR, 0, Math.PI * 2);
+            g.lineWidth = 2 + bass * 4;
+            g.strokeStyle = colorAt(0.2, 0.7 + bass * 0.3, 8);
+            g.shadowColor = colorAt(0.6, 0.9);
+            g.shadowBlur = 16 + bass * 26;
+            g.stroke();
+            g.shadowBlur = 0;
+            g.lineCap = "round";
+            g.lineWidth = Math.max(2.5, ((2 * Math.PI * baseR) / N) * 0.55);
+            for (let i = 0; i < N; i++) {
+              const m = i < N / 2 ? i : N - 1 - i;
+              const v = level(m / (N / 2));
+              const len = 4 + v * maxLen;
+              const a = (i / N) * Math.PI * 2 - Math.PI / 2 + rot;
+              g.strokeStyle = colorAt(i / N, 1, v * 12);
+              g.beginPath();
+              g.moveTo(
+                cx + Math.cos(a) * (baseR + 6),
+                cy + Math.sin(a) * (baseR + 6),
+              );
+              g.lineTo(
+                cx + Math.cos(a) * (baseR + 6 + len),
+                cy + Math.sin(a) * (baseR + 6 + len),
+              );
+              g.stroke();
+            }
+          } else if (style === "bars") {
+            const N = Math.max(24, Math.floor(W / 11)),
+              gap = (W * 0.92) / N,
+              bw = gap * 0.62,
+              x0 = W * 0.04,
+              maxH = VZ.h * 0.46;
+            for (let i = 0; i < N; i++) {
+              const pos = i / (N - 1),
+                h = 3 + level(pos) * maxH;
+              g.fillStyle = colorAt(pos, 0.95, 6);
+              rr(x0 + i * gap + (gap - bw) / 2, cy - h, bw, h * 2, bw / 2);
+            }
+          } else if (style === "wave") {
+            if (live) analyser.getByteTimeDomainData(wave);
+            const N = 120,
+              padX = W * 0.04,
+              gr = hGradient(padX, W - padX);
+            g.lineJoin = "round";
+            g.lineCap = "round";
+            for (let layer = 0; layer < 3; layer++) {
+              g.beginPath();
+              for (let k = 0; k < N; k++) {
+                const f = k / (N - 1);
+                let v;
+                if (live) {
+                  v =
+                    ((wave[Math.floor(f * (wave.length - 1))] - 128) / 128) *
+                    sens;
+                } else if (playingYT) {
+                  v =
+                    (Math.sin(time * 4.2 + f * 14 + layer * 1.4) * 0.22 +
+                      Math.cos(time * 7.5 - f * 23) * 0.12) *
+                    sens;
+                } else {
+                  v = Math.sin(time * 1.6 + f * 9 + layer) * 0.08;
+                }
+                const taper = Math.sin(Math.PI * f);
+                const y =
+                  cy +
+                  v * VZ.h * 0.42 * (1 - layer * 0.22) * (0.35 + 0.65 * taper);
+                const x = padX + f * (W - 2 * padX);
+                if (k === 0) g.moveTo(x, y);
+                else g.lineTo(x, y);
+              }
+              g.strokeStyle = gr;
+              g.globalAlpha = [0.95, 0.5, 0.25][layer];
+              g.lineWidth = [3.5, 2.5, 1.5][layer] + bass * 2;
+              g.stroke();
+            }
+            g.globalAlpha = 1;
+          } else if (style === "led") {
+            const cols = 22,
+              rows = 12,
+              cw = (W * 0.88) / cols,
+              ch = (VZ.h * 0.82) / rows;
+            const gx = cw * 0.2,
+              gy = ch * 0.2,
+              x0 = (W - cols * cw) / 2,
+              y0 = cy - (rows * ch) / 2;
+            for (let c = 0; c < cols; c++) {
+              const lit = Math.round(level(c / (cols - 1)) * rows);
+              for (let r = 0; r < rows; r++) {
+                g.fillStyle = colorAt(r / rows, r < lit ? 0.95 : 0.1, 4);
+                g.fillRect(
+                  x0 + c * cw + gx / 2,
+                  y0 + (rows - 1 - r) * ch + gy / 2,
+                  cw - gx,
+                  ch - gy,
+                );
+              }
+            }
+          }
+        }
+
+        function tickProgress() {
+          if (!hasTrack()) return;
+          const dur = getDuration();
+          const cur = getPosition();
+          if (dur > 0) {
+            $("totTime").textContent = fmt(dur);
+            if (!seeking) {
+              const p = (cur / dur) * 100;
+              $("seekBar").value = p;
+              setFillOf($("seekBar"), p);
+              $("curTime").textContent = fmt(cur);
+            }
+          }
+          if (currentSource() === "yt") syncYTTiming();
+        }
+
+        function frame(now) {
+          const time = (now - t0) / 1000;
+          hue = (time * 20) % 360;
+
+          const live = !!(
+            currentSource() === "file" &&
+            analyser &&
+            !audio.paused &&
+            ac &&
+            ac.state === "running"
+          );
+          const playingYT = currentSource() === "yt" && isPlaying();
+          if (live) analyser.getByteFrequencyData(freq);
+          let b = 0;
+          if (live) {
+            for (let i = 0; i < 6; i++) b += freq[i];
+            b = b / 6 / 255;
+          } else if (playingYT) {
+            b =
+              0.24 + 0.16 * Math.sin(time * 5.2) + 0.08 * Math.cos(time * 10.4);
+          } else {
+            b = isPlaying()
+              ? 0.14 + 0.08 * Math.sin(time * 3.1)
+              : 0.05 + 0.03 * Math.sin(time * 1.6);
+          }
+          smoothBass += (b - smoothBass) * 0.25;
+          rot += 0.0015 + smoothBass * 0.01;
+
+          g.clearRect(0, 0, W, H);
+          drawBackground(time, smoothBass);
+          if (settings.particles) drawParticles(time, smoothBass);
+          drawViz(time, live, playingYT, smoothBass);
+
+          requestAnimationFrame(frame);
+        }
+
+        // ================= Sheets & Events =================
+        function openSheet(id) {
+          document
+            .querySelectorAll(".sheet")
+            .forEach((s) => s.classList.remove("open"));
+          $(id).classList.add("open");
+          $("backdrop").classList.add("open");
+        }
+        function closeSheets() {
+          document
+            .querySelectorAll(".sheet")
+            .forEach((s) => s.classList.remove("open"));
+          $("backdrop").classList.remove("open");
+        }
+        function isSheetOpen() {
+          return Array.from(document.querySelectorAll(".sheet")).some((s) =>
+            s.classList.contains("open"),
+          );
+        }
+
+        function init() {
+          buildThemeGrid();
+          applyTheme();
+          resize();
+          initMediaSession();
+          window.addEventListener("resize", resize);
+          window.addEventListener("orientationchange", () =>
+            setTimeout(resize, 250),
+          );
+          if (window.ResizeObserver)
+            new ResizeObserver(measure).observe($("vizSpace"));
+
+          $("fileInput").addEventListener("change", (e) => {
+            if (e.target.files && e.target.files.length)
+              setFilesQueue(e.target.files);
+            e.target.value = "";
+          });
+          $("bgInput").addEventListener("change", (e) => {
+            const f = e.target.files && e.target.files[0];
+            if (f) setBackgroundMedia(f);
+            e.target.value = "";
+          });
+          $("btnClearBg").addEventListener("click", () =>
+            clearBackgroundMedia(false),
+          );
+
+          document.addEventListener("dragover", (e) => e.preventDefault());
+          document.addEventListener("drop", (e) => {
+            e.preventDefault();
+            const files = e.dataTransfer && e.dataTransfer.files;
+            if (files && files.length) setFilesQueue(files);
+          });
+
+          $("btnPlay").addEventListener("click", togglePlay);
+          $("btnBack").addEventListener("click", () =>
+            seekTo(getPosition() - 10),
+          );
+          $("btnFwd").addEventListener("click", () =>
+            seekTo(getPosition() + 10),
+          );
+          $("btnPrev").addEventListener("click", prevTrack);
+          $("btnNext").addEventListener("click", nextTrack);
+
+          const seekBar = $("seekBar");
+          seekBar.addEventListener("pointerdown", () => {
+            seeking = true;
+          });
+          seekBar.addEventListener("pointercancel", () => {
+            seeking = false;
+          });
+          seekBar.addEventListener("input", () => {
+            const dur = getDuration();
+            if (!hasTrack() || dur <= 0) return;
+            const p = parseFloat(seekBar.value);
+            setFillOf(seekBar, p);
+            $("curTime").textContent = fmt((p / 100) * dur);
+          });
+          seekBar.addEventListener("change", () => {
+            const dur = getDuration();
+            if (!hasTrack() || dur <= 0) {
+              seeking = false;
+              return;
+            }
+            seeking = false;
+            seekTo((parseFloat(seekBar.value) / 100) * dur);
+          });
+
+          // Double-tap anywhere in the app (outside sheets/controls) to toggle all controls
+          let lastTapTime = 0,
+            lastTapX = 0,
+            lastTapY = 0;
+          document.addEventListener("pointerup", (e) => {
+            if (e.button && e.button !== 0) return;
+            if (isSheetOpen()) return;
+            if (
+              e.target &&
+              e.target.closest(
+                "button, label, input, textarea, select, a, .panel, .top-btns",
+              )
+            )
+              return;
+            const now = Date.now();
+            const dist = Math.hypot(e.clientX - lastTapX, e.clientY - lastTapY);
+            if (now - lastTapTime < 360 && dist < 44) {
+              $("ui").classList.toggle("hidden-ui");
+              lastTapTime = 0;
+            } else {
+              lastTapTime = now;
+              lastTapX = e.clientX;
+              lastTapY = e.clientY;
+            }
+          });
+
+          document.addEventListener("keydown", (e) => {
+            const tag = (e.target && e.target.tagName) || "";
+            if (tag === "INPUT" || tag === "TEXTAREA") return;
+            if (e.code === "Space") {
+              e.preventDefault();
+              togglePlay();
+            } else if (e.code === "ArrowRight") seekTo(getPosition() + 5);
+            else if (e.code === "ArrowLeft") seekTo(getPosition() - 5);
+          });
+
+          $("btnStyle").addEventListener("click", () =>
+            openSheet("sheetStyle"),
+          );
+          $("btnYT").addEventListener("click", () => openSheet("sheetYT"));
+          $("backdrop").addEventListener("click", closeSheets);
+          document
+            .querySelectorAll("[data-close]")
+            .forEach((b) => b.addEventListener("click", closeSheets));
+
+          $("ytApiKey").addEventListener("input", (e) => {
+            settings.ytApiKey = e.target.value.trim();
+            save();
+          });
+
+          $("btnLoadYT").addEventListener("click", () => {
+            const parts = $("ytInput")
+              .value.split(/[\n,]+/)
+              .map(parseYTId)
+              .filter(Boolean);
+            if (!parts.length) {
+              toast("Enter a valid YouTube URL or ID", true);
+              return;
+            }
+            queue = parts.map((id) => ({
+              kind: "yt",
+              id,
+              title: `YouTube (${id})`,
+            }));
+            closeSheets();
+            loadTrack(0, true);
+          });
+
+          document.querySelectorAll(".chip[data-g]").forEach((b) =>
+            b.addEventListener("click", () => {
+              settings[b.dataset.g] = b.dataset.v;
+              save();
+              applyTheme();
+            }),
+          );
+          [
+            ["cBg1", "bg1"],
+            ["cBg2", "bg2"],
+            ["cAc1", "ac1"],
+            ["cAc2", "ac2"],
+          ].forEach(([id, key]) => {
+            $(id).addEventListener("input", (e) => {
+              settings[key] = e.target.value;
+              settings.theme = "custom";
+              save();
+              applyTheme();
+            });
+          });
+          $("sensRange").addEventListener("input", (e) => {
+            settings.sens = parseFloat(e.target.value);
+            save();
+            syncStyleUI();
+          });
+          $("zoomRange").addEventListener("input", (e) => {
+            settings.bgZoom = parseFloat(e.target.value);
+            save();
+            applyTheme();
+          });
+          $("btnZoomIn").addEventListener("click", () => {
+            settings.bgZoom = Math.min(
+              2.5,
+              Math.round((settings.bgZoom + 0.15) * 100) / 100,
+            );
+            save();
+            applyTheme();
+          });
+          $("btnZoomOut").addEventListener("click", () => {
+            settings.bgZoom = Math.max(
+              0.5,
+              Math.round((settings.bgZoom - 0.15) * 100) / 100,
+            );
+            save();
+            applyTheme();
+          });
+          $("btnZoomReset").addEventListener("click", () => {
+            settings.bgZoom = 1;
+            save();
+            applyTheme();
+          });
+          $("radRange").addEventListener("input", (e) => {
+            settings.bgRadius = parseInt(e.target.value, 10) || 0;
+            save();
+            applyTheme();
+          });
+          $("swParticles").addEventListener("click", () => {
+            settings.particles = !settings.particles;
+            save();
+            syncStyleUI();
+          });
+          $("swTopBar").addEventListener("click", () => {
+            settings.hideTop = !settings.hideTop;
+            save();
+            applyTheme();
+          });
+          $("btnReset").addEventListener("click", () => {
+            const keepTop = settings.hideTop,
+              keepKey = settings.ytApiKey;
+            settings = { ...DEFAULTS, hideTop: keepTop, ytApiKey: keepKey };
+            save();
+            applyTheme();
+          });
+
+          setFillOf(seekBar, 0);
+          updateBrand();
+          updateNav();
+          updateTransport();
+          setInterval(tickProgress, 250);
+          requestAnimationFrame(frame);
+        }
+
+        init();
+      })();
+    </script>
+  </body>
+</html>

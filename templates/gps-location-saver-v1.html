@@ -1,0 +1,2291 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#059669" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <title>GPS Location Saver</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      :root {
+        --bg: #f3f6f5;
+        --surface: #ffffff;
+        --surface-variant: #e7eeec;
+        --border: rgba(15, 23, 42, 0.08);
+        --text: #0f1c18;
+        --sub: #5c7069;
+        --muted: #8b9d96;
+        --primary: #059669;
+        --primary-dark: #047857;
+        --primary-soft: rgba(5, 150, 105, 0.12);
+        --on-primary: #ffffff;
+        --blue: #2563eb;
+        --blue-soft: rgba(37, 99, 235, 0.12);
+        --amber: #d97706;
+        --amber-soft: rgba(217, 119, 6, 0.14);
+        --danger: #dc2626;
+        --danger-soft: rgba(220, 38, 38, 0.12);
+        --shadow: 0 6px 22px rgba(15, 28, 24, 0.06);
+        --sans:
+          system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        --mono:
+          ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        --safe-t: env(safe-area-inset-top, 12px);
+        --safe-b: env(safe-area-inset-bottom, 12px);
+      }
+
+      [data-theme="dark"] {
+        --bg: #0b1110;
+        --surface: #141e1c;
+        --surface-variant: #1e2c29;
+        --border: rgba(255, 255, 255, 0.09);
+        --text: #eef6f3;
+        --sub: #94aba3;
+        --muted: #647b73;
+        --primary: #34d399;
+        --primary-dark: #10b981;
+        --primary-soft: rgba(52, 211, 153, 0.16);
+        --on-primary: #062118;
+        --blue: #60a5fa;
+        --blue-soft: rgba(96, 165, 250, 0.16);
+        --amber: #fbbf24;
+        --amber-soft: rgba(251, 191, 36, 0.16);
+        --danger: #f87171;
+        --danger-soft: rgba(248, 113, 113, 0.16);
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      }
+
+      html,
+      body {
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        transition:
+          background 0.25s,
+          color 0.25s;
+      }
+
+      button,
+      input,
+      textarea {
+        font-family: inherit;
+        color: inherit;
+      }
+
+      .app {
+        display: flex;
+        flex-direction: column;
+        height: 100dvh;
+        max-width: 600px;
+        margin: 0 auto;
+        position: relative;
+      }
+
+      /* ── Top Utility Bar ── */
+      .top-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: max(12px, var(--safe-t)) 16px 10px;
+        flex-shrink: 0;
+        z-index: 15;
+      }
+
+      .gps-pill {
+        flex: 1;
+        min-width: 0;
+        height: 42px;
+        padding: 0 14px;
+        border-radius: 13px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 700;
+        transition:
+          transform 0.14s,
+          border-color 0.2s;
+      }
+      .gps-pill:active {
+        transform: scale(0.97);
+      }
+      .gps-pill.ready {
+        border-color: rgba(5, 150, 105, 0.38);
+      }
+      .gps-pill span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .status-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--muted);
+        flex-shrink: 0;
+      }
+      .status-dot.locating {
+        background: var(--amber);
+        animation: pulseDot 1s infinite;
+      }
+      .status-dot.locked {
+        background: var(--primary);
+        box-shadow: 0 0 0 4px var(--primary-soft);
+      }
+      .status-dot.error {
+        background: var(--danger);
+      }
+
+      @keyframes pulseDot {
+        0%,
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+        50% {
+          transform: scale(1.25);
+          opacity: 0.55;
+        }
+      }
+
+      .top-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+      }
+
+      .icon-btn {
+        width: 42px;
+        height: 42px;
+        border-radius: 13px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: var(--shadow);
+        flex-shrink: 0;
+        transition: transform 0.14s;
+      }
+      .icon-btn:active {
+        transform: scale(0.92);
+      }
+      .icon-btn svg {
+        width: 19px;
+        height: 19px;
+        fill: currentColor;
+      }
+
+      .icon-moon {
+        display: none;
+      }
+      [data-theme="dark"] .icon-sun {
+        display: none;
+      }
+      [data-theme="dark"] .icon-moon {
+        display: block;
+      }
+
+      /* ── Search & Chips ── */
+      .filters-wrap {
+        display: none;
+        flex-direction: column;
+        gap: 10px;
+        padding: 0 16px 10px;
+        flex-shrink: 0;
+      }
+      .filters-wrap.show {
+        display: flex;
+      }
+
+      .search-box {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        height: 44px;
+        padding: 0 14px;
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        transition: border-color 0.2s;
+      }
+      .search-box:focus-within {
+        border-color: var(--primary);
+      }
+      .search-box svg {
+        width: 18px;
+        height: 18px;
+        fill: var(--muted);
+        flex-shrink: 0;
+      }
+      .search-box input {
+        flex: 1;
+        min-width: 0;
+        border: none;
+        outline: none;
+        background: transparent;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      .search-box input::placeholder {
+        color: var(--muted);
+        font-weight: 500;
+      }
+
+      .search-clear {
+        display: none;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: none;
+        background: var(--surface-variant);
+        color: var(--sub);
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .search-clear.show {
+        display: flex;
+      }
+      .search-clear svg {
+        width: 14px;
+        height: 14px;
+        fill: currentColor;
+      }
+
+      .chips {
+        display: flex;
+        gap: 8px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+      }
+      .chips::-webkit-scrollbar {
+        display: none;
+      }
+
+      .chip {
+        height: 36px;
+        padding: 0 14px;
+        border-radius: 99px;
+        background: var(--surface);
+        border: 1.5px solid var(--border);
+        color: var(--sub);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition: all 0.16s;
+      }
+      .chip:active {
+        transform: scale(0.95);
+      }
+      .chip.active {
+        background: var(--primary);
+        border-color: var(--primary);
+        color: var(--on-primary);
+      }
+
+      /* ── Workspace & Cards ── */
+      .workspace {
+        flex: 1;
+        overflow-y: auto;
+        scrollbar-width: none;
+        padding: 4px 16px calc(92px + var(--safe-b));
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+      }
+      .workspace::-webkit-scrollbar {
+        display: none;
+      }
+
+      /* Empty State */
+      .empty-state {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 24px 16px 40px;
+        gap: 14px;
+      }
+
+      .empty-icon {
+        width: 84px;
+        height: 84px;
+        border-radius: 26px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        box-shadow: var(--shadow);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: var(--primary);
+      }
+      .empty-icon svg {
+        width: 42px;
+        height: 42px;
+        fill: currentColor;
+      }
+      .empty-title {
+        font-size: 21px;
+        font-weight: 800;
+        letter-spacing: -0.3px;
+      }
+      .empty-sub {
+        font-size: 14px;
+        color: var(--sub);
+        max-width: 290px;
+        line-height: 1.5;
+      }
+
+      .empty-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        width: 100%;
+        max-width: 280px;
+        margin-top: 6px;
+      }
+
+      .btn-hero {
+        height: 52px;
+        padding: 0 22px;
+        border-radius: 16px;
+        background: var(--primary);
+        color: var(--on-primary);
+        border: none;
+        font-size: 15px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        cursor: pointer;
+        box-shadow: 0 8px 24px var(--primary-soft);
+        transition: transform 0.14s;
+      }
+      .btn-hero:active {
+        transform: scale(0.96);
+      }
+      .btn-hero svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+
+      .btn-hero-alt {
+        height: 46px;
+        padding: 0 18px;
+        border-radius: 14px;
+        background: var(--surface);
+        color: var(--text);
+        border: 1px solid var(--border);
+        font-size: 13.5px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: transform 0.14s;
+      }
+      .btn-hero-alt:active {
+        transform: scale(0.96);
+      }
+
+      /* Location Card */
+      .loc-card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 14px;
+        box-shadow: var(--shadow);
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        cursor: pointer;
+        transition:
+          transform 0.15s,
+          border-color 0.2s;
+        animation: rise 0.26s ease both;
+      }
+      .loc-card:active {
+        transform: scale(0.985);
+      }
+
+      @keyframes rise {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+
+      .card-main {
+        display: flex;
+        align-items: flex-start;
+        gap: 12px;
+      }
+
+      .cat-badge {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #fff;
+        flex-shrink: 0;
+      }
+      .cat-badge svg {
+        width: 22px;
+        height: 22px;
+        fill: currentColor;
+      }
+
+      .card-info {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .card-title-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .card-title {
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--text);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .card-coords {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--primary);
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
+      }
+
+      .dist-tag {
+        font-family: var(--sans);
+        font-size: 11px;
+        font-weight: 800;
+        color: var(--blue);
+        background: var(--blue-soft);
+        padding: 2px 8px;
+        border-radius: 99px;
+      }
+
+      .card-note {
+        font-size: 13px;
+        color: var(--sub);
+        line-height: 1.45;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+        word-break: break-word;
+      }
+
+      .card-meta {
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--muted);
+      }
+
+      .btn-star {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition:
+          transform 0.14s,
+          background 0.15s;
+      }
+      .btn-star:active {
+        transform: scale(0.86);
+        background: var(--surface-variant);
+      }
+      .btn-star svg {
+        width: 21px;
+        height: 21px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+      }
+      .btn-star.active {
+        color: #f59e0b;
+      }
+      .btn-star.active svg {
+        fill: #f59e0b;
+        stroke: #f59e0b;
+      }
+
+      .card-actions {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding-top: 11px;
+        border-top: 1px solid var(--border);
+      }
+
+      .btn-open-map {
+        flex: 1;
+        height: 40px;
+        padding: 0 14px;
+        border-radius: 12px;
+        background: var(--primary);
+        color: var(--on-primary);
+        border: none;
+        font-size: 13px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          transform 0.13s,
+          background 0.15s;
+      }
+      .btn-open-map:active {
+        transform: scale(0.96);
+        background: var(--primary-dark);
+      }
+      .btn-open-map svg {
+        width: 17px;
+        height: 17px;
+        fill: currentColor;
+        flex-shrink: 0;
+      }
+
+      .card-mini {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        border: none;
+        background: var(--surface-variant);
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: transform 0.13s;
+      }
+      .card-mini:active {
+        transform: scale(0.9);
+      }
+      .card-mini svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+      }
+      .card-mini.route {
+        background: var(--blue-soft);
+        color: var(--blue);
+      }
+      .card-mini.del {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+
+      /* ── Sticky Bottom Action Bar ── */
+      .bottom-bar {
+        position: absolute;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        padding: 12px 16px calc(14px + var(--safe-b));
+        background: var(--surface);
+        border-top: 1px solid var(--border);
+        display: flex;
+        gap: 10px;
+        z-index: 20;
+      }
+
+      .btn-save-spot {
+        flex: 1;
+        height: 54px;
+        padding: 0 20px;
+        border-radius: 16px;
+        background: var(--primary);
+        color: var(--on-primary);
+        border: none;
+        font-size: 15.5px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 9px;
+        cursor: pointer;
+        box-shadow: 0 8px 22px var(--primary-soft);
+        white-space: nowrap;
+        transition: transform 0.14s;
+      }
+      .btn-save-spot:active {
+        transform: scale(0.96);
+      }
+      .btn-save-spot svg {
+        width: 21px;
+        height: 21px;
+        fill: currentColor;
+      }
+
+      /* ── Bottom Sheets ── */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(5, 12, 10, 0.58);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s;
+        z-index: 40;
+      }
+      .overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .bottom-sheet {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        margin: 0 auto;
+        max-width: 600px;
+        max-height: 92dvh;
+        background: var(--surface);
+        border-radius: 26px 26px 0 0;
+        box-shadow: 0 -10px 38px rgba(0, 0, 0, 0.35);
+        z-index: 50;
+        transform: translateY(105%);
+        transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+        display: flex;
+        flex-direction: column;
+      }
+      .bottom-sheet.active {
+        transform: translateY(0);
+      }
+
+      .sheet-handle {
+        width: 44px;
+        height: 5px;
+        border-radius: 99px;
+        background: var(--border);
+        margin: 12px auto 0;
+        flex-shrink: 0;
+      }
+
+      .sheet-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 20px;
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+      }
+      .sheet-title {
+        font-size: 18px;
+        font-weight: 800;
+      }
+
+      .btn-close {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--surface-variant);
+        border: none;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+      .btn-close:active {
+        transform: scale(0.92);
+      }
+      .btn-close svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+      }
+
+      .sheet-body {
+        flex: 1;
+        overflow-y: auto;
+        scrollbar-width: none;
+        padding: 16px 20px calc(22px + var(--safe-b));
+        display: flex;
+        flex-direction: column;
+        gap: 15px;
+      }
+      .sheet-body::-webkit-scrollbar {
+        display: none;
+      }
+
+      /* Live GPS Box inside Editor */
+      .gps-box {
+        background: var(--surface-variant);
+        border: 1.5px solid var(--border);
+        border-radius: 16px;
+        padding: 13px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .gps-box.locked {
+        border-color: rgba(5, 150, 105, 0.45);
+        background: var(--primary-soft);
+      }
+      .gps-box.error {
+        border-color: rgba(220, 38, 38, 0.45);
+        background: var(--danger-soft);
+      }
+
+      .gps-box-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+      .gps-state-info {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        min-width: 0;
+      }
+      .gps-state-title {
+        font-size: 13.5px;
+        font-weight: 800;
+        color: var(--text);
+      }
+      .gps-state-sub {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--sub);
+        margin-top: 2px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
+      .btn-refresh-gps {
+        height: 36px;
+        padding: 0 13px;
+        border-radius: 11px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        color: var(--text);
+        font-size: 12.5px;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        cursor: pointer;
+        flex-shrink: 0;
+        white-space: nowrap;
+      }
+      .btn-refresh-gps:active {
+        transform: scale(0.94);
+      }
+      .btn-refresh-gps svg {
+        width: 15px;
+        height: 15px;
+        fill: currentColor;
+      }
+
+      .manual-toggle {
+        align-self: flex-start;
+        background: none;
+        border: none;
+        padding: 0;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--primary);
+        cursor: pointer;
+        text-decoration: underline;
+        text-underline-offset: 2px;
+      }
+
+      .coords-grid {
+        display: none;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+      }
+      .coords-grid.show {
+        display: grid;
+      }
+
+      /* Fields */
+      .field-wrap {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+      .field-label {
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--sub);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+      }
+
+      .text-input {
+        width: 100%;
+        background: var(--surface-variant);
+        border: 1.5px solid transparent;
+        border-radius: 14px;
+        padding: 13px 14px;
+        font-size: 15px;
+        font-weight: 600;
+        outline: none;
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+      }
+      .text-input:focus {
+        border-color: var(--primary);
+        background: var(--surface);
+      }
+      .text-input.mono {
+        font-family: var(--mono);
+        font-size: 13.5px;
+      }
+      textarea.text-input {
+        resize: none;
+        min-height: 76px;
+        line-height: 1.45;
+      }
+
+      .quick-titles {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+      }
+      .q-chip {
+        height: 32px;
+        padding: 0 11px;
+        border-radius: 9px;
+        background: var(--surface-variant);
+        border: 1px solid var(--border);
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--sub);
+        cursor: pointer;
+      }
+      .q-chip:active {
+        transform: scale(0.94);
+      }
+
+      .cat-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 8px;
+      }
+      .cat-opt {
+        height: 40px;
+        padding: 0 10px;
+        border-radius: 12px;
+        background: var(--surface-variant);
+        border: 1.5px solid transparent;
+        font-size: 12.5px;
+        font-weight: 800;
+        color: var(--sub);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: all 0.14s;
+      }
+      .cat-opt.active {
+        background: var(--primary-soft);
+        border-color: var(--primary);
+        color: var(--primary);
+      }
+      .cat-opt-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        flex-shrink: 0;
+      }
+
+      .sheet-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 4px;
+      }
+      .btn-full {
+        flex: 1;
+        height: 52px;
+        padding: 0 18px;
+        border-radius: 15px;
+        border: none;
+        font-size: 15px;
+        font-weight: 800;
+        cursor: pointer;
+        transition: transform 0.14s;
+      }
+      .btn-full:active {
+        transform: scale(0.96);
+      }
+      .btn-full.primary {
+        background: var(--primary);
+        color: var(--on-primary);
+        box-shadow: 0 6px 20px var(--primary-soft);
+      }
+      .btn-full.ghost {
+        flex: 0.55;
+        background: var(--surface-variant);
+        color: var(--text);
+      }
+
+      /* Menu Sheet Items */
+      .menu-item {
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        width: 100%;
+        padding: 14px;
+        border-radius: 15px;
+        border: none;
+        background: var(--surface-variant);
+        text-align: left;
+        cursor: pointer;
+        transition: transform 0.13s;
+      }
+      .menu-item:active {
+        transform: scale(0.98);
+      }
+      .menu-ico {
+        width: 40px;
+        height: 40px;
+        border-radius: 12px;
+        background: var(--surface);
+        color: var(--primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+      }
+      .menu-ico svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+      .menu-item.danger .menu-ico {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+      .menu-item.danger .menu-title {
+        color: var(--danger);
+      }
+      .menu-title {
+        font-size: 14.5px;
+        font-weight: 800;
+        color: var(--text);
+      }
+      .menu-sub {
+        font-size: 12px;
+        font-weight: 600;
+        color: var(--sub);
+        margin-top: 2px;
+      }
+
+      /* Confirm Dialog */
+      .confirm-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.65);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 80;
+      }
+      .confirm-overlay.active {
+        display: flex;
+      }
+      .confirm-box {
+        width: 100%;
+        max-width: 320px;
+        background: var(--surface);
+        border-radius: 24px;
+        padding: 24px 20px 20px;
+        text-align: center;
+        box-shadow: 0 16px 48px rgba(0, 0, 0, 0.4);
+      }
+      .confirm-title {
+        font-size: 18px;
+        font-weight: 800;
+        margin-bottom: 8px;
+      }
+      .confirm-desc {
+        font-size: 13.5px;
+        color: var(--sub);
+        line-height: 1.5;
+        margin-bottom: 20px;
+      }
+      .confirm-actions {
+        display: flex;
+        gap: 10px;
+      }
+      .confirm-btn {
+        flex: 1;
+        height: 46px;
+        border-radius: 13px;
+        border: none;
+        font-size: 14px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .confirm-btn.cancel {
+        background: var(--surface-variant);
+        color: var(--text);
+      }
+      .confirm-btn.wipe {
+        background: var(--danger);
+        color: #fff;
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(88px + var(--safe-b));
+        transform: translate(-50%, 28px);
+        opacity: 0;
+        z-index: 120;
+        background: #0f1c18;
+        color: #fff;
+        padding: 11px 18px;
+        border-radius: 14px;
+        font-size: 13px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        max-width: 92vw;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        pointer-events: none;
+        transition: all 0.25s cubic-bezier(0.2, 0.85, 0.25, 1);
+      }
+      [data-theme="dark"] .toast {
+        background: #eef6f3;
+        color: #0b1110;
+      }
+      .toast.show {
+        transform: translate(-50%, 0);
+        opacity: 1;
+        pointer-events: auto;
+      }
+      .toast button {
+        background: none;
+        border: none;
+        color: #34d399;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      [data-theme="dark"] .toast button {
+        color: #059669;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <!-- Top Utility Bar -->
+      <div class="top-bar">
+        <button
+          class="gps-pill"
+          id="gps-pill"
+          onclick="refreshGlobalGPS()"
+          title="Tap to fetch live GPS"
+        >
+          <span class="status-dot" id="global-dot"></span>
+          <span id="global-gps-text">Tap for live GPS</span>
+        </button>
+        <div class="top-actions">
+          <button
+            class="icon-btn"
+            onclick="toggleTheme()"
+            aria-label="Toggle Theme"
+          >
+            <svg class="icon-sun" viewBox="0 0 24 24">
+              <path
+                d="M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM2 13h2c.55 0 1-.45 1-1s-.45-1-1-1H2c-.55 0-1 .45-1 1s.45 1 1 1zm18 0h2c.55 0 1-.45 1-1s-.45-1-1-1h-2c-.55 0-1 .45-1 1s.45 1 1 1zM11 2v2c0 .55.45 1 1 1s1-.45 1-1V2c0-.55-.45-1-1-1s-1 .45-1 1zm0 18v2c0 .55.45 1 1 1s1-.45 1-1v-2c0-.55-.45-1-1-1s-1 .45-1 1zM5.99 4.58c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41L5.99 4.58zm12.37 12.37c-.39-.39-1.03-.39-1.41 0-.39.39-.39 1.03 0 1.41l1.06 1.06c.39.39 1.03.39 1.41 0 .39-.39.39-1.03 0-1.41l-1.06-1.06zm1.06-10.96c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06zM7.05 18.36c.39-.39.39-1.03 0-1.41-.39-.39-1.03-.39-1.41 0l-1.06 1.06c-.39.39-.39 1.03 0 1.41.39.39 1.03.39 1.41 0l1.06-1.06z"
+              />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24">
+              <path
+                d="M12 3c-4.97 0-9 4.03-9 9s4.03 9 9 9 9-4.03 9-9c0-.46-.04-.92-.1-1.36-.98 1.37-2.58 2.26-4.4 2.26-3.03 0-5.5-2.47-5.5-5.5 0-1.82.89-3.42 2.26-4.4C12.92 3.04 12.46 3 12 3zm0 16c-3.86 0-7-3.14-7-7s3.14-7 7-7c.19 0 .38.02.57.04C11.02 6.55 10 8.65 10 11s1.02 4.45 2.57 5.96c-.19.02-.38.04-.57.04z"
+              />
+            </svg>
+          </button>
+          <button
+            class="icon-btn"
+            onclick="openSheet('menu-sheet')"
+            aria-label="Menu"
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search & Filters (shown when locations exist) -->
+      <div class="filters-wrap" id="filters-wrap">
+        <div class="search-box">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"
+            />
+          </svg>
+          <input
+            type="text"
+            id="search-input"
+            placeholder="Search saved places..."
+            autocomplete="off"
+          />
+          <button
+            class="search-clear"
+            id="search-clear"
+            onclick="clearSearch()"
+            aria-label="Clear search"
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+              />
+            </svg>
+          </button>
+        </div>
+        <div class="chips" id="chips-bar">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="starred">★ Starred</button>
+          <button class="chip" data-filter="nearest">Nearest</button>
+          <button class="chip" data-filter="Parking">Parking</button>
+          <button class="chip" data-filter="Home">Home</button>
+          <button class="chip" data-filter="Work">Work</button>
+          <button class="chip" data-filter="Spot">Spot</button>
+        </div>
+      </div>
+
+      <!-- Main Workspace -->
+      <div class="workspace" id="list-container"></div>
+
+      <!-- Sticky Bottom Action Bar -->
+      <div class="bottom-bar">
+        <button class="btn-save-spot" onclick="openEditor(null, true)">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"
+            />
+          </svg>
+          Save Current Location
+        </button>
+      </div>
+    </div>
+
+    <!-- Backdrop -->
+    <div class="overlay" id="overlay" onclick="closeSheets()"></div>
+
+    <!-- Add / Edit Location Bottom Sheet -->
+    <form class="bottom-sheet" id="editor-sheet" novalidate>
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div class="sheet-title" id="editor-title">Save GPS Location</div>
+        <button
+          type="button"
+          class="btn-close"
+          onclick="closeSheets()"
+          aria-label="Close"
+        >
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+            />
+          </svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <!-- Live GPS Status Box -->
+        <div class="gps-box" id="editor-gps-box">
+          <div class="gps-box-top">
+            <div class="gps-state-info">
+              <span class="status-dot" id="editor-dot"></span>
+              <div style="min-width: 0">
+                <div class="gps-state-title" id="editor-gps-title">
+                  Allow location access
+                </div>
+                <div class="gps-state-sub" id="editor-gps-sub">
+                  Tap Locate to capture GPS coordinates
+                </div>
+              </div>
+            </div>
+            <button
+              type="button"
+              class="btn-refresh-gps"
+              onclick="fetchEditorGPS()"
+            >
+              <svg viewBox="0 0 24 24">
+                <path
+                  d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"
+                />
+              </svg>
+              Locate
+            </button>
+          </div>
+          <button
+            type="button"
+            class="manual-toggle"
+            onclick="toggleManualCoords()"
+          >
+            Enter or edit coordinates manually
+          </button>
+          <div class="coords-grid" id="manual-coords-grid">
+            <div class="field-wrap">
+              <label class="field-label" for="f-lat">Latitude</label>
+              <input
+                type="text"
+                id="f-lat"
+                class="text-input mono"
+                inputmode="decimal"
+                placeholder="10.790500"
+                autocomplete="off"
+              />
+            </div>
+            <div class="field-wrap">
+              <label class="field-label" for="f-lng">Longitude</label>
+              <input
+                type="text"
+                id="f-lng"
+                class="text-input mono"
+                inputmode="decimal"
+                placeholder="78.704700"
+                autocomplete="off"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Title -->
+        <div class="field-wrap">
+          <label class="field-label" for="f-title">Location Title</label>
+          <input
+            type="text"
+            id="f-title"
+            class="text-input"
+            maxlength="60"
+            placeholder="e.g. Bike Parking near Bus Stand"
+            autocomplete="off"
+            required
+          />
+          <div class="quick-titles">
+            <button
+              type="button"
+              class="q-chip"
+              onclick="setQuickTitle('Parked Vehicle', 'Parking')"
+            >
+              Parked Vehicle
+            </button>
+            <button
+              type="button"
+              class="q-chip"
+              onclick="setQuickTitle('Home', 'Home')"
+            >
+              Home
+            </button>
+            <button
+              type="button"
+              class="q-chip"
+              onclick="setQuickTitle('Office', 'Work')"
+            >
+              Office
+            </button>
+            <button
+              type="button"
+              class="q-chip"
+              onclick="setQuickTitle('Meetup Point', 'Spot')"
+            >
+              Meetup
+            </button>
+          </div>
+        </div>
+
+        <!-- Category -->
+        <div class="field-wrap">
+          <span class="field-label">Category</span>
+          <div class="cat-grid" id="cat-picker"></div>
+        </div>
+
+        <!-- Notes -->
+        <div class="field-wrap">
+          <label class="field-label" for="f-note">Note (Optional)</label>
+          <textarea
+            id="f-note"
+            class="text-input"
+            maxlength="240"
+            placeholder="Landmark, floor, pillar number, or reminder..."
+          ></textarea>
+        </div>
+
+        <div class="sheet-actions">
+          <button type="button" class="btn-full ghost" onclick="closeSheets()">
+            Cancel
+          </button>
+          <button type="submit" class="btn-full primary" id="btn-submit-loc">
+            Save Spot
+          </button>
+        </div>
+      </div>
+    </form>
+
+    <!-- Menu Sheet -->
+    <div class="bottom-sheet" id="menu-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div class="sheet-title">Options</div>
+        <button
+          type="button"
+          class="btn-close"
+          onclick="closeSheets()"
+          aria-label="Close"
+        >
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+            />
+          </svg>
+        </button>
+      </div>
+      <div class="sheet-body">
+        <button class="menu-item" onclick="exportBackup()">
+          <div class="menu-ico">
+            <svg viewBox="0 0 24 24">
+              <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+            </svg>
+          </div>
+          <div>
+            <div class="menu-title">Export Backup (JSON)</div>
+            <div class="menu-sub">Download all saved locations offline</div>
+          </div>
+        </button>
+
+        <button
+          class="menu-item"
+          onclick="document.getElementById('import-file').click()"
+        >
+          <div class="menu-ico">
+            <svg viewBox="0 0 24 24">
+              <path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z" />
+            </svg>
+          </div>
+          <div>
+            <div class="menu-title">Import Backup (JSON)</div>
+            <div class="menu-sub">Restore saved GPS spots from a file</div>
+          </div>
+        </button>
+        <input type="file" id="import-file" accept="application/json" hidden />
+
+        <button class="menu-item danger" onclick="openWipeConfirm()">
+          <div class="menu-ico">
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+              />
+            </svg>
+          </div>
+          <div>
+            <div class="menu-title">Clear All Locations</div>
+            <div class="menu-sub">Permanently remove all saved spots</div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Confirm Wipe Modal -->
+    <div class="confirm-overlay" id="confirm-overlay">
+      <div class="confirm-box">
+        <div class="confirm-title">Clear All Locations?</div>
+        <div class="confirm-desc">
+          This removes every saved GPS spot from this device and cannot be
+          undone.
+        </div>
+        <div class="confirm-actions">
+          <button class="confirm-btn cancel" onclick="closeWipeConfirm()">
+            Cancel
+          </button>
+          <button class="confirm-btn wipe" onclick="executeWipe()">
+            Clear All
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div class="toast" id="toast">
+      <span id="toast-msg"></span>
+      <button id="toast-act" style="display: none"></button>
+    </div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+
+      // ── Theme ──
+      function initTheme() {
+        const saved = localStorage.getItem("gps_saver_theme");
+        if (
+          saved === "dark" ||
+          (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches)
+        ) {
+          document.documentElement.setAttribute("data-theme", "dark");
+        }
+      }
+      initTheme();
+
+      function toggleTheme() {
+        const isDark =
+          document.documentElement.getAttribute("data-theme") === "dark";
+        if (isDark) {
+          document.documentElement.removeAttribute("data-theme");
+          localStorage.setItem("gps_saver_theme", "light");
+        } else {
+          document.documentElement.setAttribute("data-theme", "dark");
+          localStorage.setItem("gps_saver_theme", "dark");
+        }
+      }
+
+      // ── Categories ──
+      const CATEGORIES = {
+        Parking: {
+          color: "#2563eb",
+          icon: '<svg viewBox="0 0 24 24"><path d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>',
+        },
+        Home: {
+          color: "#059669",
+          icon: '<svg viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>',
+        },
+        Work: {
+          color: "#7c3aed",
+          icon: '<svg viewBox="0 0 24 24"><path d="M20 6h-4V4c0-1.11-.89-2-2-2h-4c-1.11 0-2 .89-2 2v2H4c-1.11 0-1.99.89-1.99 2L2 19c0 1.11.89 2 2 2h16c1.11 0 2-.89 2-2V8c0-1.11-.89-2-2-2zm-6 0h-4V4h4v2z"/></svg>',
+        },
+        Spot: {
+          color: "#ea580c",
+          icon: '<svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>',
+        },
+        Travel: {
+          color: "#0891b2",
+          icon: '<svg viewBox="0 0 24 24"><path d="M21 16v-2l-8-5V3.5c0-.83-.67-1.5-1.5-1.5S10 2.67 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"/></svg>',
+        },
+        Other: {
+          color: "#475569",
+          icon: '<svg viewBox="0 0 24 24"><path d="M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16z"/></svg>',
+        },
+      };
+
+      // ── IndexedDB ──
+      const DB_NAME = "gps_location_saver_db";
+      const STORE = "locations";
+      let db = null;
+
+      function openDB() {
+        return new Promise((res, rej) => {
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            e.target.result.createObjectStore(STORE, { keyPath: "id" });
+          };
+          req.onsuccess = () => {
+            db = req.result;
+            res();
+          };
+          req.onerror = () => rej(req.error);
+        });
+      }
+
+      function dbAction(action, data) {
+        return new Promise((res, rej) => {
+          const mode = action === "getAll" ? "readonly" : "readwrite";
+          const store = db.transaction(STORE, mode).objectStore(STORE);
+          let req;
+          if (action === "getAll") req = store.getAll();
+          else if (action === "put") req = store.put(data);
+          else if (action === "delete") req = store.delete(data);
+          else if (action === "clear") req = store.clear();
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => rej(req.error);
+        });
+      }
+
+      // ── App State ──
+      let locations = [];
+      let activeFilter = "all";
+      let editingId = null;
+      let selectedCat = "Spot";
+      let editorCoords = null; // { lat, lng, acc }
+      let liveCoords = null; // { lat, lng, acc }
+      let gpsReqId = 0;
+
+      // ── Toast ──
+      let toastTimer;
+      function showToast(msg, actLabel, actFn) {
+        $("toast-msg").textContent = msg;
+        const btn = $("toast-act");
+        if (actLabel && actFn) {
+          btn.style.display = "inline-block";
+          btn.textContent = actLabel;
+          btn.onclick = () => {
+            actFn();
+            hideToast();
+          };
+        } else {
+          btn.style.display = "none";
+          btn.onclick = null;
+        }
+        $("toast").classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(hideToast, actLabel ? 4500 : 2500);
+      }
+      function hideToast() {
+        $("toast").classList.remove("show");
+      }
+
+      // ── Helpers ──
+      function escapeHTML(str) {
+        return String(str || "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      }
+
+      function formatCoord(n) {
+        return Number(n).toFixed(6);
+      }
+
+      function formatDate(ts) {
+        return new Date(ts).toLocaleDateString(undefined, {
+          day: "numeric",
+          month: "short",
+          year: "numeric",
+        });
+      }
+
+      function gmapViewUrl(lat, lng) {
+        return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lng}`)}`;
+      }
+
+      function gmapDirUrl(lat, lng) {
+        return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${lat},${lng}`)}`;
+      }
+
+      function openExternalUrl(url) {
+        const win = window.open(url, "_blank", "noopener,noreferrer");
+        if (!win) {
+          const a = document.createElement("a");
+          a.href = url;
+          a.target = "_blank";
+          a.rel = "noopener noreferrer";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+      }
+
+      function haversineMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const toRad = (d) => (d * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+          Math.sin(dLat / 2) ** 2 +
+          Math.cos(toRad(lat1)) *
+            Math.cos(toRad(lat2)) *
+            Math.sin(dLon / 2) ** 2;
+        return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function formatDistance(meters) {
+        if (meters < 1000) return `${Math.round(meters)} m away`;
+        return `${(meters / 1000).toFixed(meters < 10000 ? 1 : 0)} km away`;
+      }
+
+      async function copyText(text, successMsg) {
+        try {
+          await navigator.clipboard.writeText(text);
+          showToast(successMsg);
+        } catch (e) {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand("copy");
+            showToast(successMsg);
+          } catch (_) {
+            showToast("Copy failed");
+          }
+          ta.remove();
+        }
+      }
+
+      function buzz(ms = 12) {
+        try {
+          if (navigator.vibrate) navigator.vibrate(ms);
+        } catch (e) {}
+      }
+
+      // ── Geolocation Engine ──
+      function getCurrentPositionOnce() {
+        return new Promise((resolve, reject) => {
+          if (!navigator.geolocation) {
+            reject({
+              code: 0,
+              message: "Geolocation not supported on this device.",
+            });
+            return;
+          }
+          navigator.geolocation.getCurrentPosition(
+            (pos) => {
+              resolve({
+                lat: Number(pos.coords.latitude.toFixed(6)),
+                lng: Number(pos.coords.longitude.toFixed(6)),
+                acc: Math.round(pos.coords.accuracy || 0),
+              });
+            },
+            (err) => {
+              let msg = "Unable to get location.";
+              if (err.code === 1)
+                msg =
+                  "Location permission denied. Allow access in browser settings.";
+              else if (err.code === 2)
+                msg = "GPS signal unavailable. Turn on location services.";
+              else if (err.code === 3)
+                msg = "Location request timed out. Tap Locate to retry.";
+              if (!window.isSecureContext && err.code === 1) {
+                msg =
+                  "Location needs HTTPS or localhost. Use manual coordinates if testing locally.";
+              }
+              reject({ code: err.code, message: msg });
+            },
+            { enableHighAccuracy: true, timeout: 12000, maximumAge: 4000 },
+          );
+        });
+      }
+
+      async function refreshGlobalGPS(silentIfError = false) {
+        const dot = $("global-dot");
+        const txt = $("global-gps-text");
+        const pill = $("gps-pill");
+        dot.className = "status-dot locating";
+        pill.classList.remove("ready");
+        txt.textContent = "Locating GPS...";
+
+        try {
+          const pos = await getCurrentPositionOnce();
+          liveCoords = pos;
+          dot.className = "status-dot locked";
+          pill.classList.add("ready");
+          txt.textContent = `GPS locked · ±${pos.acc}m`;
+          renderList();
+          return pos;
+        } catch (err) {
+          dot.className = "status-dot error";
+          txt.textContent = "Location off · Tap retry";
+          if (!silentIfError) showToast(err.message);
+          return null;
+        }
+      }
+
+      async function fetchEditorGPS() {
+        const token = ++gpsReqId;
+        const box = $("editor-gps-box");
+        const dot = $("editor-dot");
+        const title = $("editor-gps-title");
+        const sub = $("editor-gps-sub");
+
+        box.className = "gps-box";
+        dot.className = "status-dot locating";
+        title.textContent = "Getting current GPS...";
+        sub.textContent = "Allow location prompt when asked";
+
+        try {
+          const pos = await getCurrentPositionOnce();
+          if (token !== gpsReqId) return;
+          liveCoords = pos;
+          editorCoords = pos;
+          $("f-lat").value = formatCoord(pos.lat);
+          $("f-lng").value = formatCoord(pos.lng);
+
+          box.className = "gps-box locked";
+          dot.className = "status-dot locked";
+          title.textContent = `GPS locked · ±${pos.acc} m accuracy`;
+          sub.textContent = `${formatCoord(pos.lat)}, ${formatCoord(pos.lng)}`;
+
+          $("global-dot").className = "status-dot locked";
+          $("gps-pill").classList.add("ready");
+          $("global-gps-text").textContent = `GPS locked · ±${pos.acc}m`;
+          buzz(14);
+        } catch (err) {
+          if (token !== gpsReqId) return;
+          box.className = "gps-box error";
+          dot.className = "status-dot error";
+          title.textContent = "Could not read GPS";
+          sub.textContent = err.message;
+          $("manual-coords-grid").classList.add("show");
+        }
+      }
+
+      // ── Category Picker ──
+      function renderCategoryPicker() {
+        $("cat-picker").innerHTML = Object.entries(CATEGORIES)
+          .map(
+            ([name, cfg]) => `
+    <button type="button" class="cat-opt ${selectedCat === name ? "active" : ""}" data-cat="${name}">
+      <span class="cat-opt-dot" style="background:${cfg.color}"></span>
+      ${name}
+    </button>
+  `,
+          )
+          .join("");
+      }
+
+      $("cat-picker").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-cat]");
+        if (!btn) return;
+        selectedCat = btn.dataset.cat;
+        renderCategoryPicker();
+      });
+
+      function setQuickTitle(title, cat) {
+        $("f-title").value = title;
+        if (cat && CATEGORIES[cat]) {
+          selectedCat = cat;
+          renderCategoryPicker();
+        }
+        $("f-title").focus();
+      }
+
+      function toggleManualCoords(forceOpen) {
+        const grid = $("manual-coords-grid");
+        if (typeof forceOpen === "boolean")
+          grid.classList.toggle("show", forceOpen);
+        else grid.classList.toggle("show");
+      }
+
+      // Auto-split "lat, lng" pasted into latitude box
+      $("f-lat").addEventListener("input", () => {
+        const raw = $("f-lat").value.trim();
+        const match = raw.match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
+        if (match) {
+          $("f-lat").value = match[1];
+          $("f-lng").value = match[2];
+          syncEditorCoordsFromInputs();
+        } else {
+          syncEditorCoordsFromInputs();
+        }
+      });
+      $("f-lng").addEventListener("input", syncEditorCoordsFromInputs);
+
+      function syncEditorCoordsFromInputs() {
+        const lat = parseFloat($("f-lat").value);
+        const lng = parseFloat($("f-lng").value);
+        if (
+          !isNaN(lat) &&
+          !isNaN(lng) &&
+          lat >= -90 &&
+          lat <= 90 &&
+          lng >= -180 &&
+          lng <= 180
+        ) {
+          editorCoords = {
+            lat: Number(lat.toFixed(6)),
+            lng: Number(lng.toFixed(6)),
+            acc: null,
+          };
+          $("editor-gps-box").className = "gps-box locked";
+          $("editor-dot").className = "status-dot locked";
+          $("editor-gps-title").textContent = "Coordinates ready";
+          $("editor-gps-sub").textContent =
+            `${formatCoord(editorCoords.lat)}, ${formatCoord(editorCoords.lng)}`;
+        }
+      }
+
+      // ── Rendering List ──
+      async function refresh() {
+        locations = await dbAction("getAll");
+        renderList();
+      }
+
+      function renderList() {
+        const listEl = $("list-container");
+        const filtersWrap = $("filters-wrap");
+
+        if (locations.length === 0) {
+          filtersWrap.classList.remove("show");
+          listEl.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
+        </div>
+        <div class="empty-title">No Saved Locations Yet</div>
+        <div class="empty-sub">Allow location access, give your spot a title, and tap any saved card to open it directly in Google Maps.</div>
+        <div class="empty-actions">
+          <button class="btn-hero" onclick="openEditor(null, true)">
+            <svg viewBox="0 0 24 24"><path d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
+            Allow & Save Current Spot
+          </button>
+          <button class="btn-hero-alt" onclick="openEditor(null, false, true)">Enter Coordinates Manually</button>
+        </div>
+      </div>`;
+          return;
+        }
+
+        filtersWrap.classList.add("show");
+        const q = $("search-input").value.trim().toLowerCase();
+
+        let filtered = locations.filter((item) => {
+          if (q) {
+            const hay =
+              `${item.title} ${item.note || ""} ${item.category || ""}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          if (activeFilter === "starred") return !!item.pinned;
+          if (activeFilter !== "all" && activeFilter !== "nearest")
+            return item.category === activeFilter;
+          return true;
+        });
+
+        if (activeFilter === "nearest" && liveCoords) {
+          filtered.sort(
+            (a, b) =>
+              haversineMeters(liveCoords.lat, liveCoords.lng, a.lat, a.lng) -
+              haversineMeters(liveCoords.lat, liveCoords.lng, b.lat, b.lng),
+          );
+        } else {
+          filtered.sort(
+            (a, b) =>
+              (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) ||
+              b.updatedAt - a.updatedAt,
+          );
+        }
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-title">No Matching Spots</div>
+        <div class="empty-sub">${activeFilter === "starred" ? "Star a location to pin it here." : "Try another search term or filter."}</div>
+      </div>`;
+          return;
+        }
+
+        listEl.innerHTML = filtered
+          .map((item, i) => {
+            const cat = CATEGORIES[item.category] || CATEGORIES.Spot;
+            const dist = liveCoords
+              ? formatDistance(
+                  haversineMeters(
+                    liveCoords.lat,
+                    liveCoords.lng,
+                    item.lat,
+                    item.lng,
+                  ),
+                )
+              : "";
+            const accStr = item.acc ? ` · ±${item.acc}m` : "";
+            return `
+      <article class="loc-card" data-id="${item.id}" data-act="open" style="animation-delay:${Math.min(i, 8) * 28}ms">
+        <div class="card-main">
+          <div class="cat-badge" style="background:${cat.color}">${cat.icon}</div>
+          <div class="card-info">
+            <div class="card-title-row">
+              <div class="card-title">${escapeHTML(item.title)}</div>
+            </div>
+            <div class="card-coords">
+              <span>${formatCoord(item.lat)}, ${formatCoord(item.lng)}</span>
+              ${dist ? `<span class="dist-tag">${dist}</span>` : ""}
+            </div>
+            ${item.note ? `<div class="card-note">${escapeHTML(item.note)}</div>` : ""}
+            <div class="card-meta">${escapeHTML(item.category || "Spot")} · ${formatDate(item.updatedAt)}${accStr}</div>
+          </div>
+          <button type="button" class="btn-star ${item.pinned ? "active" : ""}" data-act="pin" aria-label="Star location">
+            <svg viewBox="0 0 24 24"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1L12 2z"/></svg>
+          </button>
+        </div>
+        <div class="card-actions">
+          <button type="button" class="btn-open-map" data-act="open">
+            <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6a2.5 2.5 0 0 1 0 5.5z"/></svg>
+            Open Maps
+          </button>
+          <button type="button" class="card-mini route" data-act="route" title="Directions in Google Maps" aria-label="Directions">
+            <svg viewBox="0 0 24 24"><path d="M21.71 11.29l-9-9a.996.996 0 0 0-1.41 0l-9 9a.996.996 0 0 0 0 1.41l9 9c.39.39 1.02.39 1.41 0l9-9a.996.996 0 0 0 0-1.41zM14 14.5V12h-4v3H8v-4c0-.55.45-1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/></svg>
+          </button>
+          <button type="button" class="card-mini" data-act="copy" title="Copy Coordinates & Link" aria-label="Copy">
+            <svg viewBox="0 0 24 24"><path d="M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z"/></svg>
+          </button>
+          <button type="button" class="card-mini" data-act="edit" title="Edit Location" aria-label="Edit">
+            <svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
+          </button>
+          <button type="button" class="card-mini del" data-act="del" title="Delete Location" aria-label="Delete">
+            <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+          </button>
+        </div>
+      </article>`;
+          })
+          .join("");
+      }
+
+      // Event delegation on cards (clicking card opens Google Maps directly)
+      $("list-container").addEventListener("click", async (e) => {
+        const card = e.target.closest(".loc-card");
+        if (!card) return;
+        const id = Number(card.dataset.id);
+        const item = locations.find((x) => x.id === id);
+        if (!item) return;
+
+        const actEl = e.target.closest("[data-act]");
+        const act = actEl ? actEl.dataset.act : "open";
+
+        if (act === "open") {
+          buzz(10);
+          openExternalUrl(gmapViewUrl(item.lat, item.lng));
+        } else if (act === "route") {
+          buzz(10);
+          openExternalUrl(gmapDirUrl(item.lat, item.lng));
+        } else if (act === "pin") {
+          buzz(8);
+          await dbAction("put", { ...item, pinned: !item.pinned });
+          refresh();
+        } else if (act === "copy") {
+          const payload = `${item.title}\n${formatCoord(item.lat)}, ${formatCoord(item.lng)}\n${gmapViewUrl(item.lat, item.lng)}`;
+          copyText(payload, "Coordinates & Maps link copied");
+        } else if (act === "edit") {
+          openEditor(id, false, false);
+        } else if (act === "del") {
+          buzz(15);
+          await dbAction("delete", id);
+          await refresh();
+          showToast("Location deleted", "Undo", async () => {
+            await dbAction("put", item);
+            refresh();
+          });
+        }
+      });
+
+      // ── Search & Filter Chips ──
+      $("search-input").addEventListener("input", () => {
+        $("search-clear").classList.toggle(
+          "show",
+          $("search-input").value.length > 0,
+        );
+        renderList();
+      });
+
+      function clearSearch() {
+        $("search-input").value = "";
+        $("search-clear").classList.remove("show");
+        renderList();
+      }
+
+      $("chips-bar").addEventListener("click", async (e) => {
+        const chip = e.target.closest(".chip");
+        if (!chip) return;
+        activeFilter = chip.dataset.filter;
+        document
+          .querySelectorAll(".chip")
+          .forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        if (activeFilter === "nearest" && !liveCoords) {
+          await refreshGlobalGPS();
+        }
+        renderList();
+      });
+
+      // ── Sheets & Editor ──
+      function openSheet(id) {
+        $("overlay").classList.add("active");
+        $(id).classList.add("active");
+      }
+
+      function closeSheets() {
+        gpsReqId++;
+        $("overlay").classList.remove("active");
+        document
+          .querySelectorAll(".bottom-sheet")
+          .forEach((s) => s.classList.remove("active"));
+        if (document.activeElement) document.activeElement.blur();
+      }
+
+      function openEditor(id = null, autoLocate = false, openManual = false) {
+        editingId = id;
+        editorCoords = null;
+        $("manual-coords-grid").classList.toggle("show", !!openManual);
+
+        if (id !== null) {
+          const item = locations.find((x) => x.id === id);
+          if (!item) return;
+          $("editor-title").textContent = "Edit Location";
+          $("btn-submit-loc").textContent = "Update Spot";
+          $("f-title").value = item.title;
+          $("f-note").value = item.note || "";
+          $("f-lat").value = formatCoord(item.lat);
+          $("f-lng").value = formatCoord(item.lng);
+          selectedCat = CATEGORIES[item.category] ? item.category : "Spot";
+          editorCoords = {
+            lat: item.lat,
+            lng: item.lng,
+            acc: item.acc || null,
+          };
+
+          $("editor-gps-box").className = "gps-box locked";
+          $("editor-dot").className = "status-dot locked";
+          $("editor-gps-title").textContent = "Saved GPS coordinates";
+          $("editor-gps-sub").textContent =
+            `${formatCoord(item.lat)}, ${formatCoord(item.lng)}${item.acc ? ` · ±${item.acc}m` : ""}`;
+        } else {
+          $("editor-title").textContent = "Save GPS Location";
+          $("btn-submit-loc").textContent = "Save Spot";
+          $("f-title").value = "";
+          $("f-note").value = "";
+          $("f-lat").value = "";
+          $("f-lng").value = "";
+          selectedCat = "Spot";
+
+          $("editor-gps-box").className = "gps-box";
+          $("editor-dot").className = "status-dot";
+          $("editor-gps-title").textContent = openManual
+            ? "Enter coordinates manually"
+            : "Allow location access";
+          $("editor-gps-sub").textContent = openManual
+            ? 'Paste "lat, lng" or type both fields'
+            : "Tap Locate to capture GPS coordinates";
+        }
+
+        renderCategoryPicker();
+        openSheet("editor-sheet");
+
+        if (autoLocate) {
+          fetchEditorGPS();
+        } else if (id === null && openManual) {
+          setTimeout(() => $("f-lat").focus(), 280);
+        }
+      }
+
+      $("editor-sheet").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const title = $("f-title").value.trim();
+        const note = $("f-note").value.trim();
+        const lat = parseFloat($("f-lat").value);
+        const lng = parseFloat($("f-lng").value);
+
+        if (
+          isNaN(lat) ||
+          isNaN(lng) ||
+          lat < -90 ||
+          lat > 90 ||
+          lng < -180 ||
+          lng > 180
+        ) {
+          showToast("Tap Locate or enter valid latitude & longitude");
+          $("manual-coords-grid").classList.add("show");
+          return;
+        }
+        if (!title) {
+          showToast("Enter a title for this location");
+          $("f-title").focus();
+          return;
+        }
+
+        const now = Date.now();
+        const existing =
+          editingId !== null ? locations.find((x) => x.id === editingId) : null;
+        const record = {
+          id: existing ? existing.id : now,
+          title,
+          note,
+          category: selectedCat,
+          lat: Number(lat.toFixed(6)),
+          lng: Number(lng.toFixed(6)),
+          acc: editorCoords && editorCoords.acc ? editorCoords.acc : null,
+          pinned: existing ? !!existing.pinned : false,
+          createdAt: existing ? existing.createdAt : now,
+          updatedAt: now,
+        };
+
+        await dbAction("put", record);
+        buzz(14);
+        closeSheets();
+        await refresh();
+        showToast(existing ? "Location updated" : "Location saved");
+      });
+
+      // ── Backup / Restore / Clear ──
+      function exportBackup() {
+        if (!locations.length) {
+          closeSheets();
+          return showToast("No locations to export");
+        }
+        const blob = new Blob([JSON.stringify(locations, null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `gps-locations-backup-${Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        closeSheets();
+        showToast("Backup downloaded");
+      }
+
+      $("import-file").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const arr = JSON.parse(await file.text());
+          if (!Array.isArray(arr)) throw new Error("Invalid JSON");
+          let count = 0;
+          const base = Date.now();
+          for (let i = 0; i < arr.length; i++) {
+            const r = arr[i];
+            const lat = Number(r?.lat);
+            const lng = Number(r?.lng);
+            if (
+              r &&
+              typeof r.title === "string" &&
+              r.title.trim() &&
+              Number.isFinite(lat) &&
+              Number.isFinite(lng) &&
+              lat >= -90 &&
+              lat <= 90 &&
+              lng >= -180 &&
+              lng <= 180
+            ) {
+              await dbAction("put", {
+                id: Number(r.id) || base + i,
+                title: r.title.trim().slice(0, 60),
+                note:
+                  typeof r.note === "string" ? r.note.trim().slice(0, 240) : "",
+                category: CATEGORIES[r.category] ? r.category : "Spot",
+                lat: Number(lat.toFixed(6)),
+                lng: Number(lng.toFixed(6)),
+                acc: r.acc ? Math.round(Number(r.acc)) : null,
+                pinned: !!r.pinned,
+                createdAt: Number(r.createdAt) || base,
+                updatedAt: Number(r.updatedAt) || base,
+              });
+              count++;
+            }
+          }
+          closeSheets();
+          await refresh();
+          showToast(
+            `${count} ${count === 1 ? "location" : "locations"} imported`,
+          );
+        } catch (err) {
+          showToast("Invalid backup file");
+        }
+        e.target.value = "";
+      });
+
+      function openWipeConfirm() {
+        closeSheets();
+        $("confirm-overlay").classList.add("active");
+      }
+      function closeWipeConfirm() {
+        $("confirm-overlay").classList.remove("active");
+      }
+      async function executeWipe() {
+        await dbAction("clear");
+        closeWipeConfirm();
+        await refresh();
+        showToast("All locations cleared");
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          closeSheets();
+          closeWipeConfirm();
+        }
+      });
+
+      // ── Boot ──
+      openDB()
+        .then(refresh)
+        .catch(() => {
+          $("list-container").innerHTML = `
+    <div class="empty-state">
+      <div class="empty-title">Storage Unavailable</div>
+      <div class="empty-sub">Your browser blocked local IndexedDB storage. Try opening this tool outside private browsing.</div>
+    </div>`;
+        });
+    </script>
+  </body>
+</html>

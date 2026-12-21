@@ -1,0 +1,1294 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070a12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Network Speed Test</title>
+  <style>
+    :root {
+      --bg-app: #070a12;
+      --bg-surface: #0f1422;
+      --bg-elevated: #171f33;
+      --border: #232d47;
+      --border-strong: #344368;
+      --text-main: #f3f6fc;
+      --text-muted: #8b9ab8;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.16);
+      --down: #10b981;
+      --down-soft: rgba(16, 185, 129, 0.15);
+      --up: #a855f7;
+      --up-soft: rgba(168, 85, 247, 0.15);
+      --warn: #f59e0b;
+      --danger: #ef4444;
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #eef2f8;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f3f6fb;
+      --border: #dce3ef;
+      --border-strong: #c2cde0;
+      --text-main: #0f172a;
+      --text-muted: #5a677e;
+      --accent: #0284c7;
+      --accent-soft: rgba(2, 132, 199, 0.12);
+      --down: #059669;
+      --down-soft: rgba(5, 150, 105, 0.12);
+      --up: #7e22ce;
+      --up-soft: rgba(126, 34, 206, 0.12);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .tap:active {
+      transform: scale(0.95);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* App Shell */
+    .app-shell {
+      height: 100dvh;
+      width: 100%;
+      max-width: 580px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    /* Header */
+    .app-header {
+      flex-shrink: 0;
+      height: 56px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #38bdf8, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(56, 189, 248, 0.3);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .icon-btn {
+      height: 35px;
+      min-width: 35px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    /* Tabs */
+    .tabs-wrap {
+      flex-shrink: 0;
+      padding: 10px 14px 0;
+    }
+
+    .tabs-track {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Scrollable Main Area */
+    .main-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      scrollbar-width: none;
+    }
+
+    .main-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Gauge Card */
+    .gauge-card {
+      position: relative;
+      padding: 14px 14px 16px;
+      border-radius: 20px;
+      background: radial-gradient(circle at 50% 25%, var(--bg-elevated), var(--bg-surface) 74%);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-strip {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--text-muted);
+    }
+
+    .status-dot.online {
+      background: var(--down);
+      box-shadow: 0 0 8px var(--down);
+    }
+
+    .status-dot.testing {
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 0.9s infinite;
+    }
+
+    .status-dot.offline {
+      background: var(--warn);
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .gauge-wrap {
+      position: relative;
+      width: min(74vw, 270px);
+      height: min(46vw, 178px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    #gaugeCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .gauge-readout {
+      position: absolute;
+      bottom: 6px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .speed-num {
+      font-size: 40px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .speed-unit {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-top: 3px;
+    }
+
+    /* Go Button */
+    .go-btn {
+      width: 100%;
+      max-width: 240px;
+      height: 44px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #38bdf8, #10b981);
+      color: #041016;
+      font-size: 13.5px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.32);
+      transition: transform 0.12s, opacity 0.15s;
+    }
+
+    .go-btn.running {
+      background: var(--bg-elevated);
+      color: var(--danger);
+      border: 1.5px solid var(--danger);
+      box-shadow: none;
+    }
+
+    /* Metrics Grid */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    @media (min-width: 480px) {
+      .metrics-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .metric-card {
+      padding: 10px 11px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+    }
+
+    .metric-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .metric-val {
+      font-size: 18px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+      line-height: 1.15;
+    }
+
+    .metric-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+
+    /* Throughput Chart */
+    .chart-card {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .legend {
+      display: flex;
+      gap: 10px;
+      font-size: 10.5px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    .chart-box {
+      width: 100%;
+      height: 104px;
+      border-radius: 10px;
+      background: var(--bg-app);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    #chartCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    /* Quality Banner */
+    .info-card {
+      padding: 11px 13px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+    }
+
+    .info-title {
+      font-weight: 700;
+    }
+
+    .info-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .grade-badge {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    /* History Tab */
+    .history-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .history-item {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hist-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hist-date {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .hist-stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      text-align: center;
+    }
+
+    .hist-cell {
+      padding: 6px 4px;
+      border-radius: 9px;
+      background: var(--bg-elevated);
+    }
+
+    .hist-cell-label {
+      font-size: 9.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .hist-cell-val {
+      font-size: 12.5px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      margin-top: 1px;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 16px;
+      border-radius: var(--radius-md);
+      border: 1px dashed var(--border);
+      color: var(--text-muted);
+      font-size: 12.5px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(64px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -12px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--text-main);
+      color: var(--bg-app);
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 80;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 14l4-4"/>
+            <path d="M3.34 19a10 10 0 1 1 17.32 0"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Network Speed Test</div>
+          <div class="brand-sub">Download, Upload, Ping & Jitter</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnTheme" class="icon-btn tap" title="Toggle Dark/Light Theme">
+          <svg id="iconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg id="iconMoon" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <div class="tabs-wrap">
+      <div class="tabs-track">
+        <button data-tab="test" class="tab-btn active">Speed Test</button>
+        <button data-tab="history" class="tab-btn">History (<span id="histCount">0</span>)</button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-scroll">
+      <!-- TAB 1: TEST -->
+      <div id="tab-test" style="display:flex; flex-direction:column; gap:11px;">
+        <section class="gauge-card">
+          <div class="status-strip">
+            <span class="status-pill">
+              <span id="statusDot" class="status-dot online"></span>
+              <span id="statusText">Ready</span>
+            </span>
+            <span id="connChip" class="status-pill">--</span>
+          </div>
+
+          <div class="gauge-wrap">
+            <canvas id="gaugeCanvas"></canvas>
+            <div class="gauge-readout">
+              <div id="liveSpeedNum" class="speed-num">0.0</div>
+              <div id="livePhaseText" class="speed-unit">Mbps</div>
+            </div>
+          </div>
+
+          <button id="btnGo" class="go-btn tap">Start Test</button>
+        </section>
+
+        <!-- Primary Metrics -->
+        <section class="metrics-grid">
+          <div class="metric-card">
+            <div class="metric-label">Download</div>
+            <div id="valDown" class="metric-val" style="color:var(--down);">--</div>
+            <div class="metric-sub">Mbps</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Upload</div>
+            <div id="valUp" class="metric-val" style="color:var(--up);">--</div>
+            <div class="metric-sub">Mbps</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Ping</div>
+            <div id="valPing" class="metric-val" style="color:var(--accent);">--</div>
+            <div class="metric-sub">ms</div>
+          </div>
+          <div class="metric-card">
+            <div class="metric-label">Jitter</div>
+            <div id="valJitter" class="metric-val" style="color:var(--warn);">--</div>
+            <div class="metric-sub">ms</div>
+          </div>
+        </section>
+
+        <!-- Live Throughput Chart -->
+        <section class="chart-card">
+          <div class="card-head">
+            <span>LIVE THROUGHPUT</span>
+            <div class="legend">
+              <span><span class="legend-dot" style="background:var(--down);"></span>Down</span>
+              <span><span class="legend-dot" style="background:var(--up);"></span>Up</span>
+            </div>
+          </div>
+          <div class="chart-box">
+            <canvas id="chartCanvas"></canvas>
+          </div>
+        </section>
+
+        <!-- Connection Quality -->
+        <section class="info-card">
+          <div>
+            <div id="qualityTitle" class="info-title">Connection Quality</div>
+            <div id="qualityDesc" class="info-sub">Run a test to measure streaming &amp; call readiness.</div>
+          </div>
+          <span id="gradeBadge" class="grade-badge">Idle</span>
+        </section>
+      </div>
+
+      <!-- TAB 2: HISTORY -->
+      <div id="tab-history" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="history-toolbar">
+          <span>Saved Locally (IndexedDB)</span>
+          <div style="display:flex; gap:6px;">
+            <button id="btnExportJson" class="icon-btn tap" style="height:30px; font-size:11px;">Export</button>
+            <button id="btnClearHist" class="icon-btn tap" style="height:30px; font-size:11px; color:var(--danger);">Clear</button>
+          </div>
+        </div>
+        <div id="historyList" style="display:flex; flex-direction:column; gap:8px;"></div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast">Ready</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ==========================================
+      // 1. STATE & CONSTANTS
+      // ==========================================
+      const state = {
+        running: false,
+        phase: 'idle', // 'idle' | 'ping' | 'download' | 'upload' | 'done'
+        displaySpeed: 0,
+        targetSpeed: 0,
+        downMbps: null,
+        upMbps: null,
+        pingMs: null,
+        jitterMs: null,
+        downHistory: [],
+        upHistory: [],
+        abortCtrl: null,
+      };
+
+      let historyRecords = [];
+      let toastTimer = null;
+
+      const gaugeCanvas = document.getElementById('gaugeCanvas');
+      const gCtx = gaugeCanvas.getContext('2d');
+      const chartCanvas = document.getElementById('chartCanvas');
+      const cCtx = chartCanvas.getContext('2d');
+
+      // ==========================================
+      // 2. INDEXEDDB PERSISTENCE
+      // ==========================================
+      const DB_NAME = 'NetworkSpeedTestDB_v1';
+      const STORE_NAME = 'results';
+
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function loadHistory() {
+        try {
+          const db = await openDB();
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).getAll();
+          return new Promise((resolve) => {
+            req.onsuccess = () => {
+              historyRecords = (req.result || []).sort((a, b) => b.id - a.id).slice(0, 50);
+              document.getElementById('histCount').textContent = historyRecords.length;
+              renderHistory();
+              resolve(historyRecords);
+            };
+            req.onerror = () => resolve([]);
+          });
+        } catch {
+          return [];
+        }
+      }
+
+      async function saveRecord(rec) {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(rec);
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function deleteRecord(id) {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function clearHistoryDB() {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).clear();
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      // ==========================================
+      // 3. CONNECTION INFO & STATUS
+      // ==========================================
+      function updateNetworkBadge() {
+        const chip = document.getElementById('connChip');
+        const dot = document.getElementById('statusDot');
+        const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+
+        if (!navigator.onLine) {
+          chip.textContent = 'Offline';
+          if (!state.running) {
+            dot.className = 'status-dot offline';
+            document.getElementById('statusText').textContent = 'Offline';
+          }
+          return;
+        }
+
+        if (conn && conn.effectiveType) {
+          const dl = conn.downlink ? ` ~${conn.downlink} Mbps` : '';
+          chip.textContent = `${conn.effectiveType.toUpperCase()}${dl}`;
+        } else {
+          chip.textContent = 'Online';
+        }
+
+        if (!state.running) {
+          dot.className = 'status-dot online';
+          document.getElementById('statusText').textContent = state.phase === 'done' ? 'Complete' : 'Ready';
+        }
+      }
+
+      // ==========================================
+      // 4. REAL SPEED TEST ENGINE (CLOUDFLARE)
+      // ==========================================
+      async function measurePing(signal) {
+        const samples = [];
+        for (let i = 0; i < 6; i++) {
+          const t0 = performance.now();
+          await fetch(`https://speed.cloudflare.com/__down?bytes=0&t=${Date.now()}_${i}`, {
+            cache: 'no-store',
+            signal,
+          });
+          const rtt = performance.now() - t0;
+          if (i > 0) samples.push(rtt); // discard first cold-start DNS/TLS sample
+        }
+        const avg = samples.reduce((a, b) => a + b, 0) / Math.max(1, samples.length);
+        let jitterSum = 0;
+        for (let i = 1; i < samples.length; i++) {
+          jitterSum += Math.abs(samples[i] - samples[i - 1]);
+        }
+        const jitter = samples.length > 1 ? jitterSum / (samples.length - 1) : 0;
+        return { ping: Math.round(avg), jitter: Math.round(jitter * 10) / 10 };
+      }
+
+      async function measureDownload(signal) {
+        const byteSteps = [1_000_000, 5_000_000, 10_000_000];
+        let totalBytes = 0;
+        const startAll = performance.now();
+        state.downHistory = [];
+
+        for (const bytes of byteSteps) {
+          const res = await fetch(`https://speed.cloudflare.com/__down?bytes=${bytes}&t=${Date.now()}`, {
+            cache: 'no-store',
+            signal,
+          });
+          if (!res.ok) throw new Error('Download endpoint failed');
+
+          if (res.body && res.body.getReader) {
+            const reader = res.body.getReader();
+            while (true) {
+              const { done, value } = await reader.read();
+              if (done) break;
+              totalBytes += value.byteLength;
+              const elapsedSec = Math.max(0.05, (performance.now() - startAll) / 1000);
+              const mbps = (totalBytes * 8) / (elapsedSec * 1_000_000);
+              state.targetSpeed = mbps;
+              state.downMbps = mbps;
+              state.downHistory.push(mbps);
+              if (state.downHistory.length > 60) state.downHistory.shift();
+              document.getElementById('valDown').textContent = mbps.toFixed(1);
+            }
+          } else {
+            const buf = await res.arrayBuffer();
+            totalBytes += buf.byteLength;
+            const elapsedSec = Math.max(0.05, (performance.now() - startAll) / 1000);
+            const mbps = (totalBytes * 8) / (elapsedSec * 1_000_000);
+            state.targetSpeed = mbps;
+            state.downMbps = mbps;
+            state.downHistory.push(mbps);
+            document.getElementById('valDown').textContent = mbps.toFixed(1);
+          }
+
+          if ((performance.now() - startAll) > 5500) break;
+        }
+        return state.downMbps || 0;
+      }
+
+      async function measureUpload(signal) {
+        const chunkSizes = [500_000, 1_500_000, 2_500_000];
+        let totalBytes = 0;
+        const startAll = performance.now();
+        state.upHistory = [];
+
+        for (const size of chunkSizes) {
+          const payload = new Uint8Array(size);
+          const t0 = performance.now();
+          const res = await fetch(`https://speed.cloudflare.com/__up?t=${Date.now()}`, {
+            method: 'POST',
+            body: payload,
+            cache: 'no-store',
+            signal,
+          });
+          if (!res.ok) throw new Error('Upload endpoint failed');
+
+          const dt = Math.max(0.05, (performance.now() - t0) / 1000);
+          totalBytes += size;
+          const totalDt = Math.max(0.05, (performance.now() - startAll) / 1000);
+          const instMbps = (size * 8) / (dt * 1_000_000);
+          const avgMbps = (totalBytes * 8) / (totalDt * 1_000_000);
+
+          state.targetSpeed = instMbps;
+          state.upMbps = avgMbps;
+          state.upHistory.push(instMbps);
+          document.getElementById('valUp').textContent = avgMbps.toFixed(1);
+
+          if ((performance.now() - startAll) > 5500) break;
+        }
+        return state.upMbps || 0;
+      }
+
+      function evaluateQuality(down, ping) {
+        const titleEl = document.getElementById('qualityTitle');
+        const descEl = document.getElementById('qualityDesc');
+        const badge = document.getElementById('gradeBadge');
+
+        if (down >= 100 && ping <= 40) {
+          titleEl.textContent = 'Ultra Fast';
+          descEl.textContent = 'Great for 4K streaming, cloud backups, and low-lag gaming.';
+          badge.textContent = 'Excellent';
+          badge.style.background = 'var(--down-soft)';
+          badge.style.color = 'var(--down)';
+        } else if (down >= 25) {
+          titleEl.textContent = 'Fast Broadband';
+          descEl.textContent = 'Smooth HD/4K streaming and multi-device video calls.';
+          badge.textContent = 'Good';
+          badge.style.background = 'var(--accent-soft)';
+          badge.style.color = 'var(--accent)';
+        } else if (down >= 5) {
+          titleEl.textContent = 'Moderate Speed';
+          descEl.textContent = 'Handles browsing, social apps, and standard HD video.';
+          badge.textContent = 'Fair';
+          badge.style.background = 'rgba(245, 158, 11, 0.16)';
+          badge.style.color = 'var(--warn)';
+        } else {
+          titleEl.textContent = 'Slow Connection';
+          descEl.textContent = 'Basic browsing may work; streaming might buffer.';
+          badge.textContent = 'Weak';
+          badge.style.background = 'rgba(239, 68, 68, 0.16)';
+          badge.style.color = 'var(--danger)';
+        }
+      }
+
+      async function runSpeedTest() {
+        if (state.running) {
+          if (state.abortCtrl) state.abortCtrl.abort();
+          return;
+        }
+
+        if (!navigator.onLine) {
+          showToast('No internet connection detected');
+          return;
+        }
+
+        state.running = true;
+        state.abortCtrl = new AbortController();
+        const signal = state.abortCtrl.signal;
+
+        state.downMbps = null;
+        state.upMbps = null;
+        state.pingMs = null;
+        state.jitterMs = null;
+        state.targetSpeed = 0;
+        state.downHistory = [];
+        state.upHistory = [];
+
+        document.getElementById('valDown').textContent = '--';
+        document.getElementById('valUp').textContent = '--';
+        document.getElementById('valPing').textContent = '--';
+        document.getElementById('valJitter').textContent = '--';
+
+        const btn = document.getElementById('btnGo');
+        btn.textContent = 'Stop Test';
+        btn.classList.add('running');
+        document.getElementById('statusDot').className = 'status-dot testing';
+
+        try {
+          // 1. Ping & Jitter
+          state.phase = 'ping';
+          document.getElementById('statusText').textContent = 'Testing Ping...';
+          document.getElementById('livePhaseText').textContent = 'PING (MS)';
+          const pingRes = await measurePing(signal);
+          state.pingMs = pingRes.ping;
+          state.jitterMs = pingRes.jitter;
+          document.getElementById('valPing').textContent = pingRes.ping;
+          document.getElementById('valJitter').textContent = pingRes.jitter.toFixed(1);
+
+          // 2. Download
+          state.phase = 'download';
+          document.getElementById('statusText').textContent = 'Testing Download...';
+          document.getElementById('livePhaseText').textContent = 'DOWNLOAD MBPS';
+          await measureDownload(signal);
+
+          // 3. Upload
+          state.phase = 'upload';
+          state.targetSpeed = 0;
+          document.getElementById('statusText').textContent = 'Testing Upload...';
+          document.getElementById('livePhaseText').textContent = 'UPLOAD MBPS';
+          await measureUpload(signal);
+
+          // Complete
+          state.phase = 'done';
+          state.targetSpeed = state.downMbps || 0;
+          document.getElementById('livePhaseText').textContent = 'DOWNLOAD MBPS';
+          evaluateQuality(state.downMbps || 0, state.pingMs || 0);
+
+          const rec = {
+            id: Date.now(),
+            dateStr: new Date().toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }),
+            down: Number((state.downMbps || 0).toFixed(1)),
+            up: Number((state.upMbps || 0).toFixed(1)),
+            ping: state.pingMs || 0,
+            jitter: Number((state.jitterMs || 0).toFixed(1)),
+            conn: document.getElementById('connChip').textContent,
+          };
+          await saveRecord(rec);
+          await loadHistory();
+          showToast(`Test saved: ${rec.down} Mbps down`);
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            showToast('Speed test cancelled');
+          } else {
+            showToast('Network request blocked or timed out');
+          }
+          state.phase = 'idle';
+          state.targetSpeed = 0;
+        } finally {
+          state.running = false;
+          state.abortCtrl = null;
+          btn.textContent = 'Start Test';
+          btn.classList.remove('running');
+          updateNetworkBadge();
+        }
+      }
+
+      // ==========================================
+      // 5. GAUGE & THROUGHPUT CHART (60FPS)
+      // ==========================================
+      function resizeCanvases() {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+
+        const gRect = gaugeCanvas.parentElement.getBoundingClientRect();
+        gaugeCanvas.width = Math.max(200, Math.round(gRect.width * dpr));
+        gaugeCanvas.height = Math.max(120, Math.round(gRect.height * dpr));
+
+        const cRect = chartCanvas.parentElement.getBoundingClientRect();
+        chartCanvas.width = Math.max(200, Math.round(cRect.width * dpr));
+        chartCanvas.height = Math.max(80, Math.round(cRect.height * dpr));
+      }
+
+      function speedToFraction(mbps) {
+        // Non-linear scale so both 5 Mbps and 500 Mbps look clear
+        const maxRef = 500;
+        const clamped = Math.max(0, Math.min(maxRef, mbps));
+        return Math.sqrt(clamped / maxRef);
+      }
+
+      function drawGauge() {
+        const w = gaugeCanvas.width;
+        const h = gaugeCanvas.height;
+        const dpr = w / Math.max(1, gaugeCanvas.parentElement.getBoundingClientRect().width);
+        gCtx.clearRect(0, 0, w, h);
+
+        const cx = w / 2;
+        const cy = h * 0.86;
+        const r = Math.min(w * 0.43, h * 0.78);
+        const startA = Math.PI;
+        const endA = Math.PI * 2;
+        const isLight = document.documentElement.getAttribute('data-theme') === 'light';
+
+        // Background track arc
+        gCtx.lineCap = 'round';
+        gCtx.strokeStyle = isLight ? '#dbe4f0' : '#1b243b';
+        gCtx.lineWidth = 16 * dpr;
+        gCtx.beginPath();
+        gCtx.arc(cx, cy, r, startA, endA);
+        gCtx.stroke();
+
+        // Active value arc
+        const frac = speedToFraction(state.displaySpeed);
+        const activeColor = state.phase === 'upload' ? '#a855f7' : (state.phase === 'download' ? '#10b981' : '#38bdf8');
+        if (frac > 0.005) {
+          const grad = gCtx.createLinearGradient(cx - r, cy, cx + r, cy);
+          grad.addColorStop(0, '#38bdf8');
+          grad.addColorStop(0.5, activeColor);
+          grad.addColorStop(1, state.phase === 'upload' ? '#ec4899' : '#10b981');
+
+          gCtx.strokeStyle = grad;
+          gCtx.lineWidth = 16 * dpr;
+          gCtx.beginPath();
+          gCtx.arc(cx, cy, r, startA, startA + Math.PI * frac);
+          gCtx.stroke();
+        }
+
+        // Scale ticks
+        const labels = [0, 10, 50, 150, 300, 500];
+        gCtx.fillStyle = isLight ? '#64748b' : '#7b8aa8';
+        gCtx.font = `700 ${9.5 * dpr}px system-ui, sans-serif`;
+        gCtx.textAlign = 'center';
+        labels.forEach((lbl) => {
+          const a = startA + Math.PI * speedToFraction(lbl);
+          const lx = cx + Math.cos(a) * (r - 22 * dpr);
+          const ly = cy + Math.sin(a) * (r - 22 * dpr);
+          gCtx.fillText(lbl, lx, ly + 3 * dpr);
+        });
+      }
+
+      function drawThroughputChart() {
+        const w = chartCanvas.width;
+        const h = chartCanvas.height;
+        const dpr = w / Math.max(1, chartCanvas.parentElement.getBoundingClientRect().width);
+        cCtx.clearRect(0, 0, w, h);
+
+        // Subtle grid lines
+        cCtx.strokeStyle = 'rgba(148, 163, 184, 0.12)';
+        cCtx.lineWidth = 1;
+        for (let i = 1; i < 4; i++) {
+          const y = (h / 4) * i;
+          cCtx.beginPath();
+          cCtx.moveTo(0, y);
+          cCtx.lineTo(w, y);
+          cCtx.stroke();
+        }
+
+        const allVals = [...state.downHistory, ...state.upHistory];
+        const maxVal = Math.max(20, ...allVals) * 1.15;
+
+        const plotSeries = (arr, strokeCol, fillCol) => {
+          if (arr.length < 2) return;
+          const step = w / Math.max(1, arr.length - 1);
+          cCtx.beginPath();
+          arr.forEach((v, i) => {
+            const x = i * step;
+            const y = h - 6 * dpr - (v / maxVal) * (h - 16 * dpr);
+            if (i === 0) cCtx.moveTo(x, y);
+            else cCtx.lineTo(x, y);
+          });
+          cCtx.strokeStyle = strokeCol;
+          cCtx.lineWidth = 2.2 * dpr;
+          cCtx.stroke();
+
+          cCtx.lineTo(w, h);
+          cCtx.lineTo(0, h);
+          cCtx.closePath();
+          cCtx.fillStyle = fillCol;
+          cCtx.fill();
+        };
+
+        plotSeries(state.downHistory, '#10b981', 'rgba(16, 185, 129, 0.16)');
+        plotSeries(state.upHistory, '#a855f7', 'rgba(168, 85, 247, 0.16)');
+      }
+
+      function animateLoop() {
+        state.displaySpeed += (state.targetSpeed - state.displaySpeed) * 0.14;
+        if (Math.abs(state.displaySpeed) < 0.05 && state.targetSpeed === 0) state.displaySpeed = 0;
+
+        document.getElementById('liveSpeedNum').textContent = state.displaySpeed.toFixed(1);
+        drawGauge();
+        drawThroughputChart();
+        requestAnimationFrame(animateLoop);
+      }
+
+      // ==========================================
+      // 6. HISTORY RENDERING
+      // ==========================================
+      function renderHistory() {
+        const list = document.getElementById('historyList');
+        if (historyRecords.length === 0) {
+          list.innerHTML = `<div class="empty-state">No speed tests saved yet. Run a test to build your history.</div>`;
+          return;
+        }
+        list.innerHTML = historyRecords.map(r => `
+          <div class="history-item">
+            <div class="hist-top">
+              <div>
+                <div class="hist-date">${r.dateStr}</div>
+                <div style="font-size:10px; color:var(--text-muted);">${r.conn || 'Network'}</div>
+              </div>
+              <button data-del-id="${r.id}" class="icon-btn tap" style="height:28px; min-width:28px; padding:0; color:var(--danger);">✕</button>
+            </div>
+            <div class="hist-stats">
+              <div class="hist-cell">
+                <div class="hist-cell-label">Down</div>
+                <div class="hist-cell-val" style="color:var(--down);">${r.down}</div>
+              </div>
+              <div class="hist-cell">
+                <div class="hist-cell-label">Up</div>
+                <div class="hist-cell-val" style="color:var(--up);">${r.up}</div>
+              </div>
+              <div class="hist-cell">
+                <div class="hist-cell-label">Ping</div>
+                <div class="hist-cell-val" style="color:var(--accent);">${r.ping}ms</div>
+              </div>
+              <div class="hist-cell">
+                <div class="hist-cell-label">Jitter</div>
+                <div class="hist-cell-val" style="color:var(--warn);">${r.jitter}</div>
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // ==========================================
+      // 7. TOAST, THEME & EVENTS
+      // ==========================================
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('iconSun').classList.toggle('hidden', theme === 'light');
+        document.getElementById('iconMoon').classList.toggle('hidden', theme === 'dark');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#070a12' : '#eef2f8');
+      }
+
+      function initEvents() {
+        window.addEventListener('resize', resizeCanvases);
+        window.addEventListener('online', updateNetworkBadge);
+        window.addEventListener('offline', updateNetworkBadge);
+
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.getElementById('tab-test').classList.toggle('hidden', tab !== 'test');
+            document.getElementById('tab-history').classList.toggle('hidden', tab !== 'history');
+            if (tab === 'test') setTimeout(resizeCanvases, 30);
+          });
+        });
+
+        document.getElementById('btnGo').addEventListener('click', runSpeedTest);
+
+        document.getElementById('historyList').addEventListener('click', async (e) => {
+          const btn = e.target.closest('[data-del-id]');
+          if (!btn) return;
+          await deleteRecord(Number(btn.dataset.delId));
+          await loadHistory();
+          showToast('Entry deleted');
+        });
+
+        document.getElementById('btnClearHist').addEventListener('click', async () => {
+          if (historyRecords.length === 0) return;
+          await clearHistoryDB();
+          await loadHistory();
+          showToast('History cleared');
+        });
+
+        document.getElementById('btnExportJson').addEventListener('click', () => {
+          if (historyRecords.length === 0) return showToast('No history to export');
+          const blob = new Blob([JSON.stringify(historyRecords, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `speedtest-history-${Date.now()}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          showToast('Exported JSON history');
+        });
+
+        document.getElementById('btnTheme').addEventListener('click', () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          try { localStorage.setItem('speedtest_theme', next); } catch {}
+        });
+      }
+
+      async function init() {
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('speedtest_theme') || 'dark'; } catch {}
+        applyTheme(savedTheme);
+        initEvents();
+        updateNetworkBadge();
+        resizeCanvases();
+        await loadHistory();
+        requestAnimationFrame(animateLoop);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

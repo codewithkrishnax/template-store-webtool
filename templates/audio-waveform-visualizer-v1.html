@@ -1,0 +1,1599 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Audio Waveform Visualizer</title>
+  <style>
+    :root {
+      --bg-app: #09090b;
+      --bg-surface: #121217;
+      --bg-elevated: #1c1c24;
+      --bg-stage: #0b0b0f;
+      --border: #272732;
+      --border-strong: #3f3f4e;
+      --text-main: #f4f4f6;
+      --text-muted: #a1a1b0;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --danger: #ef4444;
+      --success: #10b981;
+      --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.5);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f4f4f8;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f1f1f6;
+      --bg-stage: #e6e6ee;
+      --border: #e2e2ec;
+      --border-strong: #cbcbe0;
+      --text-main: #18181b;
+      --text-muted: #646478;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .tap:active {
+      transform: scale(0.95);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* App Shell */
+    .app-shell {
+      height: 100dvh;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    /* Header */
+    .app-header {
+      flex-shrink: 0;
+      height: 56px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #3b82f6, #8b5cf6, #ec4899);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(59, 130, 246, 0.35);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.3);
+      transition: background 0.15s, transform 0.12s;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-label-desktop {
+      display: none;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Visualizer Stage */
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 44%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 14px 12px;
+      gap: 10px;
+      background: var(--bg-stage);
+      overflow: hidden;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 160px;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      background: #09090b;
+    }
+
+    #vizCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Status HUD */
+    .stage-hud {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .hud-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      max-width: 68%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+
+    .status-dot.playing {
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+    }
+
+    /* Attractive Audio Player Dock */
+    .player-dock {
+      width: 100%;
+      max-width: 560px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .play-fab {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 4px 14px rgba(59, 130, 246, 0.4);
+      transition: transform 0.12s, background 0.15s;
+    }
+
+    .play-fab:hover {
+      background: var(--accent-hover);
+    }
+
+    .scrub-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .scrub-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .track-name {
+      color: var(--text-main);
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 65%;
+    }
+
+    .dock-btn {
+      height: 34px;
+      padding: 0 10px;
+      border-radius: 10px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      flex-shrink: 0;
+      transition: all 0.15s;
+    }
+
+    .dock-btn.active {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    /* Controls Panel */
+    .controls-panel {
+      flex-shrink: 0;
+      height: 46%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+    }
+
+    .tabs-bar {
+      flex-shrink: 0;
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs-track {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+    }
+
+    .tab-btn {
+      padding: 7px 6px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .panel-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px 24px;
+      scrollbar-width: none;
+    }
+
+    .panel-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Section & Choices */
+    .section-block {
+      margin-bottom: 15px;
+    }
+
+    .section-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .choice-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .choice-btn {
+      padding: 9px 6px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      transition: all 0.15s;
+    }
+
+    .choice-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Theme Palette Swatches */
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 7px;
+    }
+
+    .swatch-btn {
+      padding: 7px;
+      border-radius: 11px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      align-items: flex-start;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+
+    .swatch-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .swatch-bar {
+      width: 100%;
+      height: 16px;
+      border-radius: 6px;
+    }
+
+    .swatch-name {
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    /* Sliders */
+    .slider-group {
+      margin-bottom: 13px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .slider-val {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg-surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.18);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg-surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Cards & Switches */
+    .card-box {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .switch-btn {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+
+    .switch-btn.on {
+      background: var(--accent);
+    }
+
+    .switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s;
+    }
+
+    .switch-btn.on .switch-thumb {
+      transform: translateX(20px);
+    }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .color-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 9px;
+      background: none;
+      cursor: pointer;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 9px;
+    }
+
+    /* Export Bottom Sheet Modal */
+    .modal-root {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-root.open .modal-backdrop {
+      opacity: 1;
+    }
+
+    .modal-sheet {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      padding: 16px 20px calc(22px + var(--safe-bottom));
+      box-shadow: var(--shadow-lg);
+      transform: translateY(100%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-root.open .modal-sheet {
+      transform: translateY(0);
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      margin: 0 auto 14px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .btn-primary-lg {
+      width: 100%;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(64px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -12px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--text-main);
+      color: var(--bg-app);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast.error {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    /* Responsive Breakpoints */
+    @media (min-width: 640px) {
+      .btn-label-desktop {
+        display: inline;
+      }
+      .modal-root {
+        align-items: center;
+        padding: 16px;
+      }
+      .modal-sheet {
+        border-radius: 24px;
+        padding-bottom: 22px;
+      }
+      .sheet-handle {
+        display: none;
+      }
+    }
+
+    @media (min-width: 960px) {
+      .workspace {
+        flex-direction: row;
+      }
+      .stage {
+        min-height: 0;
+        padding: 20px 24px;
+      }
+      .controls-panel {
+        height: 100%;
+        width: 390px;
+        border-top: none;
+        border-left: 1px solid var(--border);
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <line x1="4" y1="10" x2="4" y2="14"/>
+            <line x1="8" y1="6" x2="8" y2="18"/>
+            <line x1="12" y1="3" x2="12" y2="21"/>
+            <line x1="16" y1="7" x2="16" y2="17"/>
+            <line x1="20" y1="10" x2="20" y2="14"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Audio Visualizer</div>
+          <div class="brand-sub">Reactive Waveform Studio</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnUploadAudio" class="icon-btn tap" title="Load Audio File">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M9 18V5l12-2v13"/>
+            <circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>
+          </svg>
+          <span class="btn-label-desktop">Load Audio</span>
+        </button>
+
+        <button id="btnTheme" class="icon-btn tap" title="Toggle Dark/Light Theme">
+          <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg id="iconMoon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+
+        <button id="btnOpenExport" class="btn-primary tap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Snapshot</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Live Visualizer Stage -->
+      <section class="stage">
+        <div class="canvas-wrap">
+          <canvas id="vizCanvas"></canvas>
+          <div class="stage-hud">
+            <div class="hud-pill">
+              <span id="statusDot" class="status-dot"></span>
+              <span id="statusText">Ready to Play</span>
+            </div>
+            <div id="styleBadge" class="hud-pill">BARS</div>
+          </div>
+        </div>
+
+        <!-- Attractive Audio Player Dock -->
+        <div class="player-dock">
+          <div class="player-top">
+            <button id="btnPlayToggle" class="play-fab tap" title="Play / Pause">
+              <svg id="iconPlay" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+              </svg>
+              <svg id="iconPause" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>
+              </svg>
+            </button>
+
+            <div class="scrub-wrap">
+              <div class="scrub-meta">
+                <span id="trackTitle" class="track-name">Demo Beat: Synthwave</span>
+                <span id="timeDisplay">00:00 / 00:00</span>
+              </div>
+              <input id="seekBar" type="range" min="0" max="100" step="0.1" value="0" />
+            </div>
+
+            <button id="btnCycleDemo" class="dock-btn tap" title="Switch built-in demo beat">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+                <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+              </svg>
+              <span>Beat</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Controls Panel -->
+      <aside class="controls-panel">
+        <div class="tabs-bar">
+          <div class="tabs-track">
+            <button data-tab="visual" class="tab-btn active">Visualizer</button>
+            <button data-tab="colors" class="tab-btn">Colors & Theme</button>
+          </div>
+        </div>
+
+        <div class="panel-scroll">
+          <!-- TAB 1: VISUALIZER -->
+          <div id="tab-visual" class="tab-panel">
+            <div class="section-block">
+              <span class="section-label">Visualizer Style</span>
+              <div class="choice-grid-3">
+                <button data-style="bars" class="choice-btn style-btn tap active">Bars</button>
+                <button data-style="mirror" class="choice-btn style-btn tap">Mirror</button>
+                <button data-style="wave" class="choice-btn style-btn tap">Wave</button>
+                <button data-style="circle" class="choice-btn style-btn tap">Circle</button>
+                <button data-style="pulse" class="choice-btn style-btn tap">Pulse</button>
+                <button data-style="ribbon" class="choice-btn style-btn tap">Ribbon</button>
+              </div>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Sensitivity / Gain</span>
+                <span id="valGain" class="slider-val">1.4x</span>
+              </div>
+              <input id="slGain" type="range" min="0.5" max="3.0" step="0.1" value="1.4" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Bar Density / Detail</span>
+                <span id="valBars" class="slider-val">64</span>
+              </div>
+              <input id="slBars" type="range" min="24" max="128" step="8" value="64" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Smoothing</span>
+                <span id="valSmooth" class="slider-val">80%</span>
+              </div>
+              <input id="slSmooth" type="range" min="10" max="95" step="5" value="80" />
+            </div>
+
+            <div class="card-box">
+              <div class="switch-row">
+                <div>
+                  <div style="font-size:12px; font-weight:700;">Neon Glow</div>
+                  <div style="font-size:11px; color:var(--text-muted);">Luminous bloom on active audio peaks</div>
+                </div>
+                <button id="btnGlow" class="switch-btn on" role="switch" aria-checked="true">
+                  <span class="switch-thumb"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: COLORS -->
+          <div id="tab-colors" class="tab-panel hidden">
+            <div class="section-block">
+              <span class="section-label">Color Themes</span>
+              <div id="swatchGrid" class="swatch-grid"></div>
+            </div>
+
+            <div class="card-box">
+              <span class="section-label" style="margin-bottom:2px;">Custom Palette</span>
+              <div class="color-grid">
+                <label class="color-card">
+                  <input id="col1" type="color" value="#3b82f6" />
+                  <span style="font-size:10.5px; font-weight:700; color:var(--text-muted);">Primary</span>
+                </label>
+                <label class="color-card">
+                  <input id="col2" type="color" value="#ec4899" />
+                  <span style="font-size:10.5px; font-weight:700; color:var(--text-muted);">Secondary</span>
+                </label>
+                <label class="color-card">
+                  <input id="colBg" type="color" value="#09090b" />
+                  <span style="font-size:10.5px; font-weight:700; color:var(--text-muted);">Canvas BG</span>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Hidden Audio Elements -->
+  <input id="audioFileInput" type="file" accept="audio/*" class="hidden" />
+  <audio id="audioPlayer" crossorigin="anonymous" class="hidden"></audio>
+
+  <!-- Export Bottom Sheet Modal -->
+  <div id="exportModal" class="modal-root hidden">
+    <div id="exportBackdrop" class="modal-backdrop"></div>
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <div style="font-size:16px; font-weight:700;">Save Visualizer Snapshot</div>
+          <div style="font-size:11px; color:var(--text-muted);">Download high-resolution PNG artwork</div>
+        </div>
+        <button id="btnCloseExport" class="icon-btn tap" style="border-radius:50%; width:32px; height:32px; padding:0;">✕</button>
+      </div>
+
+      <div class="section-block">
+        <span class="section-label">Snapshot Resolution</span>
+        <div class="choice-grid-3">
+          <button data-res="1280" class="choice-btn res-btn">HD (1280px)</button>
+          <button data-res="1920" class="choice-btn res-btn active">Full HD (1920px)</button>
+          <button data-res="2560" class="choice-btn res-btn">2K (2560px)</button>
+        </div>
+      </div>
+
+      <button id="btnDownloadPNG" class="btn-primary-lg tap">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+          <polyline points="7 10 12 15 17 10"/>
+          <line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        Download PNG Snapshot
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">Ready</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ==========================================
+      // 1. COLOR PRESETS & DEMO BEATS
+      // ==========================================
+      const COLOR_THEMES = [
+        { id: 'c1', name: 'Neon Pulse', col1: '#3b82f6', col2: '#ec4899', bg: '#09090b' },
+        { id: 'c2', name: 'Cyber Mint', col1: '#06b6d4', col2: '#10b981', bg: '#050b0e' },
+        { id: 'c3', name: 'Sunset Fire', col1: '#f59e0b', col2: '#ef4444', bg: '#110908' },
+        { id: 'c4', name: 'Ultraviolet', col1: '#8b5cf6', col2: '#f472b6', bg: '#0b0714' },
+        { id: 'c5', name: 'Golden Noir', col1: '#fde047', col2: '#d97706', bg: '#0c0a09' },
+        { id: 'c6', name: 'Clean Studio', col1: '#2563eb', col2: '#0ea5e9', bg: '#f8fafc' },
+      ];
+
+      const DEMO_BEATS = [
+        { name: 'Demo Beat: Synthwave', tempoMs: 250, type: 'sawtooth', notes: [110, 146.83, 164.81, 196.0, 220, 164.81, 146.83, 130.81] },
+        { name: 'Demo Beat: Chill Lo-Fi', tempoMs: 340, type: 'triangle', notes: [130.81, 164.81, 196.0, 246.94, 220, 196.0, 164.81, 146.83] },
+        { name: 'Demo Beat: Bass Pulse', tempoMs: 200, type: 'square', notes: [82.41, 82.41, 110, 98.0, 82.41, 123.47, 110, 98.0] },
+      ];
+
+      const state = {
+        style: 'bars',
+        gain: 1.4,
+        bars: 64,
+        smoothing: 0.80,
+        glow: true,
+        col1: '#3b82f6',
+        col2: '#ec4899',
+        bg: '#09090b',
+        activeColorId: 'c1',
+        exportRes: 1920,
+        sourceMode: 'demo', // 'demo' | 'file'
+        demoIndex: 0,
+      };
+
+      // Audio Handles
+      let audioCtx = null;
+      let analyser = null;
+      let playerSource = null;
+      let activeAudioUrl = null;
+      let loadedFileName = '';
+
+      // Demo Synth Handles
+      let demoPlaying = false;
+      let demoInterval = null;
+      let demoGain = null;
+      let demoStep = 0;
+
+      let toastTimer = null;
+
+      const canvas = document.getElementById('vizCanvas');
+      const ctx = canvas.getContext('2d');
+      const audioPlayer = document.getElementById('audioPlayer');
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+      const styleBadge = document.getElementById('styleBadge');
+      const trackTitle = document.getElementById('trackTitle');
+      const timeDisplay = document.getElementById('timeDisplay');
+      const seekBar = document.getElementById('seekBar');
+
+      // ==========================================
+      // 2. WEB AUDIO ENGINE
+      // ==========================================
+      function ensureAudioContext() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+          analyser = audioCtx.createAnalyser();
+          analyser.fftSize = 2048;
+          analyser.smoothingTimeConstant = state.smoothing;
+          analyser.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        return audioCtx;
+      }
+
+      function connectPlayerToAnalyser() {
+        ensureAudioContext();
+        if (!playerSource) {
+          playerSource = audioCtx.createMediaElementSource(audioPlayer);
+          playerSource.connect(analyser);
+        }
+      }
+
+      // ==========================================
+      // 3. PLAYBACK CONTROLLER (DEMO + FILE)
+      // ==========================================
+      function formatTime(sec) {
+        if (!isFinite(sec) || sec < 0) return '00:00';
+        const m = Math.floor(sec / 60).toString().padStart(2, '0');
+        const s = Math.floor(sec % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+      }
+
+      function isCurrentlyPlaying() {
+        return state.sourceMode === 'demo' ? demoPlaying : (!audioPlayer.paused && !audioPlayer.ended);
+      }
+
+      function updatePlayerUI() {
+        const playing = isCurrentlyPlaying();
+        document.getElementById('iconPlay').classList.toggle('hidden', playing);
+        document.getElementById('iconPause').classList.toggle('hidden', !playing);
+        statusDot.classList.toggle('playing', playing);
+        statusText.textContent = playing ? 'Playing' : 'Paused';
+
+        if (state.sourceMode === 'demo') {
+          trackTitle.textContent = DEMO_BEATS[state.demoIndex].name;
+          timeDisplay.textContent = playing ? 'LIVE SYNTH' : 'DEMO READY';
+          seekBar.disabled = true;
+          seekBar.value = playing ? ((demoStep % 32) / 31) * 100 : 0;
+        } else {
+          trackTitle.textContent = loadedFileName || 'Audio File';
+          seekBar.disabled = false;
+        }
+      }
+
+      function startDemoBeat() {
+        audioPlayer.pause();
+        ensureAudioContext();
+
+        stopDemoBeat(false);
+        const beat = DEMO_BEATS[state.demoIndex];
+        demoGain = audioCtx.createGain();
+        demoGain.gain.value = 0.24;
+        demoGain.connect(analyser);
+
+        demoPlaying = true;
+        demoStep = 0;
+
+        const playStep = () => {
+          if (!demoPlaying || !audioCtx) return;
+          const now = audioCtx.currentTime;
+
+          // Kick
+          if (demoStep % 2 === 0) {
+            const kick = audioCtx.createOscillator();
+            const kGain = audioCtx.createGain();
+            kick.frequency.setValueAtTime(145, now);
+            kick.frequency.exponentialRampToValueAtTime(36, now + 0.16);
+            kGain.gain.setValueAtTime(0.95, now);
+            kGain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            kick.connect(kGain);
+            kGain.connect(demoGain);
+            kick.start(now);
+            kick.stop(now + 0.24);
+          }
+
+          // Synth Note
+          const osc = audioCtx.createOscillator();
+          const oGain = audioCtx.createGain();
+          osc.type = beat.type;
+          const baseFreq = beat.notes[demoStep % beat.notes.length];
+          osc.frequency.setValueAtTime(baseFreq * (demoStep % 4 === 3 ? 2 : 1), now);
+          oGain.gain.setValueAtTime(0.3, now);
+          oGain.gain.exponentialRampToValueAtTime(0.001, now + (beat.tempoMs / 1000) * 1.1);
+          osc.connect(oGain);
+          oGain.connect(demoGain);
+          osc.start(now);
+          osc.stop(now + (beat.tempoMs / 1000) * 1.2);
+
+          demoStep++;
+          seekBar.value = ((demoStep % 32) / 31) * 100;
+        };
+
+        playStep();
+        demoInterval = setInterval(playStep, beat.tempoMs);
+        updatePlayerUI();
+      }
+
+      function stopDemoBeat(updateUI = true) {
+        demoPlaying = false;
+        if (demoInterval) {
+          clearInterval(demoInterval);
+          demoInterval = null;
+        }
+        if (demoGain) {
+          try { demoGain.disconnect(); } catch {}
+          demoGain = null;
+        }
+        if (updateUI) updatePlayerUI();
+      }
+
+      function togglePlay() {
+        if (state.sourceMode === 'demo') {
+          if (demoPlaying) stopDemoBeat();
+          else startDemoBeat();
+        } else {
+          connectPlayerToAnalyser();
+          if (audioPlayer.paused) {
+            audioPlayer.play().catch(() => showToast('Could not play audio', true));
+          } else {
+            audioPlayer.pause();
+          }
+          updatePlayerUI();
+        }
+      }
+
+      function loadAudioFile(file) {
+        stopDemoBeat(false);
+        connectPlayerToAnalyser();
+
+        if (activeAudioUrl) URL.revokeObjectURL(activeAudioUrl);
+        activeAudioUrl = URL.createObjectURL(file);
+        loadedFileName = file.name.replace(/\.[^/.]+$/, '');
+        state.sourceMode = 'file';
+
+        audioPlayer.src = activeAudioUrl;
+        audioPlayer.play().then(() => {
+          updatePlayerUI();
+          showToast(`Playing "${loadedFileName}"`);
+        }).catch(() => {
+          updatePlayerUI();
+          showToast('Tap Play to start audio');
+        });
+      }
+
+      audioPlayer.addEventListener('timeupdate', () => {
+        if (state.sourceMode !== 'file') return;
+        const cur = audioPlayer.currentTime || 0;
+        const dur = audioPlayer.duration || 0;
+        timeDisplay.textContent = `${formatTime(cur)} / ${formatTime(dur)}`;
+        if (dur > 0) seekBar.value = (cur / dur) * 100;
+      });
+
+      audioPlayer.addEventListener('play', updatePlayerUI);
+      audioPlayer.addEventListener('pause', updatePlayerUI);
+      audioPlayer.addEventListener('ended', updatePlayerUI);
+
+      // ==========================================
+      // 4. 60FPS CANVAS VISUALIZER RENDERER
+      // ==========================================
+      let freqData = new Uint8Array(1024);
+      let timeData = new Uint8Array(2048);
+      let idlePhase = 0;
+
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.max(300, Math.round(rect.width * dpr));
+        canvas.height = Math.max(180, Math.round(rect.height * dpr));
+      }
+
+      function renderVisualizerFrame(targetCtx, w, h) {
+        targetCtx.fillStyle = state.bg;
+        targetCtx.fillRect(0, 0, w, h);
+
+        const active = isCurrentlyPlaying();
+
+        if (analyser && active) {
+          analyser.smoothingTimeConstant = state.smoothing;
+          if (freqData.length !== analyser.frequencyBinCount) {
+            freqData = new Uint8Array(analyser.frequencyBinCount);
+            timeData = new Uint8Array(analyser.fftSize);
+          }
+          analyser.getByteFrequencyData(freqData);
+          analyser.getByteTimeDomainData(timeData);
+        } else {
+          idlePhase += 0.032;
+          for (let i = 0; i < freqData.length; i++) {
+            const v = Math.sin(idlePhase + i * 0.14) * 0.5 + 0.5;
+            freqData[i] = Math.round((16 + v * 28) * Math.exp(-i * 0.008));
+          }
+          for (let i = 0; i < timeData.length; i++) {
+            timeData[i] = 128 + Math.round(Math.sin(idlePhase * 1.5 + i * 0.025) * 16);
+          }
+        }
+
+        const grad = targetCtx.createLinearGradient(0, 0, w, h);
+        grad.addColorStop(0, state.col1);
+        grad.addColorStop(1, state.col2);
+
+        targetCtx.save();
+        if (state.glow) {
+          targetCtx.shadowBlur = Math.max(12, w * 0.018);
+          targetCtx.shadowColor = state.col1;
+        }
+
+        const gain = state.gain;
+        const count = state.bars;
+
+        if (state.style === 'bars') {
+          const pad = w * 0.04;
+          const usableW = w - pad * 2;
+          const step = usableW / count;
+          const barW = Math.max(2, step * 0.68);
+          const baseY = h * 0.88;
+          targetCtx.fillStyle = grad;
+
+          for (let i = 0; i < count; i++) {
+            const idx = Math.floor((i / count) * (freqData.length * 0.55));
+            const val = Math.min(1, (freqData[idx] / 255) * gain);
+            const barH = Math.max(4, val * h * 0.72);
+            const x = pad + i * step + (step - barW) / 2;
+            const y = baseY - barH;
+            targetCtx.beginPath();
+            if (targetCtx.roundRect) targetCtx.roundRect(x, y, barW, barH, barW / 2);
+            else targetCtx.rect(x, y, barW, barH);
+            targetCtx.fill();
+          }
+        } else if (state.style === 'mirror') {
+          const pad = w * 0.04;
+          const usableW = w - pad * 2;
+          const step = usableW / count;
+          const barW = Math.max(2, step * 0.65);
+          const midY = h / 2;
+          targetCtx.fillStyle = grad;
+
+          for (let i = 0; i < count; i++) {
+            const idx = Math.floor((i / count) * (freqData.length * 0.5));
+            const val = Math.min(1, (freqData[idx] / 255) * gain);
+            const halfH = Math.max(3, val * h * 0.42);
+            const x = pad + i * step + (step - barW) / 2;
+            targetCtx.beginPath();
+            if (targetCtx.roundRect) targetCtx.roundRect(x, midY - halfH, barW, halfH * 2, barW / 2);
+            else targetCtx.rect(x, midY - halfH, barW, halfH * 2);
+            targetCtx.fill();
+          }
+        } else if (state.style === 'wave') {
+          targetCtx.strokeStyle = grad;
+          targetCtx.lineWidth = Math.max(2.5, h * 0.01);
+          targetCtx.lineCap = 'round';
+          targetCtx.lineJoin = 'round';
+          targetCtx.beginPath();
+          const slice = w / (timeData.length / 4);
+          for (let i = 0; i < timeData.length; i += 4) {
+            const v = ((timeData[i] - 128) / 128) * gain;
+            const x = (i / 4) * slice;
+            const y = h / 2 + Math.max(-0.46, Math.min(0.46, v)) * h;
+            if (i === 0) targetCtx.moveTo(x, y);
+            else targetCtx.lineTo(x, y);
+          }
+          targetCtx.stroke();
+        } else if (state.style === 'circle') {
+          const cx = w / 2;
+          const cy = h / 2;
+          const baseR = Math.min(w, h) * 0.22;
+          const maxLen = Math.min(w, h) * 0.24;
+          targetCtx.strokeStyle = grad;
+          targetCtx.lineWidth = Math.max(2.5, (Math.PI * 2 * baseR / count) * 0.55);
+          targetCtx.lineCap = 'round';
+
+          for (let i = 0; i < count; i++) {
+            const angle = (i / count) * Math.PI * 2 - Math.PI / 2;
+            const idx = Math.floor((i / count) * (freqData.length * 0.45));
+            const val = Math.min(1, (freqData[idx] / 255) * gain);
+            const len = 6 + val * maxLen;
+            targetCtx.beginPath();
+            targetCtx.moveTo(cx + Math.cos(angle) * baseR, cy + Math.sin(angle) * baseR);
+            targetCtx.lineTo(cx + Math.cos(angle) * (baseR + len), cy + Math.sin(angle) * (baseR + len));
+            targetCtx.stroke();
+          }
+        } else if (state.style === 'pulse') {
+          const cx = w / 2;
+          const cy = h / 2;
+          let sum = 0;
+          for (let i = 0; i < 40; i++) sum += freqData[i];
+          const avg = Math.min(1, (sum / (40 * 255)) * gain);
+          for (let r = 0; r < 5; r++) {
+            const rad = Math.min(w, h) * (0.09 + r * 0.065 + avg * 0.14);
+            targetCtx.strokeStyle = r % 2 === 0 ? state.col1 : state.col2;
+            targetCtx.globalAlpha = Math.max(0.15, 0.9 - r * 0.16);
+            targetCtx.lineWidth = Math.max(2, (6 - r) * (w / 600));
+            targetCtx.beginPath();
+            targetCtx.arc(cx, cy, rad, 0, Math.PI * 2);
+            targetCtx.stroke();
+          }
+        } else if (state.style === 'ribbon') {
+          const midY = h / 2;
+          targetCtx.fillStyle = grad;
+          targetCtx.globalAlpha = 0.75;
+          targetCtx.beginPath();
+          targetCtx.moveTo(0, midY);
+          for (let i = 0; i <= count; i++) {
+            const idx = Math.floor((i / count) * (freqData.length * 0.45));
+            const val = Math.min(1, (freqData[idx] / 255) * gain);
+            targetCtx.lineTo((i / count) * w, midY - val * h * 0.42);
+          }
+          for (let i = count; i >= 0; i--) {
+            const idx = Math.floor((i / count) * (freqData.length * 0.45));
+            const val = Math.min(1, (freqData[idx] / 255) * gain);
+            targetCtx.lineTo((i / count) * w, midY + val * h * 0.42);
+          }
+          targetCtx.closePath();
+          targetCtx.fill();
+        }
+
+        targetCtx.restore();
+      }
+
+      function animateLoop() {
+        renderVisualizerFrame(ctx, canvas.width, canvas.height);
+        requestAnimationFrame(animateLoop);
+      }
+
+      // ==========================================
+      // 5. UI HELPERS & PERSISTENCE
+      // ==========================================
+      function renderColorSwatches() {
+        const grid = document.getElementById('swatchGrid');
+        grid.innerHTML = COLOR_THEMES.map(t => `
+          <button data-cid="${t.id}" class="swatch-btn tap ${state.activeColorId === t.id ? 'active' : ''}">
+            <div class="swatch-bar" style="background:linear-gradient(90deg, ${t.col1}, ${t.col2});"></div>
+            <span class="swatch-name">${t.name}</span>
+          </button>
+        `).join('');
+      }
+
+      function showToast(msg, isError = false) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.className = `toast show ${isError ? 'error' : ''}`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      function toggleExportModal(open) {
+        const modal = document.getElementById('exportModal');
+        if (open) {
+          modal.classList.remove('hidden');
+          requestAnimationFrame(() => modal.classList.add('open'));
+        } else {
+          modal.classList.remove('open');
+          setTimeout(() => modal.classList.add('hidden'), 240);
+        }
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('iconSun').classList.toggle('hidden', theme === 'light');
+        document.getElementById('iconMoon').classList.toggle('hidden', theme === 'dark');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#09090b' : '#f4f4f8');
+      }
+
+      // ==========================================
+      // 6. EVENTS
+      // ==========================================
+      function initEvents() {
+        window.addEventListener('resize', resizeCanvas);
+
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
+          });
+        });
+
+        // Player Controls
+        document.getElementById('btnPlayToggle').addEventListener('click', togglePlay);
+
+        document.getElementById('btnCycleDemo').addEventListener('click', () => {
+          state.sourceMode = 'demo';
+          state.demoIndex = (state.demoIndex + 1) % DEMO_BEATS.length;
+          startDemoBeat();
+          showToast(DEMO_BEATS[state.demoIndex].name);
+        });
+
+        seekBar.addEventListener('input', () => {
+          if (state.sourceMode === 'file' && isFinite(audioPlayer.duration)) {
+            audioPlayer.currentTime = (parseFloat(seekBar.value) / 100) * audioPlayer.duration;
+          }
+        });
+
+        // Upload Audio File
+        const audioInput = document.getElementById('audioFileInput');
+        document.getElementById('btnUploadAudio').addEventListener('click', () => audioInput.click());
+        audioInput.addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (file) loadAudioFile(file);
+          e.target.value = '';
+        });
+
+        // Visualizer Styles
+        document.querySelectorAll('.style-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.style = btn.dataset.style;
+            styleBadge.textContent = state.style.toUpperCase();
+            document.querySelectorAll('.style-btn').forEach(b => b.classList.toggle('active', b.dataset.style === state.style));
+          });
+        });
+
+        // Sliders
+        document.getElementById('slGain').addEventListener('input', (e) => {
+          state.gain = parseFloat(e.target.value);
+          document.getElementById('valGain').textContent = `${state.gain.toFixed(1)}x`;
+        });
+        document.getElementById('slBars').addEventListener('input', (e) => {
+          state.bars = parseInt(e.target.value, 10);
+          document.getElementById('valBars').textContent = state.bars;
+        });
+        document.getElementById('slSmooth').addEventListener('input', (e) => {
+          const val = parseInt(e.target.value, 10);
+          state.smoothing = val / 100;
+          document.getElementById('valSmooth').textContent = `${val}%`;
+        });
+
+        // Glow Toggle
+        document.getElementById('btnGlow').addEventListener('click', () => {
+          state.glow = !state.glow;
+          document.getElementById('btnGlow').classList.toggle('on', state.glow);
+        });
+
+        // Color Swatches & Pickers
+        document.getElementById('swatchGrid').addEventListener('click', (e) => {
+          const btn = e.target.closest('.swatch-btn');
+          if (!btn) return;
+          const found = COLOR_THEMES.find(t => t.id === btn.dataset.cid);
+          if (!found) return;
+          state.col1 = found.col1;
+          state.col2 = found.col2;
+          state.bg = found.bg;
+          state.activeColorId = found.id;
+          document.getElementById('col1').value = state.col1;
+          document.getElementById('col2').value = state.col2;
+          document.getElementById('colBg').value = state.bg;
+          renderColorSwatches();
+        });
+
+        ['col1', 'col2', 'colBg'].forEach(id => {
+          const key = id === 'colBg' ? 'bg' : id;
+          document.getElementById(id).addEventListener('input', (e) => {
+            state[key] = e.target.value;
+            state.activeColorId = null;
+            renderColorSwatches();
+          });
+        });
+
+        // Theme Toggle
+        document.getElementById('btnTheme').addEventListener('click', () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          try { localStorage.setItem('audioviz_theme', next); } catch {}
+        });
+
+        // Export Modal
+        document.getElementById('btnOpenExport').addEventListener('click', () => toggleExportModal(true));
+        document.getElementById('btnCloseExport').addEventListener('click', () => toggleExportModal(false));
+        document.getElementById('exportBackdrop').addEventListener('click', () => toggleExportModal(false));
+
+        document.querySelectorAll('.res-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.exportRes = parseInt(btn.dataset.res, 10);
+            document.querySelectorAll('.res-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.res, 10) === state.exportRes));
+          });
+        });
+
+        document.getElementById('btnDownloadPNG').addEventListener('click', () => {
+          const outW = state.exportRes;
+          const outH = Math.round(outW * (canvas.height / Math.max(1, canvas.width)));
+          const outC = document.createElement('canvas');
+          outC.width = outW;
+          outC.height = outH;
+          renderVisualizerFrame(outC.getContext('2d'), outW, outH);
+
+          outC.toBlob((blob) => {
+            if (!blob) return showToast('Snapshot export failed', true);
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `visualizer-${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            toggleExportModal(false);
+            showToast(`Downloaded PNG (${outW}×${outH})`);
+          }, 'image/png');
+        });
+      }
+
+      // ==========================================
+      // 7. BOOTSTRAP
+      // ==========================================
+      function init() {
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('audioviz_theme') || 'dark'; } catch {}
+        applyTheme(savedTheme);
+
+        renderColorSwatches();
+        initEvents();
+        updatePlayerUI();
+        resizeCanvas();
+        animateLoop();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

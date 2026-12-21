@@ -1,0 +1,2081 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Spirograph & Geometric Art Lab</title>
+  <style>
+    :root {
+      --bg-app: #09090b;
+      --bg-surface: #121217;
+      --bg-elevated: #1c1c24;
+      --bg-stage: #0b0b0f;
+      --border: #272732;
+      --border-strong: #3f3f4e;
+      --text-main: #f4f4f6;
+      --text-muted: #a1a1b0;
+      --accent: #8b5cf6;
+      --accent-hover: #7c3aed;
+      --accent-soft: rgba(139, 92, 246, 0.16);
+      --danger: #ef4444;
+      --success: #10b981;
+      --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.5);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f4f4f8;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f1f1f6;
+      --bg-stage: #e6e6ee;
+      --border: #e2e2ec;
+      --border-strong: #cbcbe0;
+      --text-main: #18181b;
+      --text-muted: #646478;
+      --accent: #7c3aed;
+      --accent-hover: #6d28d9;
+      --accent-soft: rgba(124, 58, 237, 0.12);
+      --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .tap:active {
+      transform: scale(0.95);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* App Shell */
+    .app-shell {
+      height: 100dvh;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    /* Header */
+    .app-header {
+      flex-shrink: 0;
+      height: 56px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #8b5cf6, #ec4899, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(139, 92, 246, 0.35);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s, border-color 0.15s, transform 0.12s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(139, 92, 246, 0.32);
+      transition: background 0.15s, transform 0.12s;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Canvas Stage */
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 40%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 14px 56px;
+      background: var(--bg-stage);
+      overflow: hidden;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      aspect-ratio: 1 / 1;
+      height: 100%;
+      max-height: 36dvh;
+      max-width: min(88vw, 36dvh);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      background: #09090b;
+    }
+
+    #artCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .layer-pill {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 9px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.65);
+      backdrop-filter: blur(6px);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      pointer-events: none;
+    }
+
+    /* Floating Stage Toolbar */
+    .stage-toolbar {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 6px;
+      border-radius: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      z-index: 10;
+    }
+
+    .stage-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.12s;
+    }
+
+    .stage-btn:hover {
+      background: var(--bg-elevated);
+    }
+
+    .stage-btn.accent {
+      color: var(--accent);
+    }
+
+    .stage-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .stage-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+    }
+
+    /* Controls Panel */
+    .controls-panel {
+      flex-shrink: 0;
+      height: 50%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+    }
+
+    .tabs-bar {
+      flex-shrink: 0;
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs-track {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+    }
+
+    .tab-btn {
+      padding: 7px 4px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .panel-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px 24px;
+      scrollbar-width: none;
+    }
+
+    .panel-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Section & Choices */
+    .section-block {
+      margin-bottom: 15px;
+    }
+
+    .section-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .choice-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .choice-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+
+    .choice-btn {
+      padding: 9px 6px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      transition: all 0.15s;
+    }
+
+    .choice-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Sliders */
+    .slider-group {
+      margin-bottom: 13px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .slider-val {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg-surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.18);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg-surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    /* Cards & Switches */
+    .card-box {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .switch-btn {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+
+    .switch-btn.on {
+      background: var(--accent);
+    }
+
+    .switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s;
+    }
+
+    .switch-btn.on .switch-thumb {
+      transform: translateX(20px);
+    }
+
+    /* Color Controls */
+    .color-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .color-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      padding: 8px 6px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 9px;
+      background: none;
+      cursor: pointer;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 9px;
+    }
+
+    .color-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    /* Presets Grid */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      scrollbar-width: none;
+    }
+
+    .filter-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      flex-shrink: 0;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .filter-pill.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .preset-card {
+      position: relative;
+      padding: 9px;
+      border-radius: 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+
+    .preset-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .preset-banner {
+      height: 36px;
+      border-radius: 9px;
+      margin-bottom: 7px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .preset-tag {
+      position: absolute;
+      bottom: 3px;
+      right: 4px;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .preset-del {
+      position: absolute;
+      top: 3px;
+      right: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.7);
+      color: #fff;
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preset-del:hover {
+      background: var(--danger);
+    }
+
+    .preset-title {
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preset-sub {
+      font-size: 10px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Layers List */
+    .layer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+    }
+
+    .layer-swatch {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+    }
+
+    .save-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    /* Export Bottom Sheet */
+    .modal-root {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-root.open .modal-backdrop {
+      opacity: 1;
+    }
+
+    .modal-sheet {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      padding: 16px 20px calc(22px + var(--safe-bottom));
+      box-shadow: var(--shadow-lg);
+      transform: translateY(100%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-root.open .modal-sheet {
+      transform: translateY(0);
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      margin: 0 auto 14px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: grid;
+      /*grid-template-columns: 1fr 1fr;*/
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .btn-secondary {
+      height: 44px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary-lg {
+      height: 44px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(64px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -12px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--text-main);
+      color: var(--bg-app);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast.error {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    /* Responsive Breakpoints */
+    @media (min-width: 640px) {
+      .presets-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .modal-root {
+        align-items: center;
+        padding: 16px;
+      }
+      .modal-sheet {
+        border-radius: 24px;
+        padding-bottom: 22px;
+      }
+      .sheet-handle {
+        display: none;
+      }
+    }
+
+    @media (min-width: 960px) {
+      .workspace {
+        flex-direction: row;
+      }
+      .stage {
+        min-height: 0;
+        padding: 24px 24px 66px;
+      }
+      .canvas-wrap {
+        max-height: 76dvh;
+        max-width: min(55vw, 76dvh);
+      }
+      .controls-panel {
+        height: 100%;
+        width: 410px;
+        border-top: none;
+        border-left: 1px solid var(--border);
+      }
+      .presets-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"/>
+            <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(30 12 12)"/>
+            <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(90 12 12)"/>
+            <ellipse cx="12" cy="12" rx="9" ry="3.8" transform="rotate(150 12 12)"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">Spirograph & Art Lab</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnClearLayers" class="icon-btn tap" title="Clear Stacked Layers">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="3 6 5 6 21 6"/>
+            <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+            <path d="M10 11v6"/><path d="M14 11v6"/>
+          </svg>
+        </button>
+
+        <button id="btnTheme" class="icon-btn tap" title="Toggle Dark/Light Theme">
+          <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg id="iconMoon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+
+        <button id="btnOpenExport" class="btn-primary tap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Export</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Canvas Stage -->
+      <section class="stage">
+        <div class="canvas-wrap">
+          <canvas id="artCanvas"></canvas>
+          <div id="layerPill" class="layer-pill">Live Curve</div>
+        </div>
+
+        <!-- Floating Canvas Toolbar -->
+        <div class="stage-toolbar">
+          <button id="btnAnimate" class="stage-btn tap" title="Animate drawing">
+            <svg id="iconPlay" width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+            <svg id="iconPause" class="hidden" width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
+              <rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/>
+            </svg>
+            <span id="txtAnimate">Draw</span>
+          </button>
+
+          <div class="stage-divider"></div>
+
+          <button id="btnStampLayer" class="stage-btn accent tap" title="Lock current curve as a layer and draw another on top">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polygon points="12 2 2 7 12 12 22 7 12 2"/>
+              <polyline points="2 17 12 22 22 17"/>
+              <polyline points="2 12 12 17 22 12"/>
+            </svg>
+            <span>+ Layer</span>
+          </button>
+
+          <div class="stage-divider"></div>
+
+          <button id="btnRandom" class="stage-btn tap" title="Randomize geometry & colors">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/>
+              <polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/>
+            </svg>
+            <span>Mix</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- Controls Panel -->
+      <aside class="controls-panel">
+        <div class="tabs-bar">
+          <div class="tabs-track">
+            <button data-tab="geometry" class="tab-btn active">Geometry</button>
+            <button data-tab="style" class="tab-btn">Style</button>
+            <button data-tab="presets" class="tab-btn">Presets</button>
+            <button data-tab="layers" class="tab-btn">Layers (<span id="tabLayerCount">0</span>)</button>
+          </div>
+        </div>
+
+        <div class="panel-scroll">
+          <!-- TAB 1: GEOMETRY -->
+          <div id="tab-geometry" class="tab-panel">
+            <div class="section-block">
+              <span class="section-label">Curve Formula</span>
+              <div class="choice-grid-3">
+                <button data-curve="hypotrochoid" class="choice-btn curve-btn tap">Hypo (In)</button>
+                <button data-curve="epitrochoid" class="choice-btn curve-btn tap">Epi (Out)</button>
+                <button data-curve="rose" class="choice-btn curve-btn tap">Rose Web</button>
+              </div>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Outer Ring (R)</span>
+                <span id="valR" class="slider-val">150</span>
+              </div>
+              <input id="slR" type="range" min="30" max="240" step="1" value="150" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Inner Gear (r)</span>
+                <span id="valr" class="slider-val">52</span>
+              </div>
+              <input id="slr" type="range" min="10" max="160" step="1" value="52" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Pen Offset (d)</span>
+                <span id="vald" class="slider-val">95</span>
+              </div>
+              <input id="sld" type="range" min="10" max="220" step="1" value="95" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Rotation Angle</span>
+                <span id="valRot" class="slider-val">0°</span>
+              </div>
+              <input id="slRot" type="range" min="0" max="360" step="1" value="0" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Scale Zoom</span>
+                <span id="valZoom" class="slider-val">100%</span>
+              </div>
+              <input id="slZoom" type="range" min="40" max="150" step="1" value="100" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Draw Speed (Animation)</span>
+                <span id="valSpeed" class="slider-val">5x</span>
+              </div>
+              <input id="slSpeed" type="range" min="1" max="15" step="1" value="5" />
+            </div>
+          </div>
+
+          <!-- TAB 2: STYLE -->
+          <div id="tab-style" class="tab-panel hidden">
+            <div class="section-block">
+              <span class="section-label">Color Mode</span>
+              <div class="choice-grid-3">
+                <button data-cmode="gradient" class="choice-btn cmode-btn tap">Gradient</button>
+                <button data-cmode="rainbow" class="choice-btn cmode-btn tap">Rainbow</button>
+                <button data-cmode="solid" class="choice-btn cmode-btn tap">Solid Ink</button>
+              </div>
+            </div>
+
+            <div class="card-box">
+              <span class="section-label" style="margin-bottom:2px;">Ink & Canvas Colors</span>
+              <div class="color-grid">
+                <label class="color-card">
+                  <input id="col1" type="color" value="#8b5cf6" />
+                  <span class="color-label">Primary</span>
+                </label>
+                <label class="color-card">
+                  <input id="col2" type="color" value="#06b6d4" />
+                  <span class="color-label">Secondary</span>
+                </label>
+                <label class="color-card">
+                  <input id="colBg" type="color" value="#09090b" />
+                  <span class="color-label">Canvas BG</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Stroke Width</span>
+                <span id="valWidth" class="slider-val">2.0px</span>
+              </div>
+              <input id="slWidth" type="range" min="0.6" max="8" step="0.2" value="2" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Stroke Opacity</span>
+                <span id="valOpacity" class="slider-val">90%</span>
+              </div>
+              <input id="slOpacity" type="range" min="15" max="100" step="1" value="90" />
+            </div>
+
+            <div class="card-box">
+              <div class="switch-row">
+                <div>
+                  <div style="font-size:12px; font-weight:700;">Neon Glow Effect</div>
+                  <div style="font-size:11px; color:var(--text-muted);">Adds luminous bloom to strokes</div>
+                </div>
+                <button id="btnGlow" class="switch-btn on" role="switch" aria-checked="true">
+                  <span class="switch-thumb"></span>
+                </button>
+              </div>
+            </div>
+
+            <div class="card-box">
+              <div class="switch-row">
+                <div>
+                  <div style="font-size:12px; font-weight:700;">Show Gears Guide</div>
+                  <div style="font-size:11px; color:var(--text-muted);">Display rolling wheel during animation</div>
+                </div>
+                <button id="btnGuides" class="switch-btn on" role="switch" aria-checked="true">
+                  <span class="switch-thumb"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: PRESETS -->
+          <div id="tab-presets" class="tab-panel hidden">
+            <div class="filter-row">
+              <button data-filter="all" class="filter-pill active">All (20)</button>
+              <button data-filter="hypotrochoid" class="filter-pill">Hypo</button>
+              <button data-filter="epitrochoid" class="filter-pill">Epi</button>
+              <button data-filter="rose" class="filter-pill">Rose</button>
+              <button data-filter="saved" class="filter-pill">Saved (<span id="savedCountBadge">0</span>)</button>
+            </div>
+            <div id="presetsGrid" class="presets-grid"></div>
+          </div>
+
+          <!-- TAB 4: LAYERS & SAVE -->
+          <div id="tab-layers" class="tab-panel hidden">
+            <div class="card-box">
+              <div style="font-size:12px; font-weight:700;">Save Artwork to Library</div>
+              <div style="font-size:11px; color:var(--text-muted);">Saves current curve & all stacked layers offline (IndexedDB)</div>
+              <div class="save-row">
+                <input id="inputSaveName" type="text" maxlength="28" class="text-input" placeholder="e.g. Sacred Cyan Mandala" />
+                <button id="btnSaveDesign" class="btn-primary tap" style="height:40px; padding:0 16px;">Save</button>
+              </div>
+            </div>
+
+            <div class="section-block">
+              <div class="switch-row" style="margin-bottom:8px;">
+                <span class="section-label" style="margin:0;">Stacked Layers</span>
+                <button id="btnStampLayer2" class="icon-btn tap" style="height:28px; font-size:11px;">+ Stamp Current</button>
+              </div>
+              <div id="layersList"></div>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Export Bottom Sheet Modal -->
+  <div id="exportModal" class="modal-root hidden">
+    <div id="exportBackdrop" class="modal-backdrop"></div>
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <div style="font-size:16px; font-weight:700;">Export Geometric Art</div>
+          <div style="font-size:11px; color:var(--text-muted);">100% Offline High-Res PNG & Vector SVG</div>
+        </div>
+        <button id="btnCloseExport" class="icon-btn tap" style="border-radius:50%; width:32px; height:32px; padding:0;">✕</button>
+      </div>
+
+      <div class="section-block">
+        <span class="section-label">PNG Resolution</span>
+        <div class="choice-grid-3">
+          <button data-res="1080" class="choice-btn res-btn">1080px</button>
+          <button data-res="2048" class="choice-btn res-btn active">2048px HD</button>
+          <button data-res="3600" class="choice-btn res-btn">3600px 4K</button>
+        </div>
+      </div>
+
+      <div class="card-box">
+        <div class="switch-row">
+          <div>
+            <div style="font-size:12px; font-weight:700;">Transparent Background</div>
+            <div style="font-size:11px; color:var(--text-muted);">Export ink strokes without canvas fill</div>
+          </div>
+          <button id="btnTransparent" class="switch-btn" role="switch" aria-checked="false">
+            <span class="switch-thumb"></span>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <!-- <button id="btnDownloadSVG" class="btn-secondary tap">Download SVG</button> -->
+        <button id="btnDownloadPNG" class="btn-primary-lg tap">Download PNG</button>
+      </div>
+     
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">Ready</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ==========================================
+      // 1. 20 BUILT-IN GEOMETRIC PRESETS
+      // ==========================================
+      const BUILTIN_PRESETS = [
+        { id: 's1', name: 'Neon Lotus', curve: 'hypotrochoid', R: 150, r: 52, d: 95, rot: 0, zoom: 100, cmode: 'gradient', col1: '#8b5cf6', col2: '#06b6d4', bg: '#09090b', width: 2.0, opacity: 90, glow: true },
+        { id: 's2', name: 'Solar Starburst', curve: 'hypotrochoid', R: 168, r: 70, d: 120, rot: 0, zoom: 100, cmode: 'gradient', col1: '#f59e0b', col2: '#ef4444', bg: '#09090b', width: 2.2, opacity: 92, glow: true },
+        { id: 's3', name: 'Sacred 7-Star', curve: 'hypotrochoid', R: 161, r: 46, d: 110, rot: 0, zoom: 98, cmode: 'gradient', col1: '#10b981', col2: '#3b82f6', bg: '#09090b', width: 2.0, opacity: 90, glow: true },
+        { id: 's4', name: 'Atomic Vortex', curve: 'hypotrochoid', R: 180, r: 65, d: 135, rot: 0, zoom: 95, cmode: 'rainbow', col1: '#ec4899', col2: '#06b6d4', bg: '#09090b', width: 1.6, opacity: 85, glow: true },
+        { id: 's5', name: 'Celtic Weave', curve: 'hypotrochoid', R: 160, r: 60, d: 105, rot: 15, zoom: 100, cmode: 'gradient', col1: '#fbbf24', col2: '#f472b6', bg: '#111827', width: 2.4, opacity: 95, glow: false },
+        { id: 's6', name: 'Prism Mandala', curve: 'hypotrochoid', R: 175, r: 35, d: 88, rot: 0, zoom: 100, cmode: 'rainbow', col1: '#a855f7', col2: '#ec4899', bg: '#09090b', width: 2.2, opacity: 90, glow: true },
+        { id: 's7', name: 'Minimalist Ink', curve: 'hypotrochoid', R: 156, r: 48, d: 96, rot: 0, zoom: 100, cmode: 'solid', col1: '#18181b', col2: '#18181b', bg: '#f8fafc', width: 1.8, opacity: 90, glow: false },
+        { id: 's8', name: 'Deep Nautilus', curve: 'hypotrochoid', R: 192, r: 76, d: 140, rot: 0, zoom: 92, cmode: 'gradient', col1: '#2dd4bf', col2: '#6366f1', bg: '#040711', width: 1.4, opacity: 80, glow: true },
+
+        { id: 's9', name: 'Epicycloid Crown', curve: 'epitrochoid', R: 108, r: 36, d: 68, rot: 0, zoom: 95, cmode: 'gradient', col1: '#f43f5e', col2: '#fb923c', bg: '#09090b', width: 2.2, opacity: 92, glow: true },
+        { id: 's10', name: 'Galaxy Bloom', curve: 'epitrochoid', R: 112, r: 42, d: 80, rot: 0, zoom: 92, cmode: 'rainbow', col1: '#8b5cf6', col2: '#06b6d4', bg: '#09090b', width: 1.8, opacity: 88, glow: true },
+        { id: 's11', name: 'Cyber Flower', curve: 'epitrochoid', R: 105, r: 21, d: 62, rot: 0, zoom: 100, cmode: 'gradient', col1: '#00f5d4', col2: '#f15bb5', bg: '#0b0614', width: 2.4, opacity: 95, glow: true },
+        { id: 's12', name: 'Golden Halo', curve: 'epitrochoid', R: 120, r: 45, d: 75, rot: 0, zoom: 90, cmode: 'gradient', col1: '#fde047', col2: '#d97706', bg: '#0c0a09', width: 2.0, opacity: 90, glow: true },
+        { id: 's13', name: 'Orbital Rings', curve: 'epitrochoid', R: 96, r: 40, d: 88, rot: 0, zoom: 90, cmode: 'gradient', col1: '#38bdf8', col2: '#818cf8', bg: '#09090b', width: 1.6, opacity: 85, glow: true },
+        { id: 's14', name: 'Blueprint Gear', curve: 'epitrochoid', R: 110, r: 22, d: 52, rot: 0, zoom: 98, cmode: 'solid', col1: '#e0f2fe', col2: '#e0f2fe', bg: '#0c4a6e', width: 2.0, opacity: 92, glow: false },
+
+        { id: 's15', name: 'Rose Petals', curve: 'rose', R: 170, r: 34, d: 45, rot: 0, zoom: 100, cmode: 'gradient', col1: '#fb7185', col2: '#c084fc', bg: '#09090b', width: 2.2, opacity: 92, glow: true },
+        { id: 's16', name: 'Harmonic Web', curve: 'rose', R: 182, r: 52, d: 65, rot: 0, zoom: 95, cmode: 'rainbow', col1: '#22d3ee', col2: '#a855f7', bg: '#09090b', width: 1.6, opacity: 88, glow: true },
+        { id: 's17', name: 'Emerald Star', curve: 'rose', R: 165, r: 44, d: 55, rot: 0, zoom: 98, cmode: 'gradient', col1: '#34d399', col2: '#059669', bg: '#022c22', width: 2.0, opacity: 90, glow: true },
+        { id: 's18', name: 'Crimson Ribbon', curve: 'rose', R: 174, r: 58, d: 80, rot: 0, zoom: 92, cmode: 'gradient', col1: '#ef4444', col2: '#facc15', bg: '#09090b', width: 2.0, opacity: 90, glow: true },
+        { id: 's19', name: 'Arctic Crystal', curve: 'rose', R: 168, r: 28, d: 38, rot: 0, zoom: 100, cmode: 'gradient', col1: '#e0f2fe', col2: '#38bdf8', bg: '#0f172a', width: 2.0, opacity: 92, glow: true },
+        { id: 's20', name: 'Zen Charcoal', curve: 'rose', R: 160, r: 40, d: 52, rot: 0, zoom: 98, cmode: 'solid', col1: '#27272a', col2: '#27272a', bg: '#f4f1ea', width: 1.8, opacity: 88, glow: false },
+      ];
+
+      // ==========================================
+      // 2. STATE
+      // ==========================================
+      const state = {
+        curve: 'hypotrochoid',
+        R: 150,
+        r: 52,
+        d: 95,
+        rot: 0,
+        zoom: 100,
+        speed: 5,
+        cmode: 'gradient',
+        col1: '#8b5cf6',
+        col2: '#06b6d4',
+        bg: '#09090b',
+        width: 2.0,
+        opacity: 90,
+        glow: true,
+        guides: true,
+        layers: [],
+        activePresetId: 's1',
+        filter: 'all',
+        exportRes: 2048,
+        exportTransparent: false,
+      };
+
+      let savedDesigns = [];
+      let isAnimating = false;
+      let animFrameId = null;
+      let animProgress = 1; // 0..1
+      let toastTimer = null;
+
+      const canvas = document.getElementById('artCanvas');
+      const ctx = canvas.getContext('2d');
+      const presetsGrid = document.getElementById('presetsGrid');
+      const layersList = document.getElementById('layersList');
+      const savedCountBadge = document.getElementById('savedCountBadge');
+      const tabLayerCount = document.getElementById('tabLayerCount');
+      const layerPill = document.getElementById('layerPill');
+
+      // ==========================================
+      // 3. INDEXEDDB STORAGE
+      // ==========================================
+      const DB_NAME = 'SpirographArtLabDB_v1';
+      const STORE_NAME = 'designs';
+
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('No IndexedDB'));
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function loadSavedDesigns() {
+        try {
+          const db = await openDB();
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).getAll();
+          return new Promise((resolve) => {
+            req.onsuccess = () => {
+              savedDesigns = (req.result || []).sort((a, b) => b.createdAt - a.createdAt);
+              savedCountBadge.textContent = savedDesigns.length;
+              resolve(savedDesigns);
+            };
+            req.onerror = () => resolve([]);
+          });
+        } catch {
+          return [];
+        }
+      }
+
+      async function putDesign(item) {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(item);
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function removeDesign(id) {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      // ==========================================
+      // 4. PARAMETRIC MATH ENGINE
+      // ==========================================
+      function gcd(a, b) {
+        a = Math.abs(Math.round(a));
+        b = Math.abs(Math.round(b));
+        while (b) {
+          const t = b;
+          b = a % b;
+          a = t;
+        }
+        return a || 1;
+      }
+
+      function computeCurvePoints(cfg, canvasSize, progress = 1) {
+        const R = cfg.R;
+        const r = Math.max(1, cfg.r);
+        const d = cfg.d;
+        const curve = cfg.curve;
+
+        let revs = r / gcd(R, r);
+        if (curve === 'rose') {
+          const g = gcd(R, r);
+          revs = Math.min(28, r / g);
+        } else {
+          revs = Math.min(48, revs);
+        }
+
+        const maxT = Math.PI * 2 * revs;
+        const totalSteps = Math.min(9000, Math.max(480, Math.round(revs * 180)));
+        const drawSteps = Math.max(2, Math.floor(totalSteps * progress));
+
+        // Compute natural max radius for auto-centering & clean fit
+        let maxBound = 1;
+        if (curve === 'hypotrochoid') maxBound = Math.abs(R - r) + d;
+        else if (curve === 'epitrochoid') maxBound = R + r + d;
+        else maxBound = R + d;
+
+        const baseScale = ((canvasSize * 0.43) / Math.max(1, maxBound)) * (cfg.zoom / 100);
+        const cx = canvasSize / 2;
+        const cy = canvasSize / 2;
+        const rotRad = (cfg.rot * Math.PI) / 180;
+        const cosRot = Math.cos(rotRad);
+        const sinRot = Math.sin(rotRad);
+
+        const pts = new Float32Array((drawSteps + 1) * 2);
+        let lastGear = null;
+
+        for (let i = 0; i <= drawSteps; i++) {
+          const t = (i / totalSteps) * maxT;
+          let x = 0, y = 0;
+
+          if (curve === 'hypotrochoid') {
+            const diff = R - r;
+            const ratio = diff / r;
+            x = diff * Math.cos(t) + d * Math.cos(ratio * t);
+            y = diff * Math.sin(t) - d * Math.sin(ratio * t);
+            if (i === drawSteps) {
+              lastGear = {
+                outerR: R * baseScale,
+                innerR: r * baseScale,
+                gx: diff * Math.cos(t),
+                gy: diff * Math.sin(t),
+              };
+            }
+          } else if (curve === 'epitrochoid') {
+            const sum = R + r;
+            const ratio = sum / r;
+            x = sum * Math.cos(t) - d * Math.cos(ratio * t);
+            y = sum * Math.sin(t) - d * Math.sin(ratio * t);
+            if (i === drawSteps) {
+              lastGear = {
+                outerR: R * baseScale,
+                innerR: r * baseScale,
+                gx: sum * Math.cos(t),
+                gy: sum * Math.sin(t),
+              };
+            }
+          } else {
+            // Rose Web (modulated rhodonea)
+            const k = R / r;
+            const rad = R * Math.cos(k * t) + d * Math.sin(2 * k * t);
+            x = rad * Math.cos(t);
+            y = rad * Math.sin(t);
+          }
+
+          const rx = (x * cosRot - y * sinRot) * baseScale + cx;
+          const ry = (x * sinRot + y * cosRot) * baseScale + cy;
+          pts[i * 2] = rx;
+          pts[i * 2 + 1] = ry;
+
+          if (i === drawSteps && lastGear) {
+            const grx = (lastGear.gx * cosRot - lastGear.gy * sinRot) * baseScale + cx;
+            const gry = (lastGear.gx * sinRot + lastGear.gy * cosRot) * baseScale + cy;
+            lastGear.cx = grx;
+            lastGear.cy = gry;
+            lastGear.px = rx;
+            lastGear.py = ry;
+          }
+        }
+
+        return { pts, count: drawSteps + 1, lastGear };
+      }
+
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const n = parseInt(clean, 16);
+        return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+      }
+
+      function drawLayerOnContext(targetCtx, cfg, size, progress = 1, showGuides = false) {
+        const { pts, count, lastGear } = computeCurvePoints(cfg, size, progress);
+        if (count < 2) return;
+
+        const scaleFactor = size / 600;
+        const strokeW = Math.max(0.5, cfg.width * scaleFactor);
+
+        targetCtx.save();
+        targetCtx.lineCap = 'round';
+        targetCtx.lineJoin = 'round';
+        targetCtx.lineWidth = strokeW;
+        targetCtx.globalAlpha = cfg.opacity / 100;
+
+        if (cfg.glow) {
+          targetCtx.shadowBlur = 14 * scaleFactor;
+          targetCtx.shadowColor = cfg.cmode === 'rainbow' ? '#a855f7' : cfg.col1;
+        }
+
+        if (cfg.cmode === 'solid') {
+          targetCtx.strokeStyle = cfg.col1;
+          targetCtx.beginPath();
+          targetCtx.moveTo(pts[0], pts[1]);
+          for (let i = 1; i < count; i++) {
+            targetCtx.lineTo(pts[i * 2], pts[i * 2 + 1]);
+          }
+          targetCtx.stroke();
+        } else {
+          // Segmented smooth color interpolation for Rainbow or Gradient
+          const chunks = Math.min(90, Math.max(12, Math.floor(count / 18)));
+          const segSize = Math.max(1, Math.floor((count - 1) / chunks));
+          const [r1, g1, b1] = hexToRgb(cfg.col1);
+          const [r2, g2, b2] = hexToRgb(cfg.col2);
+
+          for (let c = 0; c < chunks; c++) {
+            const start = c * segSize;
+            const end = c === chunks - 1 ? count - 1 : Math.min(count - 1, (c + 1) * segSize);
+            if (start >= end) break;
+
+            const frac = c / Math.max(1, chunks - 1);
+            if (cfg.cmode === 'rainbow') {
+              const hue = (frac * 360) % 360;
+              targetCtx.strokeStyle = `hsl(${hue}, 92%, 62%)`;
+              if (cfg.glow) targetCtx.shadowColor = `hsl(${hue}, 92%, 62%)`;
+            } else {
+              // Ping-pong smooth gradient so loop closes seamlessly
+              const t = 0.5 - 0.5 * Math.cos(frac * Math.PI * 2);
+              const rr = Math.round(r1 + (r2 - r1) * t);
+              const gg = Math.round(g1 + (g2 - g1) * t);
+              const bb = Math.round(b1 + (b2 - b1) * t);
+              targetCtx.strokeStyle = `rgb(${rr},${gg},${bb})`;
+            }
+
+            targetCtx.beginPath();
+            targetCtx.moveTo(pts[start * 2], pts[start * 2 + 1]);
+            for (let i = start + 1; i <= end; i++) {
+              targetCtx.lineTo(pts[i * 2], pts[i * 2 + 1]);
+            }
+            targetCtx.stroke();
+          }
+        }
+
+        // Draw rolling gears overlay when animating
+        if (showGuides && lastGear && progress < 0.999) {
+          targetCtx.shadowBlur = 0;
+          targetCtx.globalAlpha = 0.38;
+          targetCtx.strokeStyle = '#ffffff';
+          targetCtx.lineWidth = Math.max(1, 1.2 * scaleFactor);
+
+          // Outer fixed ring
+          targetCtx.beginPath();
+          targetCtx.arc(size / 2, size / 2, lastGear.outerR, 0, Math.PI * 2);
+          targetCtx.stroke();
+
+          // Rolling gear circle
+          targetCtx.beginPath();
+          targetCtx.arc(lastGear.cx, lastGear.cy, lastGear.innerR, 0, Math.PI * 2);
+          targetCtx.stroke();
+
+          // Pen arm & dot
+          targetCtx.globalAlpha = 0.85;
+          targetCtx.beginPath();
+          targetCtx.moveTo(lastGear.cx, lastGear.cy);
+          targetCtx.lineTo(lastGear.px, lastGear.py);
+          targetCtx.stroke();
+
+          targetCtx.fillStyle = '#ffffff';
+          targetCtx.beginPath();
+          targetCtx.arc(lastGear.px, lastGear.py, 4 * scaleFactor, 0, Math.PI * 2);
+          targetCtx.fill();
+        }
+
+        targetCtx.restore();
+      }
+
+      // ==========================================
+      // 5. CANVAS RENDERING & ANIMATION
+      // ==========================================
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        const size = Math.max(240, Math.round(rect.width * dpr));
+        if (canvas.width !== size || canvas.height !== size) {
+          canvas.width = size;
+          canvas.height = size;
+        }
+        renderScene();
+      }
+
+      function renderScene() {
+        const size = canvas.width;
+        if (!size) return;
+
+        ctx.clearRect(0, 0, size, size);
+        ctx.fillStyle = state.bg;
+        ctx.fillRect(0, 0, size, size);
+
+        // Render stacked layers first
+        for (const layer of state.layers) {
+          drawLayerOnContext(ctx, layer, size, 1, false);
+        }
+
+        // Render active live curve
+        drawLayerOnContext(ctx, state, size, animProgress, isAnimating && state.guides);
+      }
+
+      function stopAnimation(complete = true) {
+        isAnimating = false;
+        if (animFrameId) cancelAnimationFrame(animFrameId);
+        animFrameId = null;
+        if (complete) animProgress = 1;
+        document.getElementById('iconPlay').classList.remove('hidden');
+        document.getElementById('iconPause').classList.add('hidden');
+        document.getElementById('txtAnimate').textContent = 'Draw';
+        document.getElementById('btnAnimate').classList.remove('active');
+        renderScene();
+      }
+
+      function startAnimation() {
+        isAnimating = true;
+        if (animProgress >= 0.99) animProgress = 0.005;
+        document.getElementById('iconPlay').classList.add('hidden');
+        document.getElementById('iconPause').classList.remove('hidden');
+        document.getElementById('txtAnimate').textContent = 'Pause';
+        document.getElementById('btnAnimate').classList.add('active');
+
+        const stepLoop = () => {
+          if (!isAnimating) return;
+          animProgress += 0.0018 * state.speed;
+          if (animProgress >= 1) {
+            stopAnimation(true);
+            return;
+          }
+          renderScene();
+          animFrameId = requestAnimationFrame(stepLoop);
+        };
+        animFrameId = requestAnimationFrame(stepLoop);
+      }
+
+      // ==========================================
+      // 6. SVG VECTOR EXPORT ENGINE
+      // ==========================================
+      function buildSVGString(transparentBg) {
+        const size = 1000;
+        const allLayers = [...state.layers, { ...state }];
+        let pathsMarkup = '';
+        let defsMarkup = '';
+
+        allLayers.forEach((cfg, idx) => {
+          const { pts, count } = computeCurvePoints(cfg, size, 1);
+          if (count < 2) return;
+
+          const opacity = (cfg.opacity / 100).toFixed(2);
+          const strokeW = (cfg.width * (size / 600)).toFixed(2);
+
+          if (cfg.cmode === 'solid' || cfg.cmode === 'gradient') {
+            let strokeAttr = cfg.col1;
+            if (cfg.cmode === 'gradient') {
+              const gradId = `grad_${idx}`;
+              defsMarkup += `<linearGradient id="${gradId}" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="${cfg.col1}"/><stop offset="100%" stop-color="${cfg.col2}"/></linearGradient>`;
+              strokeAttr = `url(#${gradId})`;
+            }
+            let dStr = `M${pts[0].toFixed(1)},${pts[1].toFixed(1)}`;
+            for (let i = 1; i < count; i++) {
+              dStr += `L${pts[i * 2].toFixed(1)},${pts[i * 2 + 1].toFixed(1)}`;
+            }
+            pathsMarkup += `<path d="${dStr}" fill="none" stroke="${strokeAttr}" stroke-width="${strokeW}" stroke-opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round"/>`;
+          } else {
+            // Rainbow segments in SVG
+            const chunks = 48;
+            const segSize = Math.max(1, Math.floor((count - 1) / chunks));
+            for (let c = 0; c < chunks; c++) {
+              const start = c * segSize;
+              const end = c === chunks - 1 ? count - 1 : Math.min(count - 1, (c + 1) * segSize);
+              if (start >= end) break;
+              const hue = Math.round((c / chunks) * 360);
+              let dStr = `M${pts[start * 2].toFixed(1)},${pts[start * 2 + 1].toFixed(1)}`;
+              for (let i = start + 1; i <= end; i++) {
+                dStr += `L${pts[i * 2].toFixed(1)},${pts[i * 2 + 1].toFixed(1)}`;
+              }
+              pathsMarkup += `<path d="${dStr}" fill="none" stroke="hsl(${hue},92%,62%)" stroke-width="${strokeW}" stroke-opacity="${opacity}" stroke-linecap="round" stroke-linejoin="round"/>`;
+            }
+          }
+        });
+
+        const bgRect = transparentBg ? '' : `<rect width="${size}" height="${size}" fill="${state.bg}"/>`;
+        return `<?xml version="1.0" encoding="UTF-8"?>\n<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}">\n<defs>${defsMarkup}</defs>\n${bgRect}\n${pathsMarkup}\n</svg>`;
+      }
+
+      function renderExportCanvas() {
+        const size = state.exportRes;
+        const c = document.createElement('canvas');
+        c.width = size;
+        c.height = size;
+        const eCtx = c.getContext('2d');
+        if (!state.exportTransparent) {
+          eCtx.fillStyle = state.bg;
+          eCtx.fillRect(0, 0, size, size);
+        }
+        for (const layer of state.layers) {
+          drawLayerOnContext(eCtx, layer, size, 1, false);
+        }
+        drawLayerOnContext(eCtx, state, size, 1, false);
+        return c;
+      }
+
+      // ==========================================
+      // 7. UI SYNC & LIST RENDERERS
+      // ==========================================
+      function syncUI() {
+        document.getElementById('slR').value = state.R;
+        document.getElementById('slr').value = state.r;
+        document.getElementById('sld').value = state.d;
+        document.getElementById('slRot').value = state.rot;
+        document.getElementById('slZoom').value = state.zoom;
+        document.getElementById('slSpeed').value = state.speed;
+        document.getElementById('slWidth').value = state.width;
+        document.getElementById('slOpacity').value = state.opacity;
+
+        document.getElementById('valR').textContent = state.R;
+        document.getElementById('valr').textContent = state.r;
+        document.getElementById('vald').textContent = state.d;
+        document.getElementById('valRot').textContent = `${state.rot}°`;
+        document.getElementById('valZoom').textContent = `${state.zoom}%`;
+        document.getElementById('valSpeed').textContent = `${state.speed}x`;
+        document.getElementById('valWidth').textContent = `${Number(state.width).toFixed(1)}px`;
+        document.getElementById('valOpacity').textContent = `${state.opacity}%`;
+
+        document.getElementById('col1').value = state.col1;
+        document.getElementById('col2').value = state.col2;
+        document.getElementById('colBg').value = state.bg;
+
+        document.getElementById('btnGlow').classList.toggle('on', state.glow);
+        document.getElementById('btnGuides').classList.toggle('on', state.guides);
+
+        document.querySelectorAll('.curve-btn').forEach(b => b.classList.toggle('active', b.dataset.curve === state.curve));
+        document.querySelectorAll('.cmode-btn').forEach(b => b.classList.toggle('active', b.dataset.cmode === state.cmode));
+
+        tabLayerCount.textContent = state.layers.length;
+        layerPill.textContent = state.layers.length > 0
+          ? `${state.layers.length} Stacked + Live`
+          : 'Live Curve';
+      }
+
+      function renderPresetsGrid() {
+        let list = [];
+        if (state.filter === 'saved') list = savedDesigns;
+        else if (state.filter === 'all') list = [...savedDesigns, ...BUILTIN_PRESETS];
+        else list = [...savedDesigns, ...BUILTIN_PRESETS].filter(p => p.curve === state.filter);
+
+        if (list.length === 0) {
+          presetsGrid.innerHTML = `
+            <div style="grid-column:1/-1; text-align:center; padding:30px 10px; color:var(--text-muted);">
+              <div style="font-weight:700; margin-bottom:4px;">No saved artworks yet</div>
+              <div style="font-size:11px;">Go to the "Layers" tab to save your geometric art offline.</div>
+            </div>
+          `;
+          return;
+        }
+
+        const tagMap = { hypotrochoid: 'Hypo', epitrochoid: 'Epi', rose: 'Rose' };
+
+        presetsGrid.innerHTML = list.map(p => {
+          const active = state.activePresetId === p.id;
+          const grad = p.cmode === 'rainbow'
+            ? 'linear-gradient(120deg, #f43f5e, #f59e0b, #10b981, #3b82f6, #8b5cf6)'
+            : `linear-gradient(120deg, ${p.col1}, ${p.col2})`;
+          return `
+            <div data-pid="${p.id}" class="preset-card tap ${active ? 'active' : ''}">
+              <div class="preset-banner" style="background:${p.bg};">
+                <div style="width:76%; height:6px; border-radius:99px; background:${grad}; box-shadow:0 0 12px ${p.col1};"></div>
+                <span class="preset-tag">${tagMap[p.curve] || 'Art'}</span>
+                ${p.isCustom ? `<button data-del-id="${p.id}" class="preset-del" title="Delete">✕</button>` : ''}
+              </div>
+              <div class="preset-title">${p.name}</div>
+              <div class="preset-sub">R:${p.R} • r:${p.r} • d:${p.d}${p.layers && p.layers.length ? ` • +${p.layers.length}L` : ''}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderLayersList() {
+        if (state.layers.length === 0) {
+          layersList.innerHTML = `
+            <div style="text-align:center; padding:20px 10px; color:var(--text-muted); font-size:12px;">
+              No stacked layers yet. Tap <strong>+ Layer</strong> to lock the current curve and draw another pattern on top.
+            </div>
+          `;
+          return;
+        }
+
+        layersList.innerHTML = state.layers.map((l, idx) => {
+          const swatch = l.cmode === 'rainbow'
+            ? 'linear-gradient(135deg,#f43f5e,#f59e0b,#10b981,#3b82f6)'
+            : `linear-gradient(135deg,${l.col1},${l.col2})`;
+          return `
+            <div class="layer-item">
+              <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+                <div class="layer-swatch" style="background:${swatch};"></div>
+                <div style="min-width:0;">
+                  <div style="font-size:12px; font-weight:700;">Layer #${idx + 1} (${l.curve.slice(0,4).toUpperCase()})</div>
+                  <div style="font-size:10.5px; color:var(--text-muted);">R:${l.R} • r:${l.r} • d:${l.d} • ${l.rot}°</div>
+                </div>
+              </div>
+              <button data-rm-layer="${idx}" class="icon-btn tap" style="height:30px; min-width:30px; color:var(--danger);">✕</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function applyPreset(p) {
+        stopAnimation(true);
+        state.curve = p.curve;
+        state.R = p.R;
+        state.r = p.r;
+        state.d = p.d;
+        state.rot = p.rot || 0;
+        state.zoom = p.zoom || 100;
+        state.cmode = p.cmode;
+        state.col1 = p.col1;
+        state.col2 = p.col2;
+        state.bg = p.bg;
+        state.width = p.width;
+        state.opacity = p.opacity;
+        state.glow = Boolean(p.glow);
+        state.layers = Array.isArray(p.layers) ? p.layers.map(l => ({ ...l })) : [];
+        state.activePresetId = p.id;
+        syncUI();
+        renderPresetsGrid();
+        renderLayersList();
+        renderScene();
+      }
+
+      function stampCurrentLayer() {
+        const snapshot = {
+          curve: state.curve, R: state.R, r: state.r, d: state.d,
+          rot: state.rot, zoom: state.zoom, cmode: state.cmode,
+          col1: state.col1, col2: state.col2, width: state.width,
+          opacity: state.opacity, glow: state.glow,
+        };
+        state.layers.push(snapshot);
+        // Slightly offset rotation & hue so the user immediately sees the new live layer on top
+        state.rot = (state.rot + 15) % 360;
+        state.activePresetId = null;
+        syncUI();
+        renderLayersList();
+        renderScene();
+        showToast(`Layer #${state.layers.length} locked! Adjust for next layer.`);
+      }
+
+      // ==========================================
+      // 8. TOAST, THEME & MODAL
+      // ==========================================
+      function showToast(msg, isError = false) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.className = `toast show ${isError ? 'error' : ''}`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      function toggleExportModal(open) {
+        const modal = document.getElementById('exportModal');
+        if (open) {
+          modal.classList.remove('hidden');
+          requestAnimationFrame(() => modal.classList.add('open'));
+        } else {
+          modal.classList.remove('open');
+          setTimeout(() => modal.classList.add('hidden'), 240);
+        }
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('iconSun').classList.toggle('hidden', theme === 'light');
+        document.getElementById('iconMoon').classList.toggle('hidden', theme === 'dark');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#09090b' : '#f4f4f8');
+      }
+
+      // ==========================================
+      // 9. EVENTS
+      // ==========================================
+      function initEvents() {
+        window.addEventListener('resize', resizeCanvas);
+
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
+          });
+        });
+
+        // Curve & Color Modes
+        document.querySelectorAll('.curve-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.curve = btn.dataset.curve;
+            state.activePresetId = null;
+            syncUI();
+            renderScene();
+          });
+        });
+
+        document.querySelectorAll('.cmode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.cmode = btn.dataset.cmode;
+            state.activePresetId = null;
+            syncUI();
+            renderScene();
+          });
+        });
+
+        // Sliders
+        const bind = (id, key, isFloat = false) => {
+          document.getElementById(id).addEventListener('input', (e) => {
+            state[key] = isFloat ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
+            state.activePresetId = null;
+            syncUI();
+            if (!isAnimating) renderScene();
+          });
+        };
+        bind('slR', 'R');
+        bind('slr', 'r');
+        bind('sld', 'd');
+        bind('slRot', 'rot');
+        bind('slZoom', 'zoom');
+        bind('slSpeed', 'speed');
+        bind('slWidth', 'width', true);
+        bind('slOpacity', 'opacity');
+
+        // Colors
+        ['col1', 'col2', 'colBg'].forEach((id) => {
+          const key = id === 'colBg' ? 'bg' : id;
+          document.getElementById(id).addEventListener('input', (e) => {
+            state[key] = e.target.value;
+            state.activePresetId = null;
+            renderScene();
+          });
+        });
+
+        // Toggles
+        document.getElementById('btnGlow').addEventListener('click', () => {
+          state.glow = !state.glow;
+          syncUI();
+          renderScene();
+        });
+        document.getElementById('btnGuides').addEventListener('click', () => {
+          state.guides = !state.guides;
+          syncUI();
+          renderScene();
+        });
+
+        // Animate
+        document.getElementById('btnAnimate').addEventListener('click', () => {
+          if (isAnimating) stopAnimation(false);
+          else startAnimation();
+        });
+
+        // Stamp & Clear Layers
+        document.getElementById('btnStampLayer').addEventListener('click', stampCurrentLayer);
+        document.getElementById('btnStampLayer2').addEventListener('click', stampCurrentLayer);
+        document.getElementById('btnClearLayers').addEventListener('click', () => {
+          if (state.layers.length === 0) {
+            showToast('No stacked layers to clear');
+            return;
+          }
+          state.layers = [];
+          syncUI();
+          renderLayersList();
+          renderScene();
+          showToast('Stacked layers cleared');
+        });
+
+        layersList.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-rm-layer]');
+          if (!btn) return;
+          const idx = parseInt(btn.dataset.rmLayer, 10);
+          state.layers.splice(idx, 1);
+          syncUI();
+          renderLayersList();
+          renderScene();
+          showToast('Layer removed');
+        });
+
+        // Randomize Mix
+        document.getElementById('btnRandom').addEventListener('click', () => {
+          stopAnimation(true);
+          const curves = ['hypotrochoid', 'epitrochoid', 'rose'];
+          const cmodes = ['gradient', 'rainbow'];
+          const palette = ['#8b5cf6', '#06b6d4', '#ec4899', '#f59e0b', '#10b981', '#3b82f6', '#f43f5e', '#fde047'];
+          state.curve = curves[Math.floor(Math.random() * curves.length)];
+          state.R = 90 + Math.floor(Math.random() * 110);
+          state.r = 20 + Math.floor(Math.random() * 75);
+          state.d = 35 + Math.floor(Math.random() * 110);
+          state.rot = Math.floor(Math.random() * 12) * 15;
+          state.cmode = cmodes[Math.floor(Math.random() * cmodes.length)];
+          state.col1 = palette[Math.floor(Math.random() * palette.length)];
+          state.col2 = palette[Math.floor(Math.random() * palette.length)];
+          state.activePresetId = null;
+          syncUI();
+          renderPresetsGrid();
+          renderScene();
+          showToast('Generated new geometry!');
+        });
+
+        // Filter Pills & Presets Delegation
+        document.querySelectorAll('.filter-pill').forEach(pill => {
+          pill.addEventListener('click', () => {
+            state.filter = pill.dataset.filter;
+            document.querySelectorAll('.filter-pill').forEach(p => p.classList.toggle('active', p.dataset.filter === state.filter));
+            renderPresetsGrid();
+          });
+        });
+
+        presetsGrid.addEventListener('click', async (e) => {
+          const del = e.target.closest('.preset-del');
+          if (del) {
+            e.stopPropagation();
+            await removeDesign(del.dataset.delId);
+            await loadSavedDesigns();
+            renderPresetsGrid();
+            showToast('Artwork deleted');
+            return;
+          }
+          const card = e.target.closest('.preset-card');
+          if (!card) return;
+          const found = [...savedDesigns, ...BUILTIN_PRESETS].find(p => String(p.id) === String(card.dataset.pid));
+          if (found) applyPreset(found);
+        });
+
+        // Save to IndexedDB
+        document.getElementById('btnSaveDesign').addEventListener('click', async () => {
+          const input = document.getElementById('inputSaveName');
+          const name = input.value.trim();
+          if (!name) {
+            showToast('Enter a name for your artwork', true);
+            input.focus();
+            return;
+          }
+          try {
+            const design = {
+              id: 'art-' + Date.now(),
+              name,
+              isCustom: true,
+              createdAt: Date.now(),
+              curve: state.curve,
+              R: state.R, r: state.r, d: state.d,
+              rot: state.rot, zoom: state.zoom,
+              cmode: state.cmode, col1: state.col1, col2: state.col2,
+              bg: state.bg, width: state.width, opacity: state.opacity,
+              glow: state.glow,
+              layers: state.layers.map(l => ({ ...l })),
+            };
+            await putDesign(design);
+            await loadSavedDesigns();
+            state.activePresetId = design.id;
+            input.value = '';
+            renderPresetsGrid();
+            showToast(`Saved "${name}"!`);
+          } catch {
+            showToast('Could not save locally', true);
+          }
+        });
+
+        // Theme
+        document.getElementById('btnTheme').addEventListener('click', () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          try { localStorage.setItem('spiro_theme', next); } catch {}
+        });
+
+        // Export Modal
+        document.getElementById('btnOpenExport').addEventListener('click', () => toggleExportModal(true));
+        document.getElementById('btnCloseExport').addEventListener('click', () => toggleExportModal(false));
+        document.getElementById('exportBackdrop').addEventListener('click', () => toggleExportModal(false));
+
+        document.querySelectorAll('.res-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.exportRes = parseInt(btn.dataset.res, 10);
+            document.querySelectorAll('.res-btn').forEach(b => b.classList.toggle('active', parseInt(b.dataset.res, 10) === state.exportRes));
+          });
+        });
+
+        document.getElementById('btnTransparent').addEventListener('click', () => {
+          state.exportTransparent = !state.exportTransparent;
+          document.getElementById('btnTransparent').classList.toggle('on', state.exportTransparent);
+        });
+
+        document.getElementById('btnDownloadPNG').addEventListener('click', () => {
+          try {
+            const outC = renderExportCanvas();
+            outC.toBlob((blob) => {
+              if (!blob) return showToast('PNG export failed', true);
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `spirograph-${Date.now()}.png`;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 1500);
+              toggleExportModal(false);
+              showToast(`Downloaded ${state.exportRes}px PNG!`);
+            }, 'image/png');
+          } catch {
+            showToast('Export failed: try lower resolution', true);
+          }
+        });
+
+       
+
+
+        
+
+      }
+
+      // ==========================================
+      // 10. BOOTSTRAP
+      // ==========================================
+      async function init() {
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('spiro_theme') || 'dark'; } catch {}
+        applyTheme(savedTheme);
+
+        await loadSavedDesigns();
+        initEvents();
+        syncUI();
+        renderPresetsGrid();
+        renderLayersList();
+        resizeCanvas();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,2758 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#050811" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta
+      name="apple-mobile-web-app-status-bar-style"
+      content="black-translucent"
+    />
+    <title>Emergency Alert & Siren</title>
+    <style>
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      :root {
+        --bg: #050811;
+        --glass: rgba(11, 16, 28, 0.78);
+        --glass-strong: rgba(11, 16, 28, 0.92);
+        --surface: #121826;
+        --surface-variant: #1e273b;
+        --border: rgba(255, 255, 255, 0.14);
+        --border-soft: rgba(255, 255, 255, 0.08);
+        --text: #f8fafc;
+        --sub: #94a3b8;
+        --red: #ff1738;
+        --blue: #0066ff;
+        --green: #00e65b;
+        --amber: #ff9800;
+        --danger: #ef4444;
+        --danger-soft: rgba(239, 68, 68, 0.18);
+        --accent: #3b82f6;
+        --accent-soft: rgba(59, 130, 246, 0.2);
+        --sans:
+          system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          sans-serif;
+        --mono:
+          ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        --safe-t: env(safe-area-inset-top, 12px);
+        --safe-b: env(safe-area-inset-bottom, 12px);
+        --safe-l: env(safe-area-inset-left, 0px);
+        --safe-r: env(safe-area-inset-right, 0px);
+      }
+
+      html,
+      body {
+        width: 100%;
+        height: 100dvh;
+        overflow: hidden;
+        background: var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+      }
+
+      button,
+      input,
+      select {
+        font-family: inherit;
+        color: inherit;
+      }
+
+      /* ── Fullscreen Light Stage ── */
+      .stage {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        background: #02040a;
+        overflow: hidden;
+        z-index: 1;
+        cursor: pointer;
+      }
+
+      .stage.layout-split_v {
+        flex-direction: column;
+      }
+
+      .stage.layout-split_h {
+        flex-direction: row;
+      }
+
+      .stage.layout-full .light-panel:not(:first-child) {
+        display: none !important;
+      }
+
+      .stage.layout-beacon {
+        padding: 20px;
+        gap: 16px;
+        background: #03050c;
+        justify-content: center;
+      }
+
+      @media (min-width: 720px) {
+        .stage.layout-beacon {
+          flex-direction: row;
+          padding: 32px;
+          gap: 24px;
+        }
+      }
+
+      .light-panel {
+        flex: 1;
+        position: relative;
+        background: #060913;
+        transition:
+          background-color 0.04s linear,
+          box-shadow 0.06s linear,
+          opacity 0.06s linear;
+        will-change: background-color, opacity;
+        overflow: hidden;
+      }
+
+      .stage.smooth-pulse .light-panel {
+        transition:
+          background-color 0.24s ease-in-out,
+          box-shadow 0.24s ease-in-out,
+          opacity 0.24s ease-in-out;
+      }
+
+      .stage.layout-beacon .light-panel {
+        border-radius: 34px;
+        border: 2px solid rgba(255, 255, 255, 0.08);
+      }
+
+      .light-panel::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(
+          circle at center,
+          rgba(255, 255, 255, 0.34) 0%,
+          rgba(255, 255, 255, 0) 68%
+        );
+        opacity: 0;
+        transition: opacity 0.05s linear;
+        pointer-events: none;
+      }
+
+      .light-panel.lit::after {
+        opacity: 1;
+      }
+
+      .stage.smooth-pulse .light-panel::after {
+        transition: opacity 0.24s ease-in-out;
+      }
+
+      /* Dimmer overlay for brightness control */
+      .dim-mask {
+        position: fixed;
+        inset: 0;
+        background: #000000;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 2;
+        transition: opacity 0.15s ease;
+      }
+
+      /* Optional Center Alert Text Banner */
+      .alert-banner {
+        position: fixed;
+        inset: 0;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+        z-index: 4;
+        padding: 24px;
+        text-align: center;
+      }
+      .alert-banner.show {
+        display: flex;
+      }
+      .alert-banner span {
+        font-size: clamp(44px, 15vw, 118px);
+        font-weight: 900;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #ffffff;
+        text-shadow:
+          0 4px 28px rgba(0, 0, 0, 0.72),
+          0 0 8px rgba(0, 0, 0, 0.9);
+        line-height: 1.05;
+        word-break: break-word;
+      }
+
+      /* Subtle Ambient Glow in Standby */
+      .standby-backdrop {
+        position: fixed;
+        inset: 0;
+        background:
+          radial-gradient(
+            circle at 20% 25%,
+            rgba(255, 23, 56, 0.26) 0%,
+            transparent 45%
+          ),
+          radial-gradient(
+            circle at 80% 75%,
+            rgba(0, 102, 255, 0.28) 0%,
+            transparent 45%
+          ),
+          #050811;
+        z-index: 3;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 24px;
+        text-align: center;
+        gap: 18px;
+        transition: opacity 0.28s ease;
+      }
+      .standby-backdrop.hidden {
+        opacity: 0;
+        pointer-events: none;
+      }
+
+      .standby-orb {
+        width: 152px;
+        height: 152px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.22);
+        background: linear-gradient(
+          135deg,
+          rgba(255, 23, 56, 0.95) 0%,
+          rgba(16, 24, 48, 0.92) 50%,
+          rgba(0, 102, 255, 0.95) 100%
+        );
+        box-shadow:
+          0 0 46px rgba(255, 23, 56, 0.35),
+          0 0 46px rgba(0, 102, 255, 0.35),
+          inset 0 2px 14px rgba(255, 255, 255, 0.28);
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        transition:
+          transform 0.16s ease,
+          box-shadow 0.2s ease;
+      }
+      .standby-orb:active {
+        transform: scale(0.93);
+      }
+      .standby-orb svg {
+        width: 44px;
+        height: 44px;
+        fill: currentColor;
+      }
+      .standby-orb span {
+        font-size: 13px;
+        font-weight: 900;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+      }
+
+      .standby-title {
+        font-size: 24px;
+        font-weight: 900;
+        letter-spacing: -0.3px;
+      }
+
+      .standby-sub {
+        font-size: 13.5px;
+        color: rgba(241, 245, 249, 0.78);
+        max-width: 300px;
+        line-height: 1.5;
+      }
+
+      .standby-hint {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 7px 14px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font-size: 12px;
+        font-weight: 700;
+        color: rgba(241, 245, 249, 0.85);
+      }
+
+      .standby-caution {
+        font-size: 11px;
+        color: rgba(148, 163, 184, 0.82);
+        max-width: 300px;
+        line-height: 1.4;
+      }
+
+      /* ── Floating HUD Overlays (Hidden on Double-Tap) ── */
+      .hud-top,
+      .hud-bottom {
+        position: fixed;
+        left: 0;
+        right: 0;
+        z-index: 20;
+        pointer-events: none;
+        transition:
+          opacity 0.25s ease,
+          transform 0.25s ease;
+      }
+
+      .hud-top {
+        top: 0;
+        padding: max(12px, var(--safe-t)) max(14px, var(--safe-r)) 8px
+          max(14px, var(--safe-l));
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .hud-bottom {
+        bottom: 0;
+        padding: 8px max(14px, var(--safe-r)) max(14px, var(--safe-b))
+          max(14px, var(--safe-l));
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        align-items: center;
+      }
+
+      body.hud-hidden .hud-top {
+        opacity: 0;
+        transform: translateY(-20px);
+      }
+      body.hud-hidden .hud-bottom {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      body.hud-hidden .hud-top *,
+      body.hud-hidden .hud-bottom * {
+        pointer-events: none !important;
+      }
+
+      .hud-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        pointer-events: auto;
+      }
+
+      .status-chip {
+        height: 44px;
+        padding: 0 14px;
+        border-radius: 14px;
+        background: var(--glass);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid var(--border);
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 800;
+        color: #f8fafc;
+        pointer-events: auto;
+        white-space: nowrap;
+      }
+
+      .live-dot {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: #64748b;
+        flex-shrink: 0;
+      }
+      .live-dot.on {
+        background: #ff2e4c;
+        box-shadow: 0 0 0 4px rgba(255, 46, 76, 0.28);
+        animation: dotPulse 0.7s infinite alternate;
+      }
+      @keyframes dotPulse {
+        from {
+          opacity: 0.55;
+          transform: scale(0.92);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1.12);
+        }
+      }
+
+      .hud-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 14px;
+        background: var(--glass);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid var(--border);
+        color: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition:
+          transform 0.13s ease,
+          background 0.18s ease,
+          border-color 0.18s ease;
+      }
+      .hud-btn:active {
+        transform: scale(0.91);
+      }
+      .hud-btn.active {
+        background: rgba(59, 130, 246, 0.32);
+        border-color: rgba(96, 165, 250, 0.7);
+      }
+      .hud-btn.muted {
+        background: rgba(239, 68, 68, 0.28);
+        border-color: rgba(248, 113, 113, 0.7);
+      }
+      .hud-btn svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+
+      /* Bottom Dock Card */
+      .dock-card {
+        width: 100%;
+        max-width: 560px;
+        background: var(--glass);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        pointer-events: auto;
+        box-shadow: 0 12px 38px rgba(0, 0, 0, 0.45);
+      }
+
+      .quick-strip {
+        display: flex;
+        gap: 7px;
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding-bottom: 1px;
+      }
+      .quick-strip::-webkit-scrollbar {
+        display: none;
+      }
+
+      .q-pill {
+        height: 36px;
+        padding: 0 13px;
+        border-radius: 11px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1.5px solid transparent;
+        color: #e2e8f0;
+        font-size: 12.5px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+        transition:
+          transform 0.12s ease,
+          background 0.15s ease,
+          border-color 0.15s ease;
+      }
+      .q-pill:active {
+        transform: scale(0.95);
+      }
+      .q-pill.active {
+        background: rgba(255, 255, 255, 0.2);
+        border-color: #ffffff;
+        color: #ffffff;
+      }
+
+      .sw-dots {
+        display: inline-flex;
+        align-items: center;
+      }
+      .sw-dots i {
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        display: inline-block;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+      }
+      .sw-dots i + i {
+        margin-left: -3px;
+      }
+
+      .action-row {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+      }
+
+      .btn-power {
+        flex: 1.35;
+        height: 50px;
+        padding: 0 18px;
+        border-radius: 15px;
+        border: none;
+        background: linear-gradient(90deg, #ff1738 0%, #2563eb 100%);
+        color: #ffffff;
+        font-size: 15px;
+        font-weight: 900;
+        letter-spacing: 0.04em;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          transform 0.13s ease,
+          background 0.2s ease;
+        box-shadow: 0 6px 22px rgba(37, 99, 235, 0.32);
+      }
+      .btn-power:active {
+        transform: scale(0.96);
+      }
+      .btn-power.running {
+        background: #ef4444;
+        box-shadow: 0 6px 22px rgba(239, 68, 68, 0.42);
+      }
+      .btn-power svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+        flex-shrink: 0;
+      }
+
+      .btn-horn {
+        flex: 0.9;
+        height: 50px;
+        padding: 0 14px;
+        border-radius: 15px;
+        border: 1.5px solid rgba(255, 193, 7, 0.55);
+        background: rgba(255, 152, 0, 0.2);
+        color: #fde68a;
+        font-size: 13.5px;
+        font-weight: 900;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        white-space: nowrap;
+        transition:
+          transform 0.12s ease,
+          background 0.15s ease;
+      }
+      .btn-horn:active,
+      .btn-horn.blasting {
+        transform: scale(0.95);
+        background: #f59e0b;
+        color: #090d16;
+      }
+      .btn-horn svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+        flex-shrink: 0;
+      }
+
+      .btn-hide-hud {
+        width: 50px;
+        height: 50px;
+        border-radius: 15px;
+        border: 1px solid var(--border);
+        background: rgba(255, 255, 255, 0.1);
+        color: #f8fafc;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .btn-hide-hud:active {
+        transform: scale(0.93);
+      }
+      .btn-hide-hud svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+
+      /* ── Settings Bottom Sheet ── */
+      .overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.65);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+        z-index: 40;
+      }
+      .overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      .bottom-sheet {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        margin: 0 auto;
+        max-width: 600px;
+        max-height: 88dvh;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-bottom: none;
+        border-radius: 26px 26px 0 0;
+        box-shadow: 0 -12px 44px rgba(0, 0, 0, 0.55);
+        z-index: 50;
+        transform: translateY(105%);
+        transition: transform 0.3s cubic-bezier(0.2, 0.85, 0.25, 1);
+        display: flex;
+        flex-direction: column;
+      }
+      .bottom-sheet.active {
+        transform: translateY(0);
+      }
+
+      .sheet-handle {
+        width: 44px;
+        height: 5px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.22);
+        margin: 11px auto 0;
+        flex-shrink: 0;
+      }
+
+      .sheet-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 13px 18px;
+        border-bottom: 1px solid var(--border-soft);
+        flex-shrink: 0;
+      }
+      .sheet-title {
+        font-size: 17px;
+        font-weight: 800;
+      }
+
+      .btn-close {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: var(--surface-variant);
+        border: none;
+        color: var(--text);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+      }
+      .btn-close:active {
+        transform: scale(0.92);
+      }
+      .btn-close svg {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+      }
+
+      .sheet-body {
+        flex: 1;
+        overflow-y: auto;
+        scrollbar-width: none;
+        padding: 16px 18px calc(24px + var(--safe-b));
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+      .sheet-body::-webkit-scrollbar {
+        display: none;
+      }
+
+      .sec {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .sec-label {
+        font-size: 11.5px;
+        font-weight: 800;
+        color: var(--sub);
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+
+      .opt-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+      }
+      .opt-grid.three {
+        grid-template-columns: repeat(3, 1fr);
+      }
+
+      .opt-btn {
+        min-height: 44px;
+        padding: 9px 12px;
+        border-radius: 13px;
+        background: var(--surface-variant);
+        border: 1.5px solid transparent;
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        text-align: center;
+        transition:
+          transform 0.12s,
+          border-color 0.15s,
+          background 0.15s;
+      }
+      .opt-btn:active {
+        transform: scale(0.96);
+      }
+      .opt-btn.active {
+        background: var(--accent-soft);
+        border-color: var(--accent);
+        color: #93c5fd;
+      }
+
+      /* Custom Color Pickers */
+      .custom-colors-row {
+        display: none;
+        gap: 10px;
+      }
+      .custom-colors-row.show {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+
+      .color-box {
+        background: var(--surface-variant);
+        border-radius: 13px;
+        padding: 10px 12px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .color-box input[type="color"] {
+        -webkit-appearance: none;
+        border: none;
+        width: 34px;
+        height: 34px;
+        border-radius: 9px;
+        background: none;
+        cursor: pointer;
+        padding: 0;
+      }
+      .color-box input[type="color"]::-webkit-color-swatch-wrapper {
+        padding: 0;
+      }
+      .color-box input[type="color"]::-webkit-color-swatch {
+        border: 2px solid rgba(255, 255, 255, 0.35);
+        border-radius: 9px;
+      }
+
+      /* Sliders */
+      .slider-row {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+      .slider-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 13px;
+        font-weight: 700;
+      }
+      .slider-val {
+        font-family: var(--mono);
+        font-size: 12px;
+        font-weight: 800;
+        color: #93c5fd;
+        background: var(--accent-soft);
+        padding: 3px 9px;
+        border-radius: 8px;
+      }
+
+      input[type="range"] {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 100%;
+        height: 28px;
+        background: transparent;
+        cursor: pointer;
+      }
+      input[type="range"]::-webkit-slider-runnable-track {
+        width: 100%;
+        height: 6px;
+        background: var(--surface-variant);
+        border-radius: 99px;
+      }
+      input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--accent);
+        border: 3px solid var(--surface);
+        margin-top: -8px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+      }
+
+      /* Toggle Rows */
+      .toggle-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 13px 14px;
+        background: var(--surface-variant);
+        border-radius: 14px;
+        cursor: pointer;
+      }
+      .toggle-info {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .toggle-title {
+        font-size: 13.5px;
+        font-weight: 700;
+      }
+      .toggle-sub {
+        font-size: 11.5px;
+        color: var(--sub);
+      }
+
+      .switch {
+        width: 48px;
+        height: 27px;
+        border-radius: 99px;
+        background: #475569;
+        position: relative;
+        flex-shrink: 0;
+        transition: background 0.2s;
+      }
+      .switch::after {
+        content: "";
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 21px;
+        height: 21px;
+        border-radius: 50%;
+        background: #fff;
+        transition: transform 0.2s cubic-bezier(0.2, 0.85, 0.25, 1);
+      }
+      input[type="checkbox"] {
+        display: none;
+      }
+      input[type="checkbox"]:checked + .switch {
+        background: var(--accent);
+      }
+      input[type="checkbox"]:checked + .switch::after {
+        transform: translateX(21px);
+      }
+
+      /* Text Input */
+      .inline-row {
+        display: flex;
+        gap: 8px;
+      }
+      .text-input {
+        flex: 1;
+        min-width: 0;
+        height: 44px;
+        padding: 0 13px;
+        border-radius: 12px;
+        background: var(--surface-variant);
+        border: 1.5px solid transparent;
+        font-size: 14px;
+        font-weight: 600;
+        outline: none;
+      }
+      .text-input:focus {
+        border-color: var(--accent);
+      }
+      .btn-inline {
+        height: 44px;
+        padding: 0 16px;
+        border-radius: 12px;
+        border: none;
+        background: var(--accent);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 800;
+        cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      .btn-inline:active {
+        transform: scale(0.95);
+      }
+
+      /* Saved Presets */
+      .preset-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .preset-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 13px;
+        border-radius: 14px;
+        background: var(--surface-variant);
+        cursor: pointer;
+        transition: transform 0.12s;
+      }
+      .preset-item:active {
+        transform: scale(0.98);
+      }
+      .preset-meta {
+        min-width: 0;
+      }
+      .preset-name {
+        font-size: 14px;
+        font-weight: 800;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .preset-desc {
+        font-size: 11.5px;
+        color: var(--sub);
+        margin-top: 2px;
+      }
+      .btn-del {
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        border: none;
+        background: var(--danger-soft);
+        color: var(--danger);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        flex-shrink: 0;
+      }
+      .btn-del svg {
+        width: 17px;
+        height: 17px;
+        fill: currentColor;
+      }
+
+      /* Storage Footer Buttons */
+      .db-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+      .btn-util {
+        height: 44px;
+        padding: 0 12px;
+        border-radius: 12px;
+        border: 1px solid var(--border);
+        background: var(--surface-variant);
+        color: var(--text);
+        font-size: 13px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn-util.danger {
+        grid-column: 1 / -1;
+        background: var(--danger-soft);
+        border-color: rgba(239, 68, 68, 0.35);
+        color: #fca5a5;
+      }
+      .btn-util:active {
+        transform: scale(0.96);
+      }
+
+      /* Confirm Dialog */
+      .confirm-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.72);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        z-index: 80;
+      }
+      .confirm-overlay.active {
+        display: flex;
+      }
+      .confirm-box {
+        width: 100%;
+        max-width: 320px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 22px;
+        padding: 22px 20px 18px;
+        text-align: center;
+      }
+      .confirm-title {
+        font-size: 18px;
+        font-weight: 800;
+        margin-bottom: 8px;
+      }
+      .confirm-desc {
+        font-size: 13.5px;
+        color: var(--sub);
+        line-height: 1.5;
+        margin-bottom: 20px;
+      }
+      .confirm-actions {
+        display: flex;
+        gap: 10px;
+      }
+      .confirm-btn {
+        flex: 1;
+        height: 44px;
+        border-radius: 12px;
+        border: none;
+        font-size: 14px;
+        font-weight: 800;
+        cursor: pointer;
+      }
+      .confirm-btn.cancel {
+        background: var(--surface-variant);
+        color: var(--text);
+      }
+      .confirm-btn.wipe {
+        background: var(--danger);
+        color: #fff;
+      }
+
+      /* Toast */
+      .toast {
+        position: fixed;
+        top: max(68px, calc(var(--safe-t) + 56px));
+        left: 50%;
+        transform: translate(-50%, -14px);
+        background: rgba(15, 23, 42, 0.9);
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        color: #f8fafc;
+        padding: 10px 18px;
+        border-radius: 99px;
+        font-size: 12.5px;
+        font-weight: 700;
+        opacity: 0;
+        pointer-events: none;
+        z-index: 110;
+        white-space: nowrap;
+        max-width: 92vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: all 0.24s ease;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Fullscreen Light Emitter Stage -->
+    <div class="stage layout-split_v" id="light-stage">
+      <div class="light-panel" id="panel-0"></div>
+      <div class="light-panel" id="panel-1"></div>
+      <div class="light-panel" id="panel-2" style="display: none"></div>
+    </div>
+
+    <!-- Dimmer Layer -->
+    <div class="dim-mask" id="dim-mask"></div>
+
+    <!-- Flashing Alert Banner Text -->
+    <div class="alert-banner" id="alert-banner">
+      <span id="alert-banner-text">SOS</span>
+    </div>
+
+    <!-- Standby Launcher Screen -->
+    <div class="standby-backdrop" id="standby-screen">
+      <button
+        class="standby-orb no-dtap"
+        id="btn-standby-start"
+        onclick="toggleAlert()"
+      >
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3zm1 14h-2v-2h2v2zm0-4h-2V7h2v5z"
+          />
+        </svg>
+        <span>Start Alert</span>
+      </button>
+      <div class="standby-title">Emergency Alert</div>
+      <div class="standby-sub">
+        Fullscreen police, ambulance, and RGB strobe light emitter with
+        synthesized offline sirens and air horn.
+      </div>
+      <div class="standby-hint">
+        Double-tap anywhere to hide / show controls
+      </div>
+      <div class="standby-caution">
+        Photosensitivity note: fast strobes may affect light-sensitive viewers.
+        Intended for signaling, roadside safety, or prop use.
+      </div>
+    </div>
+
+    <!-- Floating Top HUD -->
+    <div class="hud-top">
+      <div class="status-chip">
+        <span class="live-dot" id="live-dot"></span>
+        <span id="status-label">Standby</span>
+      </div>
+
+      <div class="hud-group">
+        <button
+          class="hud-btn"
+          id="btn-mute"
+          onclick="toggleMute()"
+          title="Mute / Unmute Siren"
+          aria-label="Mute"
+        >
+          <svg id="ico-sound-on" viewBox="0 0 24 24">
+            <path
+              d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"
+            />
+          </svg>
+          <svg id="ico-sound-off" style="display: none" viewBox="0 0 24 24">
+            <path
+              d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"
+            />
+          </svg>
+        </button>
+        <button
+        style="display: none;"
+          class="hud-btn"
+          id="btn-fullscreen"
+          onclick="toggleFullscreen()"
+          title="Fullscreen"
+          aria-label="Fullscreen"
+        >
+          <svg id="ico-fs-enter" viewBox="0 0 24 24">
+            <path
+              d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"
+            />
+          </svg>
+          <svg id="ico-fs-exit" style="display: none" viewBox="0 0 24 24">
+            <path
+              d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-11V5h-2v5h5V8h-3z"
+            />
+          </svg>
+        </button>
+        <button
+          class="hud-btn"
+          onclick="openSettings()"
+          title="Settings"
+          aria-label="Settings"
+        >
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.73 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.07.62-.07.94s.02.64.07.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"
+            />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Floating Bottom HUD -->
+    <div class="hud-bottom">
+      <div class="dock-card">
+        <div class="quick-strip" id="quick-colors">
+          <button
+            class="q-pill"
+            data-color="red_blue"
+            onclick="quickSetColor('red_blue')"
+          >
+            <span class="sw-dots"
+              ><i style="background: #ff1738"></i
+              ><i style="background: #0066ff"></i
+            ></span>
+            Red / Blue
+          </button>
+          <button
+            class="q-pill"
+            data-color="rgb"
+            onclick="quickSetColor('rgb')"
+          >
+            <span class="sw-dots"
+              ><i style="background: #ff1738"></i
+              ><i style="background: #00e65b"></i
+              ><i style="background: #0066ff"></i
+            ></span>
+            RGB Blink
+          </button>
+          <button
+            class="q-pill"
+            data-color="rwb"
+            onclick="quickSetColor('rwb')"
+          >
+            <span class="sw-dots"
+              ><i style="background: #ff1738"></i
+              ><i style="background: #fff"></i
+              ><i style="background: #0066ff"></i
+            ></span>
+            R / W / B
+          </button>
+          <button
+            class="q-pill"
+            data-color="amber"
+            onclick="quickSetColor('amber')"
+          >
+            <span class="sw-dots"
+              ><i style="background: #ff9800"></i
+              ><i style="background: #fff3c4"></i
+            ></span>
+            Hazard
+          </button>
+          <button
+            class="q-pill"
+            data-color="white_sos"
+            onclick="quickSetColor('white_sos')"
+          >
+            <span class="sw-dots"><i style="background: #fff"></i></span>
+            SOS
+          </button>
+        </div>
+
+        <div class="quick-strip" id="quick-sounds">
+          <button
+            class="q-pill"
+            data-sound="police_wail"
+            onclick="quickSetSound('police_wail')"
+          >
+            Police Wail
+          </button>
+          <button
+            class="q-pill"
+            data-sound="police_yelp"
+            onclick="quickSetSound('police_yelp')"
+          >
+            Yelp
+          </button>
+          <button
+            class="q-pill"
+            data-sound="police_hilo"
+            onclick="quickSetSound('police_hilo')"
+          >
+            Hi-Lo
+          </button>
+          <button
+            class="q-pill"
+            data-sound="ambulance"
+            onclick="quickSetSound('ambulance')"
+          >
+            Ambulance
+          </button>
+          <button
+            class="q-pill"
+            data-sound="fire_horn"
+            onclick="quickSetSound('fire_horn')"
+          >
+            Fire Horn
+          </button>
+          <button
+            class="q-pill"
+            data-sound="sos_beep"
+            onclick="quickSetSound('sos_beep')"
+          >
+            SOS Beep
+          </button>
+          <button
+            class="q-pill"
+            data-sound="off"
+            onclick="quickSetSound('off')"
+          >
+            Silent
+          </button>
+        </div>
+
+        <div class="action-row">
+          <button class="btn-power" id="btn-power" onclick="toggleAlert()">
+            <svg id="ico-play" viewBox="0 0 24 24">
+              <path d="M8 5v14l11-7z" />
+            </svg>
+            <svg id="ico-stop" style="display: none" viewBox="0 0 24 24">
+              <path d="M6 6h12v12H6z" />
+            </svg>
+            <span id="power-label">Start Alert</span>
+          </button>
+          <button
+            class="btn-horn"
+            id="btn-horn"
+            title="Tap or hold for Air Horn blast"
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M18 11v2h4v-2h-4zm-2 6.61c.96.71 2.21 1.65 3.2 2.39.4-.53.8-1.07 1.2-1.6-.99-.74-2.24-1.68-3.2-2.4-.4.54-.8 1.08-1.2 1.61zM20.4 5.6c-.4-.53-.8-1.07-1.2-1.6-.99.74-2.24 1.68-3.2 2.4.4.53.8 1.07 1.2 1.6.96-.72 2.21-1.65 3.2-2.4zM4 9c-1.1 0-2 .9-2 2v2c0 1.1.9 2 2 2h1v4h2v-4h1l5 3V6L8 9H4zm11.5 3c0-1.33-.58-2.53-1.5-3.35v6.69c.92-.81 1.5-2.01 1.5-3.34z"
+              />
+            </svg>
+            Horn
+          </button>
+          <button
+            class="btn-hide-hud"
+            onclick="toggleHUD()"
+            title="Hide Controls (Double-tap screen to restore)"
+            aria-label="Hide Controls"
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2zm4.31-.78l3.15 3.15.02-.16c0-1.66-1.34-3-3-3l-.17.01z"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Overlay Backdrop -->
+    <div class="overlay" id="overlay" onclick="closeSettings()"></div>
+
+    <!-- Settings Sheet (Backed by IndexedDB) -->
+    <div class="bottom-sheet" id="settings-sheet">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div class="sheet-title">Alert Settings & Presets</div>
+        <button class="btn-close" onclick="closeSettings()" aria-label="Close">
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"
+            />
+          </svg>
+        </button>
+      </div>
+
+      <div class="sheet-body">
+        <!-- Light Color Theme -->
+        <div class="sec">
+          <div class="sec-label">Light Color Mode</div>
+          <div class="opt-grid" id="set-colors">
+            <button class="opt-btn" data-val="red_blue">
+              Police Red / Blue
+            </button>
+            <button class="opt-btn" data-val="rgb">RGB Blink (R/G/B)</button>
+            <button class="opt-btn" data-val="rwb">Patrol R / W / B</button>
+            <button class="opt-btn" data-val="amber">Road Hazard Amber</button>
+            <button class="opt-btn" data-val="white_sos">
+              SOS White Flash
+            </button>
+            <button class="opt-btn" data-val="green">Green Beacon</button>
+            <button
+              class="opt-btn"
+              data-val="custom"
+              style="grid-column: 1 / -1"
+            >
+              Custom Two-Color
+            </button>
+          </div>
+          <div class="custom-colors-row" id="custom-colors-row">
+            <label class="color-box">
+              <span>Color 1</span>
+              <input type="color" id="inp-custom-a" value="#ff1738" />
+            </label>
+            <label class="color-box">
+              <span>Color 2</span>
+              <input type="color" id="inp-custom-b" value="#0066ff" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Screen Layout -->
+        <div class="sec">
+          <div class="sec-label">Screen Layout</div>
+          <div class="opt-grid" id="set-layouts">
+            <button class="opt-btn" data-val="split_v">Top / Bottom Bar</button>
+            <button class="opt-btn" data-val="split_h">Left / Right Bar</button>
+            <button class="opt-btn" data-val="full">Fullscreen Solid</button>
+            <button class="opt-btn" data-val="beacon">Rounded Beacons</button>
+          </div>
+        </div>
+
+        <!-- Blink Pattern -->
+        <div class="sec">
+          <div class="sec-label">Blink Pattern</div>
+          <div class="opt-grid three" id="set-patterns">
+            <button class="opt-btn" data-val="wigwag">Triple Strobe</button>
+            <button class="opt-btn" data-val="double">Double Burst</button>
+            <button class="opt-btn" data-val="alt">Alternating</button>
+            <button class="opt-btn" data-val="pulse">Smooth Pulse</button>
+            <button
+              class="opt-btn"
+              data-val="morse"
+              style="grid-column: span 2"
+            >
+              SOS Morse (... --- ...)
+            </button>
+          </div>
+        </div>
+
+        <!-- Sound / Siren Selection -->
+        <div class="sec">
+          <div class="sec-label">Audio Siren / Horn</div>
+          <div class="opt-grid" id="set-sounds">
+            <button class="opt-btn" data-val="police_wail">Police Wail</button>
+            <button class="opt-btn" data-val="police_yelp">Police Yelp</button>
+            <button class="opt-btn" data-val="police_hilo">Police Hi-Lo</button>
+            <button class="opt-btn" data-val="ambulance">
+              Ambulance Siren
+            </button>
+            <button class="opt-btn" data-val="fire_horn">Fire Air Horn</button>
+            <button class="opt-btn" data-val="sos_beep">SOS Beep</button>
+            <button class="opt-btn" data-val="phaser">Alert Phaser</button>
+            <button class="opt-btn" data-val="off">Silent (Light Only)</button>
+          </div>
+        </div>
+
+        <!-- Sliders -->
+        <div class="sec">
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Blink & Siren Speed</span>
+              <span class="slider-val" id="val-speed">5 / 10</span>
+            </div>
+            <input
+              type="range"
+              id="inp-speed"
+              min="1"
+              max="10"
+              step="1"
+              value="5"
+            />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Siren & Horn Volume</span>
+              <span class="slider-val" id="val-volume">75%</span>
+            </div>
+            <input
+              type="range"
+              id="inp-volume"
+              min="0"
+              max="100"
+              step="5"
+              value="75"
+            />
+          </div>
+          <div class="slider-row">
+            <div class="slider-head">
+              <span>Light Intensity</span>
+              <span class="slider-val" id="val-brightness">100%</span>
+            </div>
+            <input
+              type="range"
+              id="inp-brightness"
+              min="25"
+              max="100"
+              step="5"
+              value="100"
+            />
+          </div>
+        </div>
+
+        <!-- Text Banner & Wake Lock -->
+        <div class="sec">
+          <label class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-title">Show Big Alert Text</div>
+              <div class="toggle-sub">Flash custom message over the lights</div>
+            </div>
+            <input type="checkbox" id="chk-show-text" />
+            <div class="switch"></div>
+          </label>
+
+          <input
+            type="text"
+            id="inp-banner-text"
+            class="text-input"
+            maxlength="20"
+            placeholder="e.g. HELP, SOS, CAUTION"
+          />
+
+          <label class="toggle-row">
+            <div class="toggle-info">
+              <div class="toggle-title">Keep Screen Awake</div>
+              <div class="toggle-sub">
+                Prevent display sleep while alert runs
+              </div>
+            </div>
+            <input type="checkbox" id="chk-wake-lock" checked />
+            <div class="switch"></div>
+          </label>
+        </div>
+
+        <!-- Presets (IndexedDB) -->
+        <div class="sec">
+          <div class="sec-label">Saved Presets (IndexedDB)</div>
+          <div class="inline-row">
+            <input
+              type="text"
+              id="inp-preset-name"
+              class="text-input"
+              maxlength="28"
+              placeholder="Preset name (e.g. Night Breakdown)"
+            />
+            <button class="btn-inline" onclick="savePreset()">Save</button>
+          </div>
+          <div class="preset-list" id="preset-list"></div>
+        </div>
+
+        <!-- Backup & Reset DB -->
+        <div class="sec">
+          <div class="sec-label">Database & Backup</div>
+          <div class="db-actions">
+            <button class="btn-util" onclick="exportSettingsJSON()">
+              Export JSON
+            </button>
+            <button
+              class="btn-util"
+              onclick="document.getElementById('import-file').click()"
+            >
+              Import JSON
+            </button>
+            <button class="btn-util danger" onclick="openWipeConfirm()">
+              Reset Settings & Clear DB
+            </button>
+          </div>
+          <input
+            type="file"
+            id="import-file"
+            accept="application/json"
+            hidden
+          />
+        </div>
+      </div>
+    </div>
+
+    <!-- Confirm Wipe Modal -->
+    <div class="confirm-overlay" id="confirm-overlay">
+      <div class="confirm-box">
+        <div class="confirm-title">Reset Emergency Alert DB?</div>
+        <div class="confirm-desc">
+          This clears your saved preferences and custom presets from IndexedDB
+          and restores default settings.
+        </div>
+        <div class="confirm-actions">
+          <button class="confirm-btn cancel" onclick="closeWipeConfirm()">
+            Cancel
+          </button>
+          <button class="confirm-btn wipe" onclick="executeWipe()">
+            Reset DB
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+
+      // ── Default Configuration & Built-in Presets ──
+      const DEFAULT_CFG = {
+        colorMode: "red_blue",
+        layoutMode: "split_v",
+        flashPattern: "wigwag",
+        soundMode: "police_wail",
+        speed: 6,
+        volume: 75,
+        brightness: 100,
+        customA: "#ff1738",
+        customB: "#0066ff",
+        muted: false,
+        keepAwake: true,
+        showText: false,
+        bannerText: "SOS",
+      };
+
+      const BUILTIN_PRESETS = [
+        {
+          id: "builtin-police",
+          builtin: true,
+          name: "Police Patrol",
+          desc: "Red/Blue · Triple Strobe · Police Wail",
+          cfg: {
+            colorMode: "red_blue",
+            layoutMode: "split_h",
+            flashPattern: "wigwag",
+            soundMode: "police_wail",
+            speed: 6,
+            showText: false,
+          },
+        },
+        {
+          id: "builtin-ambulance",
+          builtin: true,
+          name: "Ambulance Priority",
+          desc: "R/W/B · Alternating · Ambulance Dual-Tone",
+          cfg: {
+            colorMode: "rwb",
+            layoutMode: "split_v",
+            flashPattern: "double",
+            soundMode: "ambulance",
+            speed: 5,
+            showText: true,
+            bannerText: "AMBULANCE",
+          },
+        },
+        {
+          id: "builtin-rgb",
+          builtin: true,
+          name: "RGB High-Vis Blink",
+          desc: "Red/Green/Blue · Rapid Cycle · Silent",
+          cfg: {
+            colorMode: "rgb",
+            layoutMode: "beacon",
+            flashPattern: "alt",
+            soundMode: "off",
+            speed: 7,
+            showText: false,
+          },
+        },
+        {
+          id: "builtin-hazard",
+          builtin: true,
+          name: "Road Breakdown Hazard",
+          desc: "Amber · Double Burst · Silent",
+          cfg: {
+            colorMode: "amber",
+            layoutMode: "full",
+            flashPattern: "double",
+            soundMode: "off",
+            speed: 4,
+            showText: true,
+            bannerText: "CAUTION",
+          },
+        },
+        {
+          id: "builtin-sos",
+          builtin: true,
+          name: "SOS Distress Signal",
+          desc: "White Flash · Morse · SOS Beep",
+          cfg: {
+            colorMode: "white_sos",
+            layoutMode: "full",
+            flashPattern: "morse",
+            soundMode: "sos_beep",
+            speed: 5,
+            showText: true,
+            bannerText: "HELP / SOS",
+          },
+        },
+      ];
+
+      const COLOR_MAP = {
+        red_blue: ["#ff1738", "#0066ff"],
+        rgb: ["#ff1738", "#00e65b", "#0066ff"],
+        rwb: ["#ff1738", "#ffffff", "#0066ff"],
+        amber: ["#ff9800", "#ffe082"],
+        white_sos: ["#ffffff", "#cbd5e1"],
+        green: ["#00e65b", "#00b0ff"],
+      };
+
+      // ── IndexedDB Layer ──
+      const DB_NAME = "emergency_alert_db";
+      const DB_VER = 1;
+      let db = null;
+
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          const req = indexedDB.open(DB_NAME, DB_VER);
+          req.onupgradeneeded = (e) => {
+            const d = e.target.result;
+            if (!d.objectStoreNames.contains("settings")) {
+              d.createObjectStore("settings", { keyPath: "key" });
+            }
+            if (!d.objectStoreNames.contains("presets")) {
+              d.createObjectStore("presets", { keyPath: "id" });
+            }
+          };
+          req.onsuccess = () => {
+            db = req.result;
+            resolve();
+          };
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function dbOp(storeName, mode, op, data) {
+        return new Promise((res, rej) => {
+          if (!db) return res(null);
+          const tx = db.transaction(storeName, mode);
+          const store = tx.objectStore(storeName);
+          let req;
+          if (op === "get") req = store.get(data);
+          else if (op === "getAll") req = store.getAll();
+          else if (op === "put") req = store.put(data);
+          else if (op === "delete") req = store.delete(data);
+          else if (op === "clear") req = store.clear();
+          req.onsuccess = () => res(req.result);
+          req.onerror = () => rej(req.error);
+        });
+      }
+
+      // ── Runtime State ──
+      let cfg = { ...DEFAULT_CFG };
+      let userPresets = [];
+      let isActive = false;
+      let hudHidden = false;
+      let lightTimer = null;
+      let wakeLock = null;
+
+      // ── Toast ──
+      let toastTimer;
+      function showToast(msg) {
+        const el = $("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2300);
+      }
+
+      function escapeHTML(str) {
+        return String(str || "").replace(
+          /[&<>"']/g,
+          (c) =>
+            ({
+              "&": "&amp;",
+              "<": "&lt;",
+              ">": "&gt;",
+              '"': "&quot;",
+              "'": "&#39;",
+            })[c],
+        );
+      }
+
+      // ── Persist Settings to IndexedDB ──
+      async function persistCfg() {
+        try {
+          await dbOp("settings", "readwrite", "put", {
+            key: "alertConfig",
+            value: cfg,
+          });
+        } catch (e) {}
+      }
+
+      function getActiveColors() {
+        if (cfg.colorMode === "custom")
+          return [cfg.customA || "#ff1738", cfg.customB || "#0066ff"];
+        return COLOR_MAP[cfg.colorMode] || COLOR_MAP.red_blue;
+      }
+
+      // ── Screen Wake Lock ──
+      async function syncWakeLock() {
+        if (!("wakeLock" in navigator)) return;
+        if (isActive && cfg.keepAwake) {
+          try {
+            if (!wakeLock) {
+              wakeLock = await navigator.wakeLock.request("screen");
+              wakeLock.addEventListener("release", () => {
+                wakeLock = null;
+              });
+            }
+          } catch (e) {}
+        } else if (wakeLock) {
+          try {
+            await wakeLock.release();
+          } catch (e) {}
+          wakeLock = null;
+        }
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (
+          document.visibilityState === "visible" &&
+          isActive &&
+          cfg.keepAwake
+        ) {
+          syncWakeLock();
+        }
+      });
+
+      // ── Web Audio Offline Siren & Horn Engine ──
+      let audioCtx = null;
+      let masterGain = null;
+      let activeOscNodes = [];
+      let sirenTimer = null;
+      let hornNodes = null;
+      let hornReleaseTimer = null;
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AC();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = (cfg.muted ? 0 : cfg.volume / 100) * 0.52;
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume().catch(() => {});
+        }
+      }
+
+      function updateMasterGain() {
+        if (!audioCtx || !masterGain) return;
+        const target = (cfg.muted ? 0 : cfg.volume / 100) * 0.52;
+        masterGain.gain.setTargetAtTime(target, audioCtx.currentTime, 0.03);
+      }
+
+      function stopSirenAudio() {
+        clearTimeout(sirenTimer);
+        clearInterval(sirenTimer);
+        sirenTimer = null;
+        activeOscNodes.forEach((n) => {
+          try {
+            if (n.stop) n.stop();
+          } catch (e) {}
+          try {
+            n.disconnect();
+          } catch (e) {}
+        });
+        activeOscNodes = [];
+      }
+
+      function startSirenAudio() {
+        stopSirenAudio();
+        if (!isActive || cfg.soundMode === "off") return;
+        ensureAudio();
+        updateMasterGain();
+
+        const spd = 0.6 + (cfg.speed - 1) * 0.14; // ~0.6x to 1.86x
+        const now = audioCtx.currentTime;
+
+        if (
+          cfg.soundMode === "police_wail" ||
+          cfg.soundMode === "police_yelp"
+        ) {
+          const isYelp = cfg.soundMode === "police_yelp";
+          const osc = audioCtx.createOscillator();
+          const osc2 = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const lfo = audioCtx.createOscillator();
+          const lfoGain = audioCtx.createGain();
+          const mixGain = audioCtx.createGain();
+
+          osc.type = "sawtooth";
+          osc2.type = "triangle";
+          const baseFreq = isYelp ? 1060 : 960;
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc2.frequency.setValueAtTime(baseFreq / 2, now);
+
+          filter.type = "lowpass";
+          filter.frequency.value = isYelp ? 1900 : 1450;
+
+          lfo.type = "sine";
+          lfo.frequency.value = (isYelp ? 2.4 : 0.34) * spd;
+          lfoGain.gain.value = isYelp ? 420 : 380;
+
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc.frequency);
+          lfoGain.connect(osc2.frequency);
+
+          mixGain.gain.value = 0.72;
+          osc.connect(filter);
+          osc2.connect(filter);
+          filter.connect(mixGain);
+          mixGain.connect(masterGain);
+
+          osc.start(now);
+          osc2.start(now);
+          lfo.start(now);
+          activeOscNodes.push(osc, osc2, lfo, lfoGain, filter, mixGain);
+          return;
+        }
+
+        if (cfg.soundMode === "police_hilo" || cfg.soundMode === "ambulance") {
+          const isAmb = cfg.soundMode === "ambulance";
+          const freqA = isAmb ? 660 : 740;
+          const freqB = isAmb ? 880 : 1046;
+          const intervalMs = Math.round((isAmb ? 610 : 440) / spd);
+
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const env = audioCtx.createGain();
+          osc.type = isAmb ? "triangle" : "sawtooth";
+          osc.frequency.setValueAtTime(freqA, now);
+          filter.type = "lowpass";
+          filter.frequency.value = isAmb ? 1350 : 1650;
+          env.gain.value = 0.78;
+
+          osc.connect(filter);
+          filter.connect(env);
+          env.connect(masterGain);
+          osc.start(now);
+          activeOscNodes.push(osc, filter, env);
+
+          let hi = false;
+          sirenTimer = setInterval(() => {
+            if (!isActive || !audioCtx) return;
+            hi = !hi;
+            osc.frequency.setTargetAtTime(
+              hi ? freqB : freqA,
+              audioCtx.currentTime,
+              0.015,
+            );
+          }, intervalMs);
+          return;
+        }
+
+        if (cfg.soundMode === "fire_horn") {
+          const freqs = [174.6, 220, 261.6];
+          const onMs = Math.round(720 / spd);
+          const offMs = Math.round(320 / spd);
+          const env = audioCtx.createGain();
+          env.gain.value = 0.0001;
+          const filter = audioCtx.createBiquadFilter();
+          filter.type = "lowpass";
+          filter.frequency.value = 1050;
+          filter.connect(env);
+          env.connect(masterGain);
+
+          const oscs = freqs.map((f, i) => {
+            const o = audioCtx.createOscillator();
+            o.type = "sawtooth";
+            o.frequency.value = f + (i === 1 ? 1.5 : 0);
+            o.connect(filter);
+            o.start(now);
+            return o;
+          });
+          activeOscNodes.push(...oscs, filter, env);
+
+          let sounding = false;
+          const pulse = () => {
+            if (!isActive || !audioCtx) return;
+            sounding = !sounding;
+            env.gain.setTargetAtTime(
+              sounding ? 0.45 : 0.0001,
+              audioCtx.currentTime,
+              0.02,
+            );
+            sirenTimer = setTimeout(pulse, sounding ? onMs : offMs);
+          };
+          pulse();
+          return;
+        }
+
+        if (cfg.soundMode === "sos_beep") {
+          // SOS Morse: ... --- ...
+          const unit = Math.max(70, Math.round(145 / spd));
+          const seq = [
+            { on: 1, t: 1 },
+            { on: 0, t: 1 },
+            { on: 1, t: 1 },
+            { on: 0, t: 1 },
+            { on: 1, t: 1 },
+            { on: 0, t: 3 },
+            { on: 1, t: 3 },
+            { on: 0, t: 1 },
+            { on: 1, t: 3 },
+            { on: 0, t: 1 },
+            { on: 1, t: 3 },
+            { on: 0, t: 3 },
+            { on: 1, t: 1 },
+            { on: 0, t: 1 },
+            { on: 1, t: 1 },
+            { on: 0, t: 1 },
+            { on: 1, t: 1 },
+            { on: 0, t: 7 },
+          ];
+          const osc = audioCtx.createOscillator();
+          const env = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = 2650;
+          env.gain.value = 0.0001;
+          osc.connect(env);
+          env.connect(masterGain);
+          osc.start(now);
+          activeOscNodes.push(osc, env);
+
+          let idx = 0;
+          const tick = () => {
+            if (!isActive || !audioCtx) return;
+            const step = seq[idx % seq.length];
+            env.gain.setTargetAtTime(
+              step.on ? 0.72 : 0.0001,
+              audioCtx.currentTime,
+              0.008,
+            );
+            idx++;
+            sirenTimer = setTimeout(tick, step.t * unit);
+          };
+          tick();
+          return;
+        }
+
+        if (cfg.soundMode === "phaser") {
+          const osc = audioCtx.createOscillator();
+          const filter = audioCtx.createBiquadFilter();
+          const env = audioCtx.createGain();
+          osc.type = "sawtooth";
+          filter.type = "bandpass";
+          filter.frequency.value = 1400;
+          filter.Q.value = 2;
+          env.gain.value = 0.65;
+          osc.connect(filter);
+          filter.connect(env);
+          env.connect(masterGain);
+          osc.start(now);
+          activeOscNodes.push(osc, filter, env);
+
+          const periodMs = Math.max(90, Math.round(180 / spd));
+          const chirp = () => {
+            if (!isActive || !audioCtx) return;
+            const t = audioCtx.currentTime;
+            osc.frequency.setValueAtTime(340, t);
+            osc.frequency.exponentialRampToValueAtTime(
+              1650,
+              t + (periodMs / 1000) * 0.85,
+            );
+            sirenTimer = setTimeout(chirp, periodMs);
+          };
+          chirp();
+        }
+      }
+
+      // Momentary Air Horn Blast (works independently even in Standby/Silent mode)
+      function startHornBlast() {
+        ensureAudio();
+        if (hornNodes) return;
+        clearTimeout(hornReleaseTimer);
+        const now = audioCtx.currentTime;
+        const g = audioCtx.createGain();
+        const vol = Math.max(0.15, cfg.volume / 100) * 0.36;
+        g.gain.setValueAtTime(0.001, now);
+        g.gain.exponentialRampToValueAtTime(vol, now + 0.025);
+
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 1250;
+        filter.connect(g);
+        g.connect(audioCtx.destination);
+
+        const oscs = [185, 233, 277.2].map((f) => {
+          const o = audioCtx.createOscillator();
+          o.type = "sawtooth";
+          o.frequency.value = f;
+          o.connect(filter);
+          o.start(now);
+          return o;
+        });
+
+        hornNodes = { oscs, filter, g };
+        $("btn-horn").classList.add("blasting");
+        try {
+          if (navigator.vibrate) navigator.vibrate(25);
+        } catch (e) {}
+      }
+
+      function stopHornBlast() {
+        if (!hornNodes || !audioCtx) return;
+        const { oscs, filter, g } = hornNodes;
+        hornNodes = null;
+        $("btn-horn").classList.remove("blasting");
+        const now = audioCtx.currentTime;
+        g.gain.cancelScheduledValues(now);
+        g.gain.setTargetAtTime(0.0001, now, 0.03);
+        setTimeout(() => {
+          oscs.forEach((o) => {
+            try {
+              o.stop();
+              o.disconnect();
+            } catch (e) {}
+          });
+          try {
+            filter.disconnect();
+            g.disconnect();
+          } catch (e) {}
+        }, 140);
+      }
+
+      const hornBtn = $("btn-horn");
+      let hornDownAt = 0;
+      hornBtn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        hornDownAt = Date.now();
+        startHornBlast();
+      });
+      const releaseHorn = (e) => {
+        e.stopPropagation();
+        const held = Date.now() - hornDownAt;
+        if (held < 280) {
+          hornReleaseTimer = setTimeout(stopHornBlast, 340 - held);
+        } else {
+          stopHornBlast();
+        }
+      };
+      hornBtn.addEventListener("pointerup", releaseHorn);
+      hornBtn.addEventListener("pointercancel", stopHornBlast);
+      hornBtn.addEventListener("pointerleave", () => {
+        if (hornNodes && Date.now() - hornDownAt >= 280) stopHornBlast();
+      });
+
+      // ── Visual Light Flash Engine ──
+      const panels = [$("panel-0"), $("panel-1"), $("panel-2")];
+      const OFF_COL = "#04060d";
+
+      function applyStageLayout() {
+        const stage = $("light-stage");
+        stage.className =
+          `stage layout-${cfg.layoutMode}` +
+          (cfg.flashPattern === "pulse" ? " smooth-pulse" : "");
+        const colors = getActiveColors();
+        const showThird = colors.length === 3 && cfg.layoutMode !== "full";
+        panels[2].style.display = showThird ? "block" : "none";
+        panels[1].style.display = cfg.layoutMode === "full" ? "none" : "block";
+
+        // Brightness / dimmer overlay (25% -> 0.72 dim, 100% -> 0)
+        const dimOpacity = Math.max(0, (100 - cfg.brightness) / 100) * 0.78;
+        $("dim-mask").style.opacity = dimOpacity.toFixed(2);
+
+        // Alert banner text
+        const showBanner =
+          isActive && cfg.showText && cfg.bannerText.trim().length > 0;
+        $("alert-banner").classList.toggle("show", showBanner);
+        $("alert-banner-text").textContent = cfg.bannerText.trim() || "SOS";
+      }
+
+      function setPanelColor(idx, color) {
+        const el = panels[idx];
+        if (!el) return;
+        if (color) {
+          el.style.backgroundColor = color;
+          el.classList.add("lit");
+          el.style.boxShadow =
+            cfg.layoutMode === "beacon" ? `0 0 60px ${color}` : "none";
+        } else {
+          el.style.backgroundColor = OFF_COL;
+          el.classList.remove("lit");
+          el.style.boxShadow = "none";
+        }
+      }
+
+      function clearPanels() {
+        panels.forEach((_, i) => setPanelColor(i, null));
+      }
+
+      function stopLights() {
+        clearTimeout(lightTimer);
+        lightTimer = null;
+        clearPanels();
+      }
+
+      function startLights() {
+        stopLights();
+        if (!isActive) return;
+
+        const colors = getActiveColors();
+        const numCols = colors.length;
+        const spd = cfg.speed; // 1..10
+
+        // Morse SOS pattern (syncs cleanly across all active panels)
+        if (cfg.flashPattern === "morse") {
+          const unit = Math.max(70, Math.round(145 / (0.6 + (spd - 1) * 0.14)));
+          const seq = [
+            { on: 1, t: 1 },
+            { on: 0, t: 1 },
+            { on: 1, t: 1 },
+            { on: 0, t: 1 },
+            { on: 1, t: 1 },
+            { on: 0, t: 3 },
+            { on: 1, t: 3 },
+            { on: 0, t: 1 },
+            { on: 1, t: 3 },
+            { on: 0, t: 1 },
+            { on: 1, t: 3 },
+            { on: 0, t: 3 },
+            { on: 1, t: 1 },
+            { on: 0, t: 1 },
+            { on: 1, t: 1 },
+            { on: 0, t: 1 },
+            { on: 1, t: 1 },
+            { on: 0, t: 7 },
+          ];
+          let stepIdx = 0;
+          const tick = () => {
+            if (!isActive) return;
+            const step = seq[stepIdx % seq.length];
+            if (step.on) {
+              if (cfg.layoutMode === "full") {
+                setPanelColor(0, colors[0]);
+              } else {
+                panels.forEach((_, i) => setPanelColor(i, colors[i % numCols]));
+              }
+            } else {
+              clearPanels();
+            }
+            stepIdx++;
+            lightTimer = setTimeout(tick, step.t * unit);
+          };
+          tick();
+          return;
+        }
+
+        // Classic alternating & smooth pulse
+        if (cfg.flashPattern === "alt" || cfg.flashPattern === "pulse") {
+          const ms = Math.max(95, Math.round(620 - spd * 50));
+          let idx = 0;
+          const tick = () => {
+            if (!isActive) return;
+            const cIdx = idx % numCols;
+            if (cfg.layoutMode === "full") {
+              setPanelColor(0, colors[cIdx]);
+            } else {
+              for (let p = 0; p < (numCols === 3 ? 3 : 2); p++) {
+                setPanelColor(p, p === cIdx ? colors[cIdx] : null);
+              }
+            }
+            idx++;
+            lightTimer = setTimeout(tick, ms);
+          };
+          tick();
+          return;
+        }
+
+        // Double burst or Triple Wig-Wag Strobe
+        const bursts = cfg.flashPattern === "wigwag" ? 3 : 2;
+        const frames = [];
+        for (let c = 0; c < numCols; c++) {
+          for (let b = 0; b < bursts; b++) {
+            frames.push(c); // lit
+            frames.push(-1); // brief gap
+          }
+          frames.push(-1); // short switch pause
+        }
+        const tickMs = Math.max(42, Math.round(130 - spd * 8.5));
+        let f = 0;
+        const tick = () => {
+          if (!isActive) return;
+          const activeIdx = frames[f % frames.length];
+          if (cfg.layoutMode === "full") {
+            setPanelColor(0, activeIdx >= 0 ? colors[activeIdx] : null);
+          } else {
+            for (let p = 0; p < (numCols === 3 ? 3 : 2); p++) {
+              setPanelColor(p, p === activeIdx ? colors[activeIdx] : null);
+            }
+          }
+          f++;
+          lightTimer = setTimeout(tick, tickMs);
+        };
+        tick();
+      }
+
+      // ── Start / Stop Emergency Alert ──
+      function toggleAlert() {
+        isActive = !isActive;
+        if (isActive) {
+          ensureAudio();
+          $("standby-screen").classList.add("hidden");
+          $("live-dot").classList.add("on");
+          $("status-label").textContent = "Alert Active";
+          $("btn-power").classList.add("running");
+          $("ico-play").style.display = "none";
+          $("ico-stop").style.display = "block";
+          $("power-label").textContent = "Stop Alert";
+          applyStageLayout();
+          startLights();
+          startSirenAudio();
+          syncWakeLock();
+          showToast("Double-tap screen to hide controls");
+        } else {
+          stopLights();
+          stopSirenAudio();
+          stopHornBlast();
+          $("standby-screen").classList.remove("hidden");
+          $("live-dot").classList.remove("on");
+          $("status-label").textContent = "Standby";
+          $("btn-power").classList.remove("running");
+          $("ico-play").style.display = "block";
+          $("ico-stop").style.display = "none";
+          $("power-label").textContent = "Start Alert";
+          $("alert-banner").classList.remove("show");
+          if (hudHidden) setHUDHidden(false);
+          syncWakeLock();
+        }
+      }
+
+      function restartEnginesIfActive() {
+        applyStageLayout();
+        if (isActive) {
+          startLights();
+          startSirenAudio();
+        }
+      }
+
+      // ── Double-Tap Anywhere on Stage to Hide / Show Controls ──
+      function setHUDHidden(hide) {
+        hudHidden = hide;
+        document.body.classList.toggle("hud-hidden", hide);
+        showToast(
+          hide ? "Controls hidden · Double-tap to show" : "Controls visible",
+        );
+      }
+
+      function toggleHUD() {
+        setHUDHidden(!hudHidden);
+      }
+
+      let lastTapTime = 0;
+      let lastTapX = 0;
+      let lastTapY = 0;
+
+      function handleStageTap(e) {
+        if (
+          e.target.closest(".no-dtap") ||
+          $("settings-sheet").classList.contains("active")
+        )
+          return;
+        const now = Date.now();
+        const x = e.clientX || 0;
+        const y = e.clientY || 0;
+        const dt = now - lastTapTime;
+        const dist = Math.hypot(x - lastTapX, y - lastTapY);
+
+        if (dt > 0 && dt < 340 && dist < 44) {
+          e.preventDefault();
+          lastTapTime = 0;
+          toggleHUD();
+          try {
+            if (navigator.vibrate) navigator.vibrate(10);
+          } catch (err) {}
+        } else {
+          lastTapTime = now;
+          lastTapX = x;
+          lastTapY = y;
+        }
+      }
+
+      $("light-stage").addEventListener("pointerdown", handleStageTap);
+      $("standby-screen").addEventListener("pointerdown", handleStageTap);
+
+      // Keyboard shortcuts (Space: start/stop, H: hide HUD, F: fullscreen, Esc: close/show)
+      document.addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT") return;
+        if (e.code === "Space") {
+          e.preventDefault();
+          toggleAlert();
+        } else if (e.key === "h" || e.key === "H") {
+          toggleHUD();
+        } else if (e.key === "f" || e.key === "F") {
+          toggleFullscreen();
+        } else if (e.key === "Escape") {
+          if ($("confirm-overlay").classList.contains("active"))
+            closeWipeConfirm();
+          else if ($("settings-sheet").classList.contains("active"))
+            closeSettings();
+          else if (hudHidden) setHUDHidden(false);
+        }
+      });
+
+      // ── Fullscreen API ──
+      async function toggleFullscreen() {
+        const fsEl =
+          document.fullscreenElement || document.webkitFullscreenElement;
+        try {
+          if (!fsEl) {
+            const el = document.documentElement;
+            if (el.requestFullscreen) await el.requestFullscreen();
+            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+            else showToast("Fullscreen not supported here");
+          } else {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitExitFullscreen)
+              document.webkitExitFullscreen();
+          }
+        } catch (e) {
+          showToast("Fullscreen unavailable in this browser");
+        }
+      }
+
+      function syncFullscreenIcon() {
+        const active = !!(
+          document.fullscreenElement || document.webkitFullscreenElement
+        );
+        $("ico-fs-enter").style.display = active ? "none" : "block";
+        $("ico-fs-exit").style.display = active ? "block" : "none";
+        $("btn-fullscreen").classList.toggle("active", active);
+      }
+      document.addEventListener("fullscreenchange", syncFullscreenIcon);
+      document.addEventListener("webkitfullscreenchange", syncFullscreenIcon);
+
+      // ── Mute Toggle ──
+      function toggleMute() {
+        cfg.muted = !cfg.muted;
+        updateMasterGain();
+        syncUI();
+        persistCfg();
+        showToast(cfg.muted ? "Siren muted" : "Siren unmuted");
+      }
+
+      // ── Quick HUD Actions ──
+      function quickSetColor(mode) {
+        cfg.colorMode = mode;
+        persistCfg();
+        syncUI();
+        applyStageLayout();
+        if (isActive) startLights();
+      }
+
+      function quickSetSound(mode) {
+        cfg.soundMode = mode;
+        if (mode !== "off" && cfg.muted) cfg.muted = false;
+        persistCfg();
+        syncUI();
+        if (isActive) startSirenAudio();
+      }
+
+      // ── Settings Sheet & UI Sync ──
+      function openSettings() {
+        $("overlay").classList.add("active");
+        $("settings-sheet").classList.add("active");
+      }
+
+      function closeSettings() {
+        $("overlay").classList.remove("active");
+        $("settings-sheet").classList.remove("active");
+        if (document.activeElement) document.activeElement.blur();
+      }
+
+      function syncUI() {
+        // Mute button
+        $("ico-sound-on").style.display = cfg.muted ? "none" : "block";
+        $("ico-sound-off").style.display = cfg.muted ? "block" : "none";
+        $("btn-mute").classList.toggle("muted", cfg.muted);
+
+        // Quick HUD chips
+        document.querySelectorAll("#quick-colors .q-pill").forEach((b) => {
+          b.classList.toggle("active", b.dataset.color === cfg.colorMode);
+        });
+        document.querySelectorAll("#quick-sounds .q-pill").forEach((b) => {
+          b.classList.toggle("active", b.dataset.sound === cfg.soundMode);
+        });
+
+        // Settings buttons
+        document
+          .querySelectorAll("#set-colors .opt-btn")
+          .forEach((b) =>
+            b.classList.toggle("active", b.dataset.val === cfg.colorMode),
+          );
+        document
+          .querySelectorAll("#set-layouts .opt-btn")
+          .forEach((b) =>
+            b.classList.toggle("active", b.dataset.val === cfg.layoutMode),
+          );
+        document
+          .querySelectorAll("#set-patterns .opt-btn")
+          .forEach((b) =>
+            b.classList.toggle("active", b.dataset.val === cfg.flashPattern),
+          );
+        document
+          .querySelectorAll("#set-sounds .opt-btn")
+          .forEach((b) =>
+            b.classList.toggle("active", b.dataset.val === cfg.soundMode),
+          );
+
+        $("custom-colors-row").classList.toggle(
+          "show",
+          cfg.colorMode === "custom",
+        );
+        $("inp-custom-a").value = cfg.customA;
+        $("inp-custom-b").value = cfg.customB;
+
+        $("inp-speed").value = cfg.speed;
+        $("val-speed").textContent = `${cfg.speed} / 10`;
+        $("inp-volume").value = cfg.volume;
+        $("val-volume").textContent = `${cfg.volume}%`;
+        $("inp-brightness").value = cfg.brightness;
+        $("val-brightness").textContent = `${cfg.brightness}%`;
+
+        $("chk-show-text").checked = !!cfg.showText;
+        $("inp-banner-text").value = cfg.bannerText || "";
+        $("chk-wake-lock").checked = !!cfg.keepAwake;
+      }
+
+      // Wire settings buttons
+      function bindGroup(id, key, onAfter) {
+        $(id).addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-val]");
+          if (!btn) return;
+          cfg[key] = btn.dataset.val;
+          if (key === "soundMode" && cfg.soundMode !== "off") cfg.muted = false;
+          persistCfg();
+          syncUI();
+          onAfter();
+        });
+      }
+
+      bindGroup("set-colors", "colorMode", () => {
+        applyStageLayout();
+        if (isActive) startLights();
+      });
+      bindGroup("set-layouts", "layoutMode", () => {
+        applyStageLayout();
+        if (isActive) startLights();
+      });
+      bindGroup("set-patterns", "flashPattern", () => {
+        applyStageLayout();
+        if (isActive) startLights();
+      });
+      bindGroup("set-sounds", "soundMode", () => {
+        if (isActive) startSirenAudio();
+      });
+
+      $("inp-custom-a").addEventListener("input", (e) => {
+        cfg.customA = e.target.value;
+        persistCfg();
+        if (isActive && cfg.colorMode === "custom") startLights();
+      });
+      $("inp-custom-b").addEventListener("input", (e) => {
+        cfg.customB = e.target.value;
+        persistCfg();
+        if (isActive && cfg.colorMode === "custom") startLights();
+      });
+
+      $("inp-speed").addEventListener("input", (e) => {
+        cfg.speed = parseInt(e.target.value, 10);
+        $("val-speed").textContent = `${cfg.speed} / 10`;
+        persistCfg();
+        if (isActive) {
+          startLights();
+          startSirenAudio();
+        }
+      });
+      $("inp-volume").addEventListener("input", (e) => {
+        cfg.volume = parseInt(e.target.value, 10);
+        $("val-volume").textContent = `${cfg.volume}%`;
+        updateMasterGain();
+        persistCfg();
+      });
+      $("inp-brightness").addEventListener("input", (e) => {
+        cfg.brightness = parseInt(e.target.value, 10);
+        $("val-brightness").textContent = `${cfg.brightness}%`;
+        applyStageLayout();
+        persistCfg();
+      });
+
+      $("chk-show-text").addEventListener("change", (e) => {
+        cfg.showText = e.target.checked;
+        applyStageLayout();
+        persistCfg();
+      });
+      $("inp-banner-text").addEventListener("input", (e) => {
+        cfg.bannerText = e.target.value;
+        applyStageLayout();
+        persistCfg();
+      });
+      $("chk-wake-lock").addEventListener("change", (e) => {
+        cfg.keepAwake = e.target.checked;
+        syncWakeLock();
+        persistCfg();
+      });
+
+      // ── Presets CRUD (IndexedDB) ──
+      function renderPresets() {
+        const all = [...userPresets, ...BUILTIN_PRESETS];
+        $("preset-list").innerHTML = all
+          .map(
+            (p) => `
+    <div class="preset-item" onclick="applyPreset('${escapeHTML(p.id)}')">
+      <div class="preset-meta">
+        <div class="preset-name">${escapeHTML(p.name)}</div>
+        <div class="preset-desc">${escapeHTML(p.desc)}</div>
+      </div>
+      ${
+        p.builtin
+          ? ""
+          : `
+        <button class="btn-del" onclick="event.stopPropagation(); deletePreset('${escapeHTML(p.id)}')" aria-label="Delete preset">
+          <svg viewBox="0 0 24 24"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+        </button>`
+      }
+    </div>
+  `,
+          )
+          .join("");
+      }
+
+      async function savePreset() {
+        const input = $("inp-preset-name");
+        const name = input.value.trim();
+        if (!name) return showToast("Enter a preset name");
+        const preset = {
+          id: "user-" + Date.now(),
+          builtin: false,
+          name,
+          desc: `${cfg.colorMode.replace("_", "/")} · ${cfg.flashPattern} · ${cfg.soundMode.replace("_", " ")}`,
+          cfg: { ...cfg },
+        };
+        await dbOp("presets", "readwrite", "put", preset);
+        userPresets.unshift(preset);
+        input.value = "";
+        renderPresets();
+        showToast("Preset saved to IndexedDB");
+      }
+
+      function applyPreset(id) {
+        const found = [...userPresets, ...BUILTIN_PRESETS].find(
+          (p) => p.id === id,
+        );
+        if (!found) return;
+        cfg = { ...DEFAULT_CFG, ...cfg, ...found.cfg };
+        persistCfg();
+        syncUI();
+        restartEnginesIfActive();
+        showToast(`Loaded "${found.name}"`);
+      }
+
+      async function deletePreset(id) {
+        await dbOp("presets", "readwrite", "delete", id);
+        userPresets = userPresets.filter((p) => p.id !== id);
+        renderPresets();
+        showToast("Preset deleted");
+      }
+
+      // ── Backup / Restore / Reset DB ──
+      function exportSettingsJSON() {
+        const payload = { version: 1, cfg, userPresets };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], {
+          type: "application/json",
+        });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `emergency-alert-settings-${Date.now()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("Settings backup downloaded");
+      }
+
+      $("import-file").addEventListener("change", async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        try {
+          const parsed = JSON.parse(await file.text());
+          if (parsed && parsed.cfg && typeof parsed.cfg === "object") {
+            cfg = { ...DEFAULT_CFG, ...parsed.cfg };
+            await persistCfg();
+          }
+          if (Array.isArray(parsed?.userPresets)) {
+            for (const p of parsed.userPresets) {
+              if (p && p.id && p.name && p.cfg) {
+                const item = {
+                  id: String(p.id),
+                  builtin: false,
+                  name: String(p.name).slice(0, 28),
+                  desc: String(p.desc || ""),
+                  cfg: { ...DEFAULT_CFG, ...p.cfg },
+                };
+                await dbOp("presets", "readwrite", "put", item);
+              }
+            }
+            userPresets = (await dbOp("presets", "readonly", "getAll")) || [];
+            userPresets.sort((a, b) => (b.id > a.id ? 1 : -1));
+          }
+          syncUI();
+          renderPresets();
+          restartEnginesIfActive();
+          showToast("Settings restored");
+        } catch (err) {
+          showToast("Invalid JSON backup file");
+        }
+        e.target.value = "";
+      });
+
+      function openWipeConfirm() {
+        $("confirm-overlay").classList.add("active");
+      }
+      function closeWipeConfirm() {
+        $("confirm-overlay").classList.remove("active");
+      }
+      async function executeWipe() {
+        try {
+          await dbOp("settings", "readwrite", "clear");
+          await dbOp("presets", "readwrite", "clear");
+        } catch (e) {}
+        cfg = { ...DEFAULT_CFG };
+        userPresets = [];
+        closeWipeConfirm();
+        syncUI();
+        renderPresets();
+        restartEnginesIfActive();
+        showToast("IndexedDB reset to defaults");
+      }
+
+      // ── Boot ──
+      openDB()
+        .then(async () => {
+          const saved = await dbOp(
+            "settings",
+            "readonly",
+            "get",
+            "alertConfig",
+          );
+          if (saved && saved.value) {
+            cfg = { ...DEFAULT_CFG, ...saved.value };
+          }
+          const storedPresets = await dbOp("presets", "readonly", "getAll");
+          if (Array.isArray(storedPresets)) {
+            userPresets = storedPresets.sort((a, b) => (b.id > a.id ? 1 : -1));
+          }
+        })
+        .catch(() => {
+          showToast("Storage unavailable; using temporary settings");
+        })
+        .finally(() => {
+          syncUI();
+          renderPresets();
+          applyStageLayout();
+        });
+    </script>
+  </body>
+</html>

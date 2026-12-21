@@ -1097,5 +1097,210 @@
     "date": "2026-12-17",
     "isPremium": false,
     "show": true
+  },
+  {
+    "appId": "halftone-duotone-stylizer-v1",
+    "appName": "Halftone & Duotone Photo Stylizer",
+    "description": "Transform photos 100% offline with 24+ artistic halftone patterns, duotone palettes, custom IndexedDB presets, and high-res client-side export.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/halftone-duotone-stylizer-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/halftone-duotone-stylizer-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "spirograph-geometric-art-lab-v1",
+    "appName": "Spirograph & Geometric Art Lab",
+    "description": "Create hypnotic hypotrochoid, epitrochoid, and mandala vector art 100% offline with live animation, multi-layer stacking, IndexedDB presets, and PNG/SVG export.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/spirograph-geometric-art-lab-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/spirograph-geometric-art-lab-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "audio-waveform-visualizer-v1",
+    "appName": "Audio Waveform Visualizer",
+    "description": "Play local audio files or built-in synth beats with 6 reactive visualizer styles, custom color themes, and high-res PNG snapshot export.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/audio-waveform-visualizer-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/audio-waveform-visualizer-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "phone-display-tester-v1",
+    "appName": "Phone Display Tester",
+    "description": "Diagnose dead pixels, touchscreen dead zones, multi-touch accuracy, color banding, burn-in, and refresh rate directly in your browser.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/phone-display-tester-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/phone-display-tester-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "audio-frequency-generator-v1",
+    "appName": "Audio Frequency Generator",
+    "description": "Generate pure Web Audio tones from 20 Hz to 20 kHz 100% offline with live oscilloscope, stereo pan, musical notes, and IndexedDB presets.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/audio-frequency-generator-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/audio-frequency-generator-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "digital-compass-v1",
+    "appName": "Digital Compass",
+    "description": "Measure real-time headings 100% offline using DeviceOrientation sensors with smooth 60fps dials, 3 compass styles, Qibla/target bearing lock, and GPS coordinates.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/digital-compass-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/digital-compass-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "seismograph-vibration-meter-v1",
+    "appName": "Seismograph Vibration Meter",
+    "description": "Auto-starting offline seismograph with Hollywood HUD telemetry, real-time FFT spectrum & 3-axis scrolling traces, peak G-force tracking, and IndexedDB event logs.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/seismograph-vibration-meter-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/seismograph-vibration-meter-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "pocket-piano-synth-v1",
+    "appName": "Pocket Piano Synth",
+    "description": "A responsive, 100% offline Web Audio synthesizer and MIDI player. Play the multi-touch keyboard with 6 waveforms (including Piano and Organ) and 8 instrument presets, or upload a MIDI file or paste notes to play them automatically. Shape your sound with ADSR, filter cutoff and resonance, plus a built-in FX rack: reverb, echo, chorus, drive, vibrato and thickness. Includes chord pads, playback speed and loop controls, auto octave follow, and IndexedDB loop recording.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/pocket-piano-synth-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/pocket-piano-synth-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "storage-quota-analyzer-v1",
+    "appName": "Storage Quota Analyzer",
+    "description": "A sci-fi HUD for inspecting browser storage, 100% offline. Track StorageManager quota on an animated reactor gauge, scan every IndexedDB database and object store, and browse, edit, export or clear records. It also covers Cache Storage, localStorage, sessionStorage, service workers, cookies and OPFS. Includes a usage history graph with a time-to-full forecast, a 0-100 health score with one-tap fixes, a live monitor with quota alerts, a command console, four HUD color themes, and JSON/CSV export.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/storage-quota-analyzer-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/storage-quota-analyzer-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "youtube-music-visualizer-v1",
+    "appName": "YouTube Music Visualizer",
+    "description": "Play YouTube URLs or local audio files with a centered thumbnail previewer, reactive circular visualizer, custom photo/video backgrounds, and distraction-free full-screen mode on double tap anywhere.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/youtube-music-visualizer-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/youtube-music-visualizer-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "multitrack-music-remix-studio-v1",
+    "appName": "Multitrack Music Remix Studio",
+    "description": "Mix, arrange, trim, split, and export multi-track audio remixes offline with a timeline editor, clip waveforms, per-track Mute/Solo/Pan, 3-band EQ, and WAV export.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/multitrack-music-remix-studio-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/multitrack-music-remix-studio-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "cine-player-3d-vr-v1",
+    "appName": "Cine Player 3D + VR",
+    "description": "Watch YouTube videos in a customizable 3D perspective stage and side-by-side VR headset mode with parallax canvas scenes, color grading, gyro look-around, and local photo/video backgrounds.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/cine-player-3d-vr-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/cine-player-3d-vr-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "network-speed-test-v1",
+    "appName": "Network Speed Test",
+    "description": "Measure download speed, upload speed, ping latency, and jitter directly in the browser with a live speedometer gauge, real-time throughput chart, and IndexedDB test history.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/network-speed-test-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/network-speed-test-v1.html",
+    "date": "2026-12-21",
+    "isPremium": false,
+    "show": true
+  },
+  {
+    "appId": "upi-qr-code-generator-v1",
+    "appName": "UPI QR Code Generator",
+    "description": "Generate scannable UPI payment QR codes 100% offline using only UPI ID and amount, save dated history in IndexedDB, and auto-load your latest QR on launch.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/upi-qr-code-generator-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/upi-qr-code-generator-v1.html",
+    "date": "2026-12-21",
+    "isPremium": false,
+    "show": true
+  },
+  {
+    "appId": "haptic-vibration-controller-v1",
+    "appName": "Haptic Vibration Controller",
+    "description": "Control device vibration using the browser Vibration API in a full-screen tactile controller with continuous buzz, hold mode, custom pulse timing, and haptic presets.",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/haptic-vibration-controller-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/haptic-vibration-controller-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "music-player-visualizer-v1",
+    "appName": "Music Player & Visualizer",
+    "description": "Audio-only music player with local MP3 and YouTube IFrame playback, live visualizers, thumbnail/gallery backgrounds with fit, zoom, and border radius controls, and double-tap UI toggle.",
+    "icon": "fa fa-music",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/music-player-visualizer-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/music-player-visualizer-v1.html",
+    "date": "2026-12-26",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "gps-location-saver-v1",
+    "appName": "GPS Location Saver",
+    "description": "Save GPS locations with custom titles, categories, and notes offline. Tap any saved spot to open it directly in Google Maps.",
+    "icon": "fa fa-map-marker-alt",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/gps-location-saver-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/gps-location-saver-v1.html",
+    "date": "2026-12-26",
+    "isPremium": true,
+    "show": false
+  },
+  {
+    "appId": "calendar-planner-v1",
+    "appName": "Offline Calendar Planner",
+    "description": "Mobile-first offline calendar powered by the JavaScript Date API and IndexedDB with Month, Week, and Agenda views, recurring events, search, reminders metadata, and ICS/JSON backup.",
+    "icon": "fa fa-calendar-alt",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/calendar-planner-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/calendar-planner-v1.html",
+    "date": "2026-12-21",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "emergency-alert-v1",
+    "appName": "Emergency Alert & Siren",
+    "description": "Fullscreen emergency strobe lights (Red/Blue, RGB, Amber, SOS) with offline synthesized police, ambulance, and air horn sirens, double-tap HUD hide, and IndexedDB settings.",
+    "icon": "fa fa-bullhorn",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/emergency-alert-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/emergency-alert-v1.html",
+    "date": "2026-12-26",
+    "isPremium": true,
+    "show": true
+  },
+  {
+    "appId": "pdf-toolkit-suite-v1",
+    "appName": "PDF Toolkit Suite",
+    "description": "Seven client-side PDF tools in one workspace: merge, split, extract pages, rotate, inspect or strip metadata, password protect, and convert PDFs to images.",
+    "icon": "fa fa-file-pdf",
+    "image": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/images/pdf-toolkit-suite-v1.png",
+    "file": "https://raw.githubusercontent.com/codewithkrishnax/template-store-webtool/main/templates/pdf-toolkit-suite-v1.html",
+    "date": "2026-12-26",
+    "isPremium": true,
+    "show": true
   }
 ]

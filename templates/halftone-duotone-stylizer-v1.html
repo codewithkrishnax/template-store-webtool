@@ -1,0 +1,2243 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Halftone & Duotone Photo Stylizer</title>
+  <style>
+    :root {
+      --bg-app: #09090b;
+      --bg-surface: #121216;
+      --bg-elevated: #1c1c22;
+      --bg-stage: #0e0e11;
+      --border: #27272f;
+      --border-strong: #3f3f4a;
+      --text-main: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --accent: #6366f1;
+      --accent-hover: #4f46e5;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --danger: #ef4444;
+      --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.45);
+      --grid-color: rgba(255, 255, 255, 0.04);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --radius-sm: 10px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f4f4f7;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f1f1f5;
+      --bg-stage: #e8e8ee;
+      --border: #e2e2ea;
+      --border-strong: #cfcfe0;
+      --text-main: #18181b;
+      --text-muted: #646473;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: rgba(79, 70, 229, 0.12);
+      --shadow-lg: 0 12px 30px rgba(0, 0, 0, 0.12);
+      --grid-color: rgba(0, 0, 0, 0.05);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .tap:active {
+      transform: scale(0.95);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* App Shell */
+    .app-shell {
+      height: 100dvh;
+      width: 100%;
+      max-width: 1280px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    /* Header */
+    .app-header {
+      flex-shrink: 0;
+      height: 56px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #6366f1, #ec4899, #f59e0b);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(99, 102, 241, 0.35);
+    }
+
+    .brand-text {
+      min-width: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .icon-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: background 0.15s, transform 0.12s;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+    }
+
+    .btn-primary {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: var(--radius-sm);
+      background: var(--accent);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.3);
+      transition: background 0.15s, transform 0.12s;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-label-desktop {
+      display: none;
+    }
+
+    /* Main Workspace */
+    .workspace {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* Canvas Stage */
+    .stage {
+      position: relative;
+      flex: 1;
+      min-height: 38%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px 14px 54px;
+      background-color: var(--bg-stage);
+      background-image:
+        linear-gradient(45deg, var(--grid-color) 25%, transparent 25%),
+        linear-gradient(-45deg, var(--grid-color) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, var(--grid-color) 75%),
+        linear-gradient(-45deg, transparent 75%, var(--grid-color) 75%);
+      background-size: 18px 18px;
+      background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+      overflow: hidden;
+    }
+
+    .canvas-frame {
+      position: relative;
+      max-width: 100%;
+      max-height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow: var(--shadow-lg);
+      border: 1px solid var(--border);
+      background: #000;
+    }
+
+    #previewCanvas {
+      display: block;
+      max-width: 100%;
+      max-height: 36dvh;
+      width: auto;
+      height: auto;
+      object-fit: contain;
+    }
+
+    .compare-badge {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.78);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .stage-toolbar {
+      position: absolute;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 6px;
+      border-radius: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      z-index: 10;
+    }
+
+    .stage-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      white-space: nowrap;
+      transition: background 0.15s, transform 0.12s;
+    }
+
+    .stage-btn:hover {
+      background: var(--bg-elevated);
+    }
+
+    .stage-btn.accent {
+      color: var(--accent);
+    }
+
+    .stage-divider {
+      width: 1px;
+      height: 16px;
+      background: var(--border);
+    }
+
+    .drag-overlay {
+      position: absolute;
+      inset: 10px;
+      border-radius: 18px;
+      border: 2px dashed var(--accent);
+      background: rgba(99, 102, 241, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      pointer-events: none;
+    }
+
+    .drag-pill {
+      padding: 10px 20px;
+      border-radius: 14px;
+      background: #18181b;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+    }
+
+    /* Controls Sidebar / Bottom Drawer */
+    .controls-panel {
+      flex-shrink: 0;
+      height: 52%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
+    }
+
+    .tabs-bar {
+      flex-shrink: 0;
+      padding: 10px 12px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .tabs-track {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+    }
+
+    .tab-btn {
+      padding: 7px 6px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--bg-surface);
+      color: var(--text-main);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+    }
+
+    .panel-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px 20px;
+      scrollbar-width: none;
+    }
+
+    .panel-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Filter Pills */
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding-bottom: 10px;
+      scrollbar-width: none;
+    }
+
+    .filter-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .filter-pill {
+      flex-shrink: 0;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      transition: all 0.15s;
+    }
+
+    .filter-pill.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Presets Grid */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .preset-card {
+      position: relative;
+      padding: 7px;
+      border-radius: 14px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+
+    .preset-card.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .preset-swatch {
+      height: 44px;
+      border-radius: 9px;
+      margin-bottom: 7px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .preset-dots {
+      position: absolute;
+      inset: 0;
+      opacity: 0.45;
+      background-size: 6px 6px;
+    }
+
+    .preset-tag {
+      position: absolute;
+      bottom: 4px;
+      right: 4px;
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.62);
+      color: #fff;
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .preset-del {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: rgba(0, 0, 0, 0.65);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preset-del:hover {
+      background: var(--danger);
+    }
+
+    .preset-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 0 2px;
+    }
+
+    .preset-name {
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .preset-colors {
+      display: flex;
+      flex-shrink: 0;
+    }
+
+    .preset-dot-c {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      border: 1.5px solid var(--bg-surface);
+    }
+
+    .preset-dot-c + .preset-dot-c {
+      margin-left: -4px;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 32px 12px;
+      color: var(--text-muted);
+    }
+
+    /* Customize Controls */
+    .section-block {
+      margin-bottom: 16px;
+    }
+
+    .section-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+
+    .choice-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .choice-btn {
+      padding: 9px 6px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      transition: all 0.15s;
+    }
+
+    .choice-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .slider-group {
+      margin-bottom: 14px;
+    }
+
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .slider-val {
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg-surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.18);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--accent);
+      border: 3px solid var(--bg-surface);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    }
+
+    .disabled-block {
+      opacity: 0.38;
+      pointer-events: none;
+    }
+
+    /* Toggle Switch Card */
+    .card-box {
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .switch-btn {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      flex-shrink: 0;
+      transition: background 0.2s;
+    }
+
+    .switch-btn.on {
+      background: var(--accent);
+    }
+
+    .switch-thumb {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: #fff;
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+      transition: transform 0.2s;
+    }
+
+    .switch-btn.on .switch-thumb {
+      transform: translateX(20px);
+    }
+
+    /* Colors & Save */
+    .palette-strip {
+      height: 32px;
+      width: 100%;
+      border-radius: 10px;
+      margin: 10px 0;
+      border: 1px solid var(--border);
+    }
+
+    .color-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .color-card {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    input[type="color"] {
+      -webkit-appearance: none;
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 8px;
+      background: none;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+    }
+
+    .hex-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .save-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .text-input {
+      flex: 1;
+      min-width: 0;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 11px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      outline: none;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .upload-dashed {
+      width: 100%;
+      padding: 13px;
+      border-radius: 14px;
+      border: 2px dashed var(--border-strong);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: border-color 0.15s, color 0.15s;
+    }
+
+    .upload-dashed:hover {
+      border-color: var(--accent);
+      color: var(--text-main);
+    }
+
+    /* Export Bottom Sheet Modal */
+    .modal-root {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.62);
+      opacity: 0;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-root.open .modal-backdrop {
+      opacity: 1;
+    }
+
+    .modal-sheet {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: 24px 24px 0 0;
+      padding: 16px 20px calc(22px + var(--safe-bottom));
+      box-shadow: var(--shadow-lg);
+      transform: translateY(100%);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .modal-root.open .modal-sheet {
+      transform: translateY(0);
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      margin: 0 auto 14px;
+    }
+
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+    }
+
+    .modal-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn-secondary {
+      height: 44px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary-lg {
+      height: 44px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(64px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -12px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--text-main);
+      color: var(--bg-app);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 60;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast.error {
+      background: var(--danger);
+      color: #fff;
+    }
+
+    /* Responsive Breakpoints */
+    @media (min-width: 640px) {
+      .btn-label-desktop {
+        display: inline;
+      }
+      .presets-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .modal-root {
+        align-items: center;
+        padding: 16px;
+      }
+      .modal-sheet {
+        border-radius: 24px;
+        padding-bottom: 22px;
+      }
+      .sheet-handle {
+        display: none;
+      }
+    }
+
+    @media (min-width: 960px) {
+      .workspace {
+        flex-direction: row;
+      }
+      .stage {
+        min-height: 0;
+        padding: 24px 24px 64px;
+      }
+      #previewCanvas {
+        max-height: 76dvh;
+      }
+      .controls-panel {
+        height: 100%;
+        width: 400px;
+        border-top: none;
+        border-left: 1px solid var(--border);
+      }
+      .presets-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
+            <circle cx="7" cy="7" r="2.4"/>
+            <circle cx="15.5" cy="7" r="3.1"/>
+            <circle cx="7" cy="15.5" r="3.1"/>
+            <circle cx="16.2" cy="16.2" r="2"/>
+          </svg>
+        </div>
+
+      </div>
+
+      <div class="header-actions">
+        <button id="btnUploadHeader" class="icon-btn tap" title="Upload Photo">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span class="btn-label-desktop">Photo</span>
+        </button>
+
+        <button id="btnReset" class="icon-btn tap" title="Reset Adjustments">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+
+        <button id="btnTheme" class="icon-btn tap" title="Toggle Dark/Light Theme">
+          <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg id="iconMoon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+
+        <button id="btnOpenExport" class="btn-primary tap">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+          <span>Export</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Canvas Preview Stage -->
+      <section id="dropZone" class="stage">
+        <div class="canvas-frame">
+          <canvas id="previewCanvas"></canvas>
+          <div id="compareBadge" class="compare-badge hidden">Original</div>
+        </div>
+
+        <!-- Floating Canvas Toolbar -->
+        <div class="stage-toolbar">
+          <button id="btnCompare" class="stage-btn tap" title="Hold to view original">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+              <circle cx="12" cy="12" r="3"/>
+            </svg>
+            <span>Compare</span>
+          </button>
+          <div class="stage-divider"></div>
+          <button id="btnCycleSample" class="stage-btn tap" title="Switch built-in demo artwork">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
+              <circle cx="8.5" cy="8.5" r="1.5"/>
+              <polyline points="21 15 16 10 5 21"/>
+            </svg>
+            <span>Demo</span>
+          </button>
+          <div class="stage-divider"></div>
+          <button id="btnRandomize" class="stage-btn accent tap" title="Randomize style">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polyline points="16 3 21 3 21 8"/>
+              <line x1="4" y1="20" x2="21" y2="3"/>
+              <polyline points="21 16 21 21 16 21"/>
+              <line x1="15" y1="15" x2="21" y2="21"/>
+              <line x1="4" y1="4" x2="9" y2="9"/>
+            </svg>
+            <span>Mix</span>
+          </button>
+        </div>
+
+        <div id="dragOverlay" class="drag-overlay hidden">
+          <div class="drag-pill">Drop photo to stylize</div>
+        </div>
+      </section>
+
+      <!-- Controls Panel -->
+      <aside class="controls-panel">
+        <div class="tabs-bar">
+          <div class="tabs-track">
+            <button data-tab="presets" class="tab-btn active">Presets (24+)</button>
+            <button data-tab="adjust" class="tab-btn">Customize</button>
+            <button data-tab="colors" class="tab-btn">Colors & Save</button>
+          </div>
+        </div>
+
+        <div class="panel-scroll">
+          <!-- TAB 1: PRESETS -->
+          <div id="tab-presets" class="tab-panel">
+            <div class="filter-row">
+              <button data-filter="all" class="filter-pill active">All (24)</button>
+              <button data-filter="duotone" class="filter-pill">Duotone</button>
+              <button data-filter="halftone" class="filter-pill">Halftone</button>
+              <button data-filter="both" class="filter-pill">Hybrid</button>
+              <button data-filter="saved" class="filter-pill">Saved (<span id="savedCountBadge">0</span>)</button>
+            </div>
+            <div id="presetsGrid" class="presets-grid"></div>
+          </div>
+
+          <!-- TAB 2: CUSTOMIZE -->
+          <div id="tab-adjust" class="tab-panel hidden">
+            <div class="section-block">
+              <span class="section-label">Effect Engine</span>
+              <div class="choice-grid-3">
+                <button data-mode="duotone" class="choice-btn mode-btn tap">Duotone</button>
+                <button data-mode="halftone" class="choice-btn mode-btn tap">Halftone</button>
+                <button data-mode="both" class="choice-btn mode-btn tap">Hybrid</button>
+              </div>
+            </div>
+
+            <div id="patternSection" class="section-block">
+              <span class="section-label">Halftone Pattern</span>
+              <div class="choice-grid-3">
+                <button data-pattern="dots" class="choice-btn pattern-btn tap">● Dots</button>
+                <button data-pattern="squares" class="choice-btn pattern-btn tap">■ Squares</button>
+                <button data-pattern="diamonds" class="choice-btn pattern-btn tap">◆ Diamond</button>
+                <button data-pattern="lines" class="choice-btn pattern-btn tap">≡ Lines</button>
+                <button data-pattern="crosshatch" class="choice-btn pattern-btn tap">╬ Hatch</button>
+                <button data-pattern="rings" class="choice-btn pattern-btn tap">◎ Rings</button>
+              </div>
+            </div>
+
+            <div id="sliderDotSizeWrap" class="slider-group">
+              <div class="slider-head">
+                <span>Pattern Size / Cell</span>
+                <span id="valDotSize" class="slider-val">8px</span>
+              </div>
+              <input id="slDotSize" type="range" min="4" max="24" step="1" value="8" />
+            </div>
+
+            <div id="sliderAngleWrap" class="slider-group">
+              <div class="slider-head">
+                <span>Screen Angle</span>
+                <span id="valAngle" class="slider-val">30°</span>
+              </div>
+              <input id="slAngle" type="range" min="0" max="90" step="1" value="30" />
+            </div>
+
+            <div id="sliderDotScaleWrap" class="slider-group">
+              <div class="slider-head">
+                <span>Ink Weight / Density</span>
+                <span id="valDotScale" class="slider-val">1.05x</span>
+              </div>
+              <input id="slDotScale" type="range" min="0.5" max="1.6" step="0.05" value="1.05" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Contrast</span>
+                <span id="valContrast" class="slider-val">26</span>
+              </div>
+              <input id="slContrast" type="range" min="-60" max="80" step="1" value="26" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Brightness</span>
+                <span id="valBrightness" class="slider-val">4</span>
+              </div>
+              <input id="slBrightness" type="range" min="-60" max="60" step="1" value="4" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Effect Intensity</span>
+                <span id="valIntensity" class="slider-val">100%</span>
+              </div>
+              <input id="slIntensity" type="range" min="15" max="100" step="1" value="100" />
+            </div>
+
+            <div class="slider-group">
+              <div class="slider-head">
+                <span>Paper Grain</span>
+                <span id="valGrain" class="slider-val">6%</span>
+              </div>
+              <input id="slGrain" type="range" min="0" max="40" step="1" value="6" />
+            </div>
+
+            <div class="card-box">
+              <div class="switch-row">
+                <div>
+                  <div style="font-size:12px; font-weight:700;">Invert Tones</div>
+                  <div style="font-size:11px; color:var(--text-muted);">Flip shadows & highlights mapping</div>
+                </div>
+                <button id="btnInvert" class="switch-btn" role="switch" aria-checked="false">
+                  <span class="switch-thumb"></span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 3: COLORS & SAVE -->
+          <div id="tab-colors" class="tab-panel hidden">
+            <div class="card-box">
+              <div class="switch-row">
+                <span class="section-label" style="margin:0;">Palette Colors</span>
+                <button id="btnSwapColors" class="icon-btn tap" style="height:28px; padding:0 10px; font-size:11px;">
+                  ⇄ Swap
+                </button>
+              </div>
+              <div id="paletteStrip" class="palette-strip"></div>
+              <div class="color-grid">
+                <label class="color-card">
+                  <input id="colShadow" type="color" value="#1E3A8A" />
+                  <div>
+                    <div style="font-size:11px; font-weight:700;">Shadow / Ink</div>
+                    <div id="hexShadow" class="hex-code">#1E3A8A</div>
+                  </div>
+                </label>
+                <label class="color-card">
+                  <input id="colHighlight" type="color" value="#FACC15" />
+                  <div>
+                    <div style="font-size:11px; font-weight:700;">Highlight / Paper</div>
+                    <div id="hexHighlight" class="hex-code">#FACC15</div>
+                  </div>
+                </label>
+              </div>
+            </div>
+
+            <div class="card-box">
+              <div style="font-size:12px; font-weight:700;">Save as Custom Preset</div>
+              <div style="font-size:11px; color:var(--text-muted);">Stored offline in your browser (IndexedDB)</div>
+              <div class="save-row">
+                <input id="inputPresetName" type="text" maxlength="28" class="text-input" placeholder="e.g. Retro Poster Red" />
+                <button id="btnSavePreset" class="btn-primary tap" style="height:40px; padding:0 16px;">Save</button>
+              </div>
+            </div>
+
+            <button id="btnUploadPanel" class="upload-dashed tap">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/>
+                <line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+              Choose Another Photo from Device
+            </button>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- Hidden File Input -->
+  <input id="fileInput" type="file" accept="image/*" class="hidden" />
+
+  <!-- Export Bottom Sheet Modal -->
+  <div id="exportModal" class="modal-root hidden">
+    <div id="exportBackdrop" class="modal-backdrop"></div>
+    <div class="modal-sheet">
+      <div class="sheet-handle"></div>
+      <div class="modal-head">
+        <div>
+          <div style="font-size:16px; font-weight:700;">Export Stylized Photo</div>
+          <div id="exportDimInfo" style="font-size:11px; color:var(--text-muted);">100% Offline High-Res Render</div>
+        </div>
+        <button id="btnCloseExport" class="icon-btn tap" style="border-radius:50%; width:32px; height:32px; padding:0;">✕</button>
+      </div>
+
+      <div class="section-block">
+        <span class="section-label">Format</span>
+        <div class="choice-grid-3">
+          <button data-fmt="image/png" class="choice-btn fmt-btn active">PNG</button>
+          <button data-fmt="image/jpeg" class="choice-btn fmt-btn">JPG</button>
+          <button data-fmt="image/webp" class="choice-btn fmt-btn">WebP</button>
+        </div>
+      </div>
+
+      <div class="section-block">
+        <span class="section-label">Resolution</span>
+        <div class="choice-grid-3">
+          <button data-res="preview" class="choice-btn res-btn">Fast (1080p)</button>
+          <button data-res="hd" class="choice-btn res-btn active">High (1920p)</button>
+          <button data-res="original" class="choice-btn res-btn">Original</button>
+        </div>
+      </div>
+
+      <div id="exportQualityWrap" class="slider-group hidden">
+        <div class="slider-head">
+          <span>Compression Quality</span>
+          <span id="valQuality" class="slider-val">92%</span>
+        </div>
+        <input id="slQuality" type="range" min="50" max="100" value="92" />
+      </div>
+
+      <div class="modal-actions">
+       <!--  <button id="btnCopyClipboard" class="btn-secondary tap">Copy Image</button> -->
+        <button id="btnDownloadFinal" class="btn-primary-lg tap">Download</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">Ready</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ==========================================
+      // 1. 24 BUILT-IN ARTISTIC PRESETS
+      // ==========================================
+      const BUILTIN_PRESETS = [
+        // DUOTONE (8)
+        { id: 'p1', name: 'Spotify Lime', mode: 'duotone', pattern: 'dots', shadow: '#121212', highlight: '#1DB954', dotSize: 8, angle: 45, dotScale: 1.05, contrast: 20, brightness: 0, intensity: 100, grain: 4, invert: false },
+        { id: 'p2', name: 'Cyberpunk Neon', mode: 'duotone', pattern: 'dots', shadow: '#1A0B2E', highlight: '#00F5D4', dotSize: 8, angle: 45, dotScale: 1.05, contrast: 25, brightness: 4, intensity: 100, grain: 6, invert: false },
+        { id: 'p3', name: 'Sunset Coral', mode: 'duotone', pattern: 'dots', shadow: '#2B1055', highlight: '#FF6B6B', dotSize: 8, angle: 45, dotScale: 1.05, contrast: 18, brightness: 2, intensity: 100, grain: 5, invert: false },
+        { id: 'p4', name: 'Electric Indigo', mode: 'duotone', pattern: 'dots', shadow: '#0F172A', highlight: '#818CF8', dotSize: 8, angle: 45, dotScale: 1.05, contrast: 15, brightness: 0, intensity: 100, grain: 0, invert: false },
+        { id: 'p5', name: 'Golden Noir', mode: 'duotone', pattern: 'dots', shadow: '#111111', highlight: '#F59E0B', dotSize: 8, angle: 45, dotScale: 1.05, contrast: 28, brightness: -4, intensity: 100, grain: 8, invert: false },
+        { id: 'p6', name: 'Cherry Pop', mode: 'duotone', pattern: 'dots', shadow: '#2D0A1B', highlight: '#FB7185', dotSize: 8, angle: 45, dotScale: 1.05, contrast: 20, brightness: 5, intensity: 100, grain: 0, invert: false },
+        { id: 'p7', name: 'Oceanic Teal', mode: 'duotone', pattern: 'dots', shadow: '#042F2E', highlight: '#2DD4BF', dotSize: 8, angle: 45, dotScale: 1.05, contrast: 16, brightness: 2, intensity: 100, grain: 3, invert: false },
+        { id: 'p8', name: 'Ultraviolet', mode: 'duotone', pattern: 'dots', shadow: '#1E1B4B', highlight: '#E879F9', dotSize: 8, angle: 45, dotScale: 1.05, contrast: 22, brightness: 0, intensity: 100, grain: 4, invert: false },
+
+        // HALFTONE (8)
+        { id: 'p9', name: 'Newspaper Ink', mode: 'halftone', pattern: 'dots', shadow: '#18181B', highlight: '#F4F1EA', dotSize: 7, angle: 45, dotScale: 1.15, contrast: 25, brightness: 5, intensity: 100, grain: 10, invert: false },
+        { id: 'p10', name: 'Risograph Red', mode: 'halftone', pattern: 'dots', shadow: '#E11D48', highlight: '#FFF1F2', dotSize: 9, angle: 15, dotScale: 1.1, contrast: 20, brightness: 4, intensity: 100, grain: 8, invert: false },
+        { id: 'p11', name: 'Riso Cobalt', mode: 'halftone', pattern: 'dots', shadow: '#1D4ED8', highlight: '#FEF9C3', dotSize: 8, angle: 30, dotScale: 1.12, contrast: 22, brightness: 0, intensity: 100, grain: 6, invert: false },
+        { id: 'p12', name: 'Blueprint Grid', mode: 'halftone', pattern: 'lines', shadow: '#E0F2FE', highlight: '#0C4A6E', dotSize: 6, angle: 0, dotScale: 1.05, contrast: 24, brightness: 0, intensity: 100, grain: 0, invert: true },
+        { id: 'p13', name: 'Etched Woodcut', mode: 'halftone', pattern: 'crosshatch', shadow: '#1C1917', highlight: '#F5F5F4', dotSize: 8, angle: 35, dotScale: 1.0, contrast: 30, brightness: 4, intensity: 100, grain: 6, invert: false },
+        { id: 'p14', name: 'Diamond Press', mode: 'halftone', pattern: 'diamonds', shadow: '#4C1D95', highlight: '#F5D0FE', dotSize: 10, angle: 45, dotScale: 1.15, contrast: 20, brightness: 2, intensity: 100, grain: 0, invert: false },
+        { id: 'p15', name: 'Acid Punk', mode: 'halftone', pattern: 'squares', shadow: '#09090B', highlight: '#A3E635', dotSize: 9, angle: 20, dotScale: 1.1, contrast: 32, brightness: 0, intensity: 100, grain: 4, invert: false },
+        { id: 'p16', name: 'Mint Rings', mode: 'halftone', pattern: 'rings', shadow: '#064E3B', highlight: '#A7F3D0', dotSize: 11, angle: 0, dotScale: 1.05, contrast: 18, brightness: 4, intensity: 100, grain: 0, invert: false },
+
+        // HYBRID (8)
+        { id: 'p17', name: 'Comic Book', mode: 'both', pattern: 'dots', shadow: '#1E3A8A', highlight: '#FACC15', dotSize: 8, angle: 30, dotScale: 1.05, contrast: 26, brightness: 4, intensity: 100, grain: 6, invert: false },
+        { id: 'p18', name: 'Retro CRT Scan', mode: 'both', pattern: 'lines', shadow: '#052E16', highlight: '#4ADE80', dotSize: 5, angle: 0, dotScale: 0.95, contrast: 24, brightness: 0, intensity: 100, grain: 8, invert: false },
+        { id: 'p19', name: 'Pop Art Warhol', mode: 'both', pattern: 'dots', shadow: '#701A75', highlight: '#FDE047', dotSize: 10, angle: 45, dotScale: 1.1, contrast: 34, brightness: 4, intensity: 100, grain: 0, invert: false },
+        { id: 'p20', name: 'Vintage Sepia', mode: 'both', pattern: 'dots', shadow: '#3E2723', highlight: '#EFEBE9', dotSize: 6, angle: 45, dotScale: 0.9, contrast: 16, brightness: 2, intensity: 92, grain: 14, invert: false },
+        { id: 'p21', name: 'Crimson Zine', mode: 'both', pattern: 'lines', shadow: '#7F1D1D', highlight: '#FECACA', dotSize: 7, angle: 60, dotScale: 1.05, contrast: 28, brightness: 0, intensity: 100, grain: 10, invert: false },
+        { id: 'p22', name: 'Noir Detective', mode: 'both', pattern: 'crosshatch', shadow: '#09090B', highlight: '#E5E7EB', dotSize: 7, angle: 45, dotScale: 0.95, contrast: 32, brightness: -2, intensity: 100, grain: 12, invert: false },
+        { id: 'p23', name: 'Peach Riso', mode: 'both', pattern: 'dots', shadow: '#9A3412', highlight: '#FFEDD5', dotSize: 8, angle: 30, dotScale: 1.0, contrast: 18, brightness: 4, intensity: 100, grain: 8, invert: false },
+        { id: 'p24', name: 'Vaporwave', mode: 'both', pattern: 'lines', shadow: '#312E81', highlight: '#F472B6', dotSize: 6, angle: 15, dotScale: 0.95, contrast: 22, brightness: 2, intensity: 100, grain: 5, invert: false },
+      ];
+
+      // ==========================================
+      // 2. STATE & REFERENCES
+      // ==========================================
+      const state = {
+        mode: 'both',
+        pattern: 'dots',
+        shadow: '#1E3A8A',
+        highlight: '#FACC15',
+        dotSize: 8,
+        angle: 30,
+        dotScale: 1.05,
+        contrast: 26,
+        brightness: 4,
+        intensity: 100,
+        grain: 6,
+        invert: false,
+        activePresetId: 'p17',
+        filter: 'all',
+        comparing: false,
+        sampleIndex: 0,
+        exportFormat: 'image/png',
+        exportRes: 'hd',
+        exportQuality: 0.92,
+      };
+
+      let customPresets = [];
+      let sourceImage = null;
+      const previewSourceCanvas = document.createElement('canvas');
+      const previewSourceCtx = previewSourceCanvas.getContext('2d', { willReadFrequently: true });
+      let cachedLuminance = null;
+      let cachedOrigData = null;
+      let renderScheduled = false;
+      let toastTimer = null;
+
+      const previewCanvas = document.getElementById('previewCanvas');
+      const fileInput = document.getElementById('fileInput');
+      const presetsGrid = document.getElementById('presetsGrid');
+      const savedCountBadge = document.getElementById('savedCountBadge');
+      const compareBadge = document.getElementById('compareBadge');
+      const dropZone = document.getElementById('dropZone');
+      const dragOverlay = document.getElementById('dragOverlay');
+
+      const slDotSize = document.getElementById('slDotSize');
+      const slAngle = document.getElementById('slAngle');
+      const slDotScale = document.getElementById('slDotScale');
+      const slContrast = document.getElementById('slContrast');
+      const slBrightness = document.getElementById('slBrightness');
+      const slIntensity = document.getElementById('slIntensity');
+      const slGrain = document.getElementById('slGrain');
+      const colShadow = document.getElementById('colShadow');
+      const colHighlight = document.getElementById('colHighlight');
+
+      // ==========================================
+      // 3. INDEXEDDB PERSISTENCE
+      // ==========================================
+      const DB_NAME = 'HalftoneDuotoneDB_v1';
+      const STORE_NAME = 'customPresets';
+
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function loadCustomPresets() {
+        try {
+          const db = await openDB();
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).getAll();
+          return new Promise((resolve) => {
+            req.onsuccess = () => {
+              customPresets = (req.result || []).sort((a, b) => b.createdAt - a.createdAt);
+              savedCountBadge.textContent = customPresets.length;
+              resolve(customPresets);
+            };
+            req.onerror = () => resolve([]);
+          });
+        } catch {
+          return [];
+        }
+      }
+
+      async function saveCustomPreset(preset) {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(preset);
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function deleteCustomPreset(id) {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      // ==========================================
+      // 4. BUILT-IN OFFLINE DEMO ARTWORKS
+      // ==========================================
+      function drawRoundedRect(ctx, x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y);
+        ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+        ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+        ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+        ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y);
+        ctx.closePath();
+      }
+
+      function generateDemoArtwork(index) {
+        const c = document.createElement('canvas');
+        c.width = 960;
+        c.height = 720;
+        const ctx = c.getContext('2d');
+
+        if (index % 3 === 0) {
+          // Sunlit Mountain & Lake
+          const sky = ctx.createLinearGradient(0, 0, 0, 480);
+          sky.addColorStop(0, '#0f172a');
+          sky.addColorStop(0.5, '#64748b');
+          sky.addColorStop(1, '#f8fafc');
+          ctx.fillStyle = sky;
+          ctx.fillRect(0, 0, 960, 720);
+
+          const sunGrad = ctx.createRadialGradient(640, 230, 15, 640, 230, 210);
+          sunGrad.addColorStop(0, '#ffffff');
+          sunGrad.addColorStop(0.35, '#e2e8f0');
+          sunGrad.addColorStop(1, 'rgba(255,255,255,0)');
+          ctx.fillStyle = sunGrad;
+          ctx.beginPath();
+          ctx.arc(640, 230, 210, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#475569';
+          ctx.beginPath();
+          ctx.moveTo(0, 480); ctx.lineTo(180, 280); ctx.lineTo(360, 410);
+          ctx.lineTo(560, 240); ctx.lineTo(780, 390); ctx.lineTo(960, 290);
+          ctx.lineTo(960, 480); ctx.closePath(); ctx.fill();
+
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.moveTo(0, 520); ctx.lineTo(260, 350); ctx.lineTo(480, 470);
+          ctx.lineTo(740, 360); ctx.lineTo(960, 490); ctx.lineTo(960, 520);
+          ctx.closePath(); ctx.fill();
+
+          const lake = ctx.createLinearGradient(0, 480, 0, 720);
+          lake.addColorStop(0, '#334155');
+          lake.addColorStop(0.5, '#94a3b8');
+          lake.addColorStop(1, '#0f172a');
+          ctx.fillStyle = lake;
+          ctx.fillRect(0, 480, 960, 240);
+
+          ctx.fillStyle = 'rgba(255,255,255,0.65)';
+          for (let i = 0; i < 16; i++) {
+            const w = 130 - i * 6;
+            ctx.fillRect(640 - w / 2 + Math.sin(i) * 10, 495 + i * 13, w, 5);
+          }
+        } else if (index % 3 === 1) {
+          // Studio Portrait Silhouette
+          const bg = ctx.createRadialGradient(480, 320, 40, 480, 360, 520);
+          bg.addColorStop(0, '#f4f4f5');
+          bg.addColorStop(0.55, '#71717a');
+          bg.addColorStop(1, '#09090b');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, 960, 720);
+
+          ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+          ctx.lineWidth = 18;
+          ctx.beginPath();
+          ctx.arc(480, 320, 220, 0, Math.PI * 2);
+          ctx.stroke();
+
+          const bodyGrad = ctx.createLinearGradient(240, 420, 720, 720);
+          bodyGrad.addColorStop(0, '#18181b');
+          bodyGrad.addColorStop(0.6, '#3f3f46');
+          bodyGrad.addColorStop(1, '#d4d4d8');
+          ctx.fillStyle = bodyGrad;
+          ctx.beginPath();
+          ctx.ellipse(480, 680, 270, 190, 0, Math.PI, Math.PI * 2);
+          ctx.fill();
+
+          const headGrad = ctx.createRadialGradient(530, 280, 20, 480, 310, 160);
+          headGrad.addColorStop(0, '#ffffff');
+          headGrad.addColorStop(0.45, '#a1a1aa');
+          headGrad.addColorStop(0.85, '#27272a');
+          headGrad.addColorStop(1, '#09090b');
+          ctx.fillStyle = headGrad;
+          ctx.beginPath();
+          ctx.ellipse(480, 310, 128, 162, 0, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.fillStyle = '#09090b';
+          drawRoundedRect(ctx, 380, 272, 90, 54, 14); ctx.fill();
+          drawRoundedRect(ctx, 490, 272, 90, 54, 14); ctx.fill();
+          ctx.fillRect(465, 290, 30, 10);
+
+          ctx.fillStyle = 'rgba(255,255,255,0.75)';
+          ctx.beginPath();
+          ctx.moveTo(395, 282); ctx.lineTo(425, 282); ctx.lineTo(405, 316); ctx.lineTo(388, 316); ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(505, 282); ctx.lineTo(535, 282); ctx.lineTo(515, 316); ctx.lineTo(498, 316); ctx.fill();
+        } else {
+          // Geometric 3D Spheres
+          const bg = ctx.createLinearGradient(0, 0, 960, 720);
+          bg.addColorStop(0, '#e4e4e7');
+          bg.addColorStop(1, '#27272a');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, 960, 720);
+
+          ctx.fillStyle = '#18181b';
+          ctx.beginPath();
+          ctx.moveTo(0, 540); ctx.lineTo(960, 180); ctx.lineTo(960, 420); ctx.lineTo(0, 720);
+          ctx.fill();
+
+          [
+            { x: 300, y: 310, r: 165 },
+            { x: 640, y: 440, r: 130 },
+            { x: 690, y: 190, r: 75 }
+          ].forEach(s => {
+            const g = ctx.createRadialGradient(s.x - s.r * 0.35, s.y - s.r * 0.35, s.r * 0.08, s.x, s.y, s.r);
+            g.addColorStop(0, '#ffffff');
+            g.addColorStop(0.5, '#94a3b8');
+            g.addColorStop(1, '#09090b');
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+        return c;
+      }
+
+      // ==========================================
+      // 5. IMAGE LOADING
+      // ==========================================
+      function setSourceImage(imgOrCanvas) {
+        sourceImage = imgOrCanvas;
+        const origW = imgOrCanvas.naturalWidth || imgOrCanvas.width;
+        const origH = imgOrCanvas.naturalHeight || imgOrCanvas.height;
+
+        const maxPreview = 900;
+        const scale = Math.min(1, maxPreview / Math.max(origW, origH));
+        const pw = Math.max(1, Math.round(origW * scale));
+        const ph = Math.max(1, Math.round(origH * scale));
+
+        previewSourceCanvas.width = pw;
+        previewSourceCanvas.height = ph;
+        previewSourceCtx.drawImage(imgOrCanvas, 0, 0, pw, ph);
+
+        const imgData = previewSourceCtx.getImageData(0, 0, pw, ph);
+        cachedOrigData = imgData;
+        cachedLuminance = new Float32Array(pw * ph);
+        const d = imgData.data;
+        for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+          cachedLuminance[p] = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+        }
+
+        previewCanvas.width = pw;
+        previewCanvas.height = ph;
+        document.getElementById('exportDimInfo').textContent = `Original: ${origW} × ${origH}px • 100% Offline`;
+        scheduleRender();
+      }
+
+      function handleFile(file) {
+        if (!file || !file.type.startsWith('image/')) {
+          showToast('Please select a valid image file', true);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            setSourceImage(img);
+            showToast('Photo loaded!');
+          };
+          img.onerror = () => showToast('Could not decode image', true);
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+
+      // ==========================================
+      // 6. HALFTONE & DUOTONE ENGINE
+      // ==========================================
+      function hexToRgb(hex) {
+        const clean = hex.replace('#', '');
+        const num = parseInt(clean, 16);
+        return [(num >> 16) & 255, (num >> 8) & 255, num & 255];
+      }
+
+      function renderStylized(targetCanvas, srcCanvas, lumArray, origImgData, cfg, dotSizeMultiplier = 1) {
+        const w = targetCanvas.width;
+        const h = targetCanvas.height;
+        const ctx = targetCanvas.getContext('2d', { willReadFrequently: true });
+
+        if (cfg.comparing) {
+          ctx.drawImage(srcCanvas, 0, 0, w, h);
+          return;
+        }
+
+        const [sr, sg, sb] = hexToRgb(cfg.shadow);
+        const [hr, hg, hb] = hexToRgb(cfg.highlight);
+        const contrastFactor = Math.pow((cfg.contrast + 100) / 100, 2);
+        const brightOffset = cfg.brightness / 200;
+        const invert = cfg.invert;
+        const grainAmt = cfg.grain;
+
+        const total = w * h;
+        const adjLum = new Float32Array(total);
+        for (let i = 0; i < total; i++) {
+          let l = lumArray[i];
+          l = (l - 0.5) * contrastFactor + 0.5 + brightOffset;
+          if (invert) l = 1 - l;
+          adjLum[i] = l < 0 ? 0 : (l > 1 ? 1 : l);
+        }
+
+        // Base Layer
+        if (cfg.mode === 'duotone' || cfg.mode === 'both') {
+          const out = ctx.createImageData(w, h);
+          const od = out.data;
+          for (let i = 0, p = 0; i < total; i++, p += 4) {
+            const l = adjLum[i];
+            od[p]     = sr + (hr - sr) * l;
+            od[p + 1] = sg + (hg - sg) * l;
+            od[p + 2] = sb + (hb - sb) * l;
+            od[p + 3] = 255;
+          }
+          ctx.putImageData(out, 0, 0);
+        } else {
+          ctx.fillStyle = cfg.highlight;
+          ctx.fillRect(0, 0, w, h);
+        }
+
+        // Halftone Layer
+        if (cfg.mode === 'halftone' || cfg.mode === 'both') {
+          const step = Math.max(3, cfg.dotSize * dotSizeMultiplier);
+          const rad = (cfg.angle * Math.PI) / 180;
+          const cosA = Math.cos(rad);
+          const sinA = Math.sin(rad);
+          const cx = w / 2;
+          const cy = h / 2;
+          const diag = Math.hypot(w, h) / 2 + step;
+
+          ctx.save();
+          if (cfg.mode === 'both') ctx.globalAlpha = 0.52;
+          ctx.fillStyle = cfg.shadow;
+
+          const pattern = cfg.pattern;
+          const scale = cfg.dotScale;
+          ctx.beginPath();
+
+          for (let gy = -diag; gy <= diag; gy += step) {
+            for (let gx = -diag; gx <= diag; gx += step) {
+              const ix = Math.round(cx + gx * cosA - gy * sinA);
+              const iy = Math.round(cy + gx * sinA + gy * cosA);
+              if (ix < 0 || ix >= w || iy < 0 || iy >= h) continue;
+
+              const darkness = 1 - adjLum[iy * w + ix];
+              if (darkness < 0.04) continue;
+
+              const r = darkness * (step * 0.56) * scale;
+
+              if (pattern === 'dots') {
+                ctx.moveTo(ix + r, iy);
+                ctx.arc(ix, iy, r, 0, Math.PI * 2);
+              } else if (pattern === 'squares') {
+                const s = r * 1.75;
+                ctx.rect(ix - s / 2, iy - s / 2, s, s);
+              } else if (pattern === 'diamonds') {
+                const d = r * 1.35;
+                ctx.moveTo(ix, iy - d);
+                ctx.lineTo(ix + d, iy);
+                ctx.lineTo(ix, iy + d);
+                ctx.lineTo(ix - d, iy);
+                ctx.closePath();
+              } else if (pattern === 'lines') {
+                const len = step * 1.15;
+                const thick = Math.max(0.8, darkness * step * 0.85 * scale);
+                const dx = (cosA * len) / 2, dy = (sinA * len) / 2;
+                const nx = (-sinA * thick) / 2, ny = (cosA * thick) / 2;
+                ctx.moveTo(ix - dx - nx, iy - dy - ny);
+                ctx.lineTo(ix + dx - nx, iy + dy - ny);
+                ctx.lineTo(ix + dx + nx, iy + dy + ny);
+                ctx.lineTo(ix - dx + nx, iy - dy + ny);
+                ctx.closePath();
+              } else if (pattern === 'crosshatch') {
+                const len = step * 1.15;
+                const thick1 = Math.max(0.8, darkness * step * 0.45 * scale);
+                const dx = (cosA * len) / 2, dy = (sinA * len) / 2;
+                const nx = (-sinA * thick1) / 2, ny = (cosA * thick1) / 2;
+                ctx.moveTo(ix - dx - nx, iy - dy - ny);
+                ctx.lineTo(ix + dx - nx, iy + dy - ny);
+                ctx.lineTo(ix + dx + nx, iy + dy + ny);
+                ctx.lineTo(ix - dx + nx, iy - dy + ny);
+                ctx.closePath();
+
+                if (darkness > 0.42) {
+                  const thick2 = Math.max(0.8, (darkness - 0.3) * step * 0.5 * scale);
+                  const dx2 = (-sinA * len) / 2, dy2 = (cosA * len) / 2;
+                  const nx2 = (cosA * thick2) / 2, ny2 = (sinA * thick2) / 2;
+                  ctx.moveTo(ix - dx2 - nx2, iy - dy2 - ny2);
+                  ctx.lineTo(ix + dx2 - nx2, iy + dy2 - ny2);
+                  ctx.lineTo(ix + dx2 + nx2, iy + dy2 + ny2);
+                  ctx.lineTo(ix - dx2 + nx2, iy - dy2 + ny2);
+                  ctx.closePath();
+                }
+              } else if (pattern === 'rings') {
+                const outerR = Math.min(step * 0.52, r * 1.15);
+                const innerR = Math.max(0, outerR * (1 - darkness * 0.72));
+                ctx.moveTo(ix + outerR, iy);
+                ctx.arc(ix, iy, outerR, 0, Math.PI * 2, false);
+                if (innerR > 0.8) {
+                  ctx.moveTo(ix + innerR, iy);
+                  ctx.arc(ix, iy, innerR, 0, Math.PI * 2, true);
+                }
+              }
+            }
+          }
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Grain & Intensity Blend
+        if (grainAmt > 0 || cfg.intensity < 100) {
+          const finalData = ctx.getImageData(0, 0, w, h);
+          const fd = finalData.data;
+          const orig = origImgData.data;
+          const mix = cfg.intensity / 100;
+          const invMix = 1 - mix;
+          const gScale = grainAmt * 1.4;
+
+          for (let i = 0; i < fd.length; i += 4) {
+            let r = fd[i], g = fd[i + 1], b = fd[i + 2];
+            if (grainAmt > 0) {
+              const n = (Math.random() - 0.5) * gScale;
+              r += n; g += n; b += n;
+            }
+            if (mix < 1) {
+              r = r * mix + orig[i] * invMix;
+              g = g * mix + orig[i + 1] * invMix;
+              b = b * mix + orig[i + 2] * invMix;
+            }
+            fd[i]     = r < 0 ? 0 : (r > 255 ? 255 : r);
+            fd[i + 1] = g < 0 ? 0 : (g > 255 ? 255 : g);
+            fd[i + 2] = b < 0 ? 0 : (b > 255 ? 255 : b);
+          }
+          ctx.putImageData(finalData, 0, 0);
+        }
+      }
+
+      function scheduleRender() {
+        if (renderScheduled || !cachedLuminance) return;
+        renderScheduled = true;
+        requestAnimationFrame(() => {
+          renderScheduled = false;
+          renderStylized(previewCanvas, previewSourceCanvas, cachedLuminance, cachedOrigData, state, 1);
+        });
+      }
+
+      // ==========================================
+      // 7. UI SYNC & PRESETS
+      // ==========================================
+      function syncControlsFromState() {
+        slDotSize.value = state.dotSize;
+        slAngle.value = state.angle;
+        slDotScale.value = state.dotScale;
+        slContrast.value = state.contrast;
+        slBrightness.value = state.brightness;
+        slIntensity.value = state.intensity;
+        slGrain.value = state.grain;
+
+        document.getElementById('valDotSize').textContent = `${state.dotSize}px`;
+        document.getElementById('valAngle').textContent = `${state.angle}°`;
+        document.getElementById('valDotScale').textContent = `${Number(state.dotScale).toFixed(2)}x`;
+        document.getElementById('valContrast').textContent = state.contrast;
+        document.getElementById('valBrightness').textContent = state.brightness;
+        document.getElementById('valIntensity').textContent = `${state.intensity}%`;
+        document.getElementById('valGrain').textContent = `${state.grain}%`;
+
+        colShadow.value = state.shadow;
+        colHighlight.value = state.highlight;
+        document.getElementById('hexShadow').textContent = state.shadow.toUpperCase();
+        document.getElementById('hexHighlight').textContent = state.highlight.toUpperCase();
+        document.getElementById('paletteStrip').style.background = `linear-gradient(90deg, ${state.shadow} 0%, ${state.highlight} 100%)`;
+
+        const btnInvert = document.getElementById('btnInvert');
+        btnInvert.classList.toggle('on', state.invert);
+        btnInvert.setAttribute('aria-checked', state.invert);
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.mode === state.mode);
+        });
+        document.querySelectorAll('.pattern-btn').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.pattern === state.pattern);
+        });
+
+        const showHalftone = state.mode !== 'duotone';
+        ['patternSection', 'sliderDotSizeWrap', 'sliderAngleWrap', 'sliderDotScaleWrap'].forEach(id => {
+          document.getElementById(id).classList.toggle('disabled-block', !showHalftone);
+        });
+      }
+
+      function applyPreset(preset) {
+        state.mode = preset.mode;
+        state.pattern = preset.pattern;
+        state.shadow = preset.shadow;
+        state.highlight = preset.highlight;
+        state.dotSize = preset.dotSize;
+        state.angle = preset.angle;
+        state.dotScale = preset.dotScale;
+        state.contrast = preset.contrast;
+        state.brightness = preset.brightness;
+        state.intensity = preset.intensity;
+        state.grain = preset.grain;
+        state.invert = Boolean(preset.invert);
+        state.activePresetId = preset.id;
+
+        syncControlsFromState();
+        renderPresetsGrid();
+        scheduleRender();
+      }
+
+      function renderPresetsGrid() {
+        let list = [];
+        if (state.filter === 'saved') list = customPresets;
+        else if (state.filter === 'all') list = [...customPresets, ...BUILTIN_PRESETS];
+        else list = [...customPresets, ...BUILTIN_PRESETS].filter(p => p.mode === state.filter);
+
+        if (list.length === 0) {
+          presetsGrid.innerHTML = `
+            <div class="empty-state">
+              <div style="font-weight:700; margin-bottom:4px;">No saved presets yet</div>
+              <div style="font-size:11px;">Customize a look and save it under "Colors & Save"</div>
+            </div>
+          `;
+          return;
+        }
+
+        const modeLabels = { duotone: 'Duotone', halftone: 'Halftone', both: 'Hybrid' };
+
+        presetsGrid.innerHTML = list.map(p => {
+          const isActive = state.activePresetId === p.id;
+          const dotOverlay = p.mode !== 'duotone' ? `radial-gradient(${p.shadow} 1.5px, transparent 1.5px)` : 'none';
+          return `
+            <div data-preset-id="${p.id}" class="preset-card tap ${isActive ? 'active' : ''}">
+              <div class="preset-swatch" style="background: linear-gradient(125deg, ${p.shadow} 0%, ${p.highlight} 100%);">
+                <div class="preset-dots" style="background-image:${dotOverlay};"></div>
+                <span class="preset-tag">${modeLabels[p.mode]}</span>
+                ${p.isCustom ? `<button data-delete-id="${p.id}" class="preset-del" title="Delete">✕</button>` : ''}
+              </div>
+              <div class="preset-meta">
+                <span class="preset-name">${p.name}</span>
+                <div class="preset-colors">
+                  <span class="preset-dot-c" style="background:${p.shadow};"></span>
+                  <span class="preset-dot-c" style="background:${p.highlight};"></span>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      // ==========================================
+      // 8. HIGH-RES EXPORT
+      // ==========================================
+      function renderHighResCanvas() {
+        const origW = sourceImage.naturalWidth || sourceImage.width;
+        const origH = sourceImage.naturalHeight || sourceImage.height;
+        let targetMax = 1920;
+        if (state.exportRes === 'preview') targetMax = 1080;
+        else if (state.exportRes === 'original') targetMax = Math.max(origW, origH);
+
+        const scale = Math.min(1, targetMax / Math.max(origW, origH));
+        const outW = Math.max(1, Math.round(origW * scale));
+        const outH = Math.max(1, Math.round(origH * scale));
+
+        const srcC = document.createElement('canvas');
+        srcC.width = outW;
+        srcC.height = outH;
+        const sCtx = srcC.getContext('2d', { willReadFrequently: true });
+        sCtx.drawImage(sourceImage, 0, 0, outW, outH);
+
+        const origData = sCtx.getImageData(0, 0, outW, outH);
+        const lum = new Float32Array(outW * outH);
+        const d = origData.data;
+        for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+          lum[p] = (0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]) / 255;
+        }
+
+        const outC = document.createElement('canvas');
+        outC.width = outW;
+        outC.height = outH;
+        const ratio = outW / previewCanvas.width;
+        renderStylized(outC, srcC, lum, origData, { ...state, comparing: false }, ratio);
+        return outC;
+      }
+
+      // ==========================================
+      // 9. TOAST & MODAL
+      // ==========================================
+      function showToast(msg, isError = false) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.className = `toast show ${isError ? 'error' : ''}`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.remove('show');
+        }, 2200);
+      }
+
+      function toggleExportModal(open) {
+        const modal = document.getElementById('exportModal');
+        if (open) {
+          modal.classList.remove('hidden');
+          requestAnimationFrame(() => modal.classList.add('open'));
+        } else {
+          modal.classList.remove('open');
+          setTimeout(() => modal.classList.add('hidden'), 240);
+        }
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('iconSun').classList.toggle('hidden', theme === 'light');
+        document.getElementById('iconMoon').classList.toggle('hidden', theme === 'dark');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#09090b' : '#f4f4f7');
+      }
+
+      // ==========================================
+      // 10. EVENT LISTENERS
+      // ==========================================
+      function initEvents() {
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('hidden', p.id !== `tab-${tab}`));
+          });
+        });
+
+        document.querySelectorAll('.filter-pill').forEach(pill => {
+          pill.addEventListener('click', () => {
+            state.filter = pill.dataset.filter;
+            document.querySelectorAll('.filter-pill').forEach(p => p.classList.toggle('active', p.dataset.filter === state.filter));
+            renderPresetsGrid();
+          });
+        });
+
+        presetsGrid.addEventListener('click', async (e) => {
+          const delBtn = e.target.closest('.preset-del');
+          if (delBtn) {
+            e.stopPropagation();
+            await deleteCustomPreset(delBtn.dataset.deleteId);
+            await loadCustomPresets();
+            renderPresetsGrid();
+            showToast('Preset deleted');
+            return;
+          }
+          const card = e.target.closest('.preset-card');
+          if (!card) return;
+          const found = [...customPresets, ...BUILTIN_PRESETS].find(p => String(p.id) === String(card.dataset.presetId));
+          if (found) applyPreset(found);
+        });
+
+        document.querySelectorAll('.mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.mode = btn.dataset.mode;
+            state.activePresetId = null;
+            syncControlsFromState();
+            renderPresetsGrid();
+            scheduleRender();
+          });
+        });
+
+        document.querySelectorAll('.pattern-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.pattern = btn.dataset.pattern;
+            state.activePresetId = null;
+            syncControlsFromState();
+            renderPresetsGrid();
+            scheduleRender();
+          });
+        });
+
+        const bindSlider = (el, key, isFloat = false) => {
+          el.addEventListener('input', () => {
+            state[key] = isFloat ? parseFloat(el.value) : parseInt(el.value, 10);
+            state.activePresetId = null;
+            syncControlsFromState();
+            scheduleRender();
+          });
+        };
+        bindSlider(slDotSize, 'dotSize');
+        bindSlider(slAngle, 'angle');
+        bindSlider(slDotScale, 'dotScale', true);
+        bindSlider(slContrast, 'contrast');
+        bindSlider(slBrightness, 'brightness');
+        bindSlider(slIntensity, 'intensity');
+        bindSlider(slGrain, 'grain');
+
+        document.getElementById('btnInvert').addEventListener('click', () => {
+          state.invert = !state.invert;
+          state.activePresetId = null;
+          syncControlsFromState();
+          scheduleRender();
+        });
+
+        colShadow.addEventListener('input', () => {
+          state.shadow = colShadow.value;
+          state.activePresetId = null;
+          syncControlsFromState();
+          scheduleRender();
+        });
+        colHighlight.addEventListener('input', () => {
+          state.highlight = colHighlight.value;
+          state.activePresetId = null;
+          syncControlsFromState();
+          scheduleRender();
+        });
+        document.getElementById('btnSwapColors').addEventListener('click', () => {
+          const tmp = state.shadow;
+          state.shadow = state.highlight;
+          state.highlight = tmp;
+          state.activePresetId = null;
+          syncControlsFromState();
+          scheduleRender();
+        });
+
+        document.getElementById('btnSavePreset').addEventListener('click', async () => {
+          const input = document.getElementById('inputPresetName');
+          const name = input.value.trim();
+          if (!name) {
+            showToast('Enter a preset name first', true);
+            input.focus();
+            return;
+          }
+          try {
+            const newPreset = {
+              id: 'custom-' + Date.now(),
+              name,
+              isCustom: true,
+              createdAt: Date.now(),
+              mode: state.mode,
+              pattern: state.pattern,
+              shadow: state.shadow,
+              highlight: state.highlight,
+              dotSize: state.dotSize,
+              angle: state.angle,
+              dotScale: state.dotScale,
+              contrast: state.contrast,
+              brightness: state.brightness,
+              intensity: state.intensity,
+              grain: state.grain,
+              invert: state.invert,
+            };
+            await saveCustomPreset(newPreset);
+            await loadCustomPresets();
+            state.activePresetId = newPreset.id;
+            input.value = '';
+            renderPresetsGrid();
+            showToast(`Saved "${name}"!`);
+          } catch {
+            showToast('Could not save preset locally', true);
+          }
+        });
+
+        const btnCompare = document.getElementById('btnCompare');
+        const startCompare = (e) => {
+          e.preventDefault();
+          state.comparing = true;
+          compareBadge.classList.remove('hidden');
+          scheduleRender();
+        };
+        const endCompare = () => {
+          if (!state.comparing) return;
+          state.comparing = false;
+          compareBadge.classList.add('hidden');
+          scheduleRender();
+        };
+        btnCompare.addEventListener('pointerdown', startCompare);
+        window.addEventListener('pointerup', endCompare);
+        window.addEventListener('pointercancel', endCompare);
+
+        document.getElementById('btnCycleSample').addEventListener('click', () => {
+          state.sampleIndex = (state.sampleIndex + 1) % 3;
+          setSourceImage(generateDemoArtwork(state.sampleIndex));
+          showToast(`Demo Artwork #${state.sampleIndex + 1}`);
+        });
+
+        document.getElementById('btnRandomize').addEventListener('click', () => {
+          const modes = ['duotone', 'halftone', 'both'];
+          const patterns = ['dots', 'squares', 'diamonds', 'lines', 'crosshatch', 'rings'];
+          const randPreset = BUILTIN_PRESETS[Math.floor(Math.random() * BUILTIN_PRESETS.length)];
+          state.mode = modes[Math.floor(Math.random() * modes.length)];
+          state.pattern = patterns[Math.floor(Math.random() * patterns.length)];
+          state.shadow = randPreset.shadow;
+          state.highlight = randPreset.highlight;
+          state.dotSize = 5 + Math.floor(Math.random() * 10);
+          state.angle = [0, 15, 30, 45, 60][Math.floor(Math.random() * 5)];
+          state.contrast = 10 + Math.floor(Math.random() * 25);
+          state.activePresetId = null;
+          syncControlsFromState();
+          renderPresetsGrid();
+          scheduleRender();
+          showToast('Randomized style!');
+        });
+
+        document.getElementById('btnReset').addEventListener('click', () => {
+          applyPreset(BUILTIN_PRESETS[16]);
+          showToast('Reset to default');
+        });
+
+        document.getElementById('btnUploadHeader').addEventListener('click', () => fileInput.click());
+        document.getElementById('btnUploadPanel').addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handleFile(e.target.files[0]);
+            e.target.value = '';
+          }
+        });
+
+        ['dragenter', 'dragover'].forEach(ev => {
+          dropZone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            dragOverlay.classList.remove('hidden');
+          });
+        });
+        ['dragleave', 'drop'].forEach(ev => {
+          dropZone.addEventListener(ev, (e) => {
+            e.preventDefault();
+            dragOverlay.classList.add('hidden');
+          });
+        });
+        dropZone.addEventListener('drop', (e) => {
+          const file = e.dataTransfer?.files?.[0];
+          if (file) handleFile(file);
+        });
+
+        document.getElementById('btnTheme').addEventListener('click', () => {
+          const current = document.documentElement.getAttribute('data-theme');
+          const next = current === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          try { localStorage.setItem('hd_theme', next); } catch {}
+        });
+
+        document.getElementById('btnOpenExport').addEventListener('click', () => toggleExportModal(true));
+        document.getElementById('btnCloseExport').addEventListener('click', () => toggleExportModal(false));
+        document.getElementById('exportBackdrop').addEventListener('click', () => toggleExportModal(false));
+
+        document.querySelectorAll('.fmt-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.exportFormat = btn.dataset.fmt;
+            document.querySelectorAll('.fmt-btn').forEach(b => b.classList.toggle('active', b.dataset.fmt === state.exportFormat));
+            document.getElementById('exportQualityWrap').classList.toggle('hidden', state.exportFormat === 'image/png');
+          });
+        });
+
+        document.querySelectorAll('.res-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.exportRes = btn.dataset.res;
+            document.querySelectorAll('.res-btn').forEach(b => b.classList.toggle('active', b.dataset.res === state.exportRes));
+          });
+        });
+
+        document.getElementById('slQuality').addEventListener('input', (e) => {
+          state.exportQuality = parseInt(e.target.value, 10) / 100;
+          document.getElementById('valQuality').textContent = `${e.target.value}%`;
+        });
+
+        document.getElementById('btnDownloadFinal').addEventListener('click', () => {
+          try {
+            const outC = renderHighResCanvas();
+            const ext = state.exportFormat.split('/')[1].replace('jpeg', 'jpg');
+            outC.toBlob((blob) => {
+              if (!blob) return showToast('Export failed', true);
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `stylized-${Date.now()}.${ext}`;
+              document.body.appendChild(a);
+              a.click();
+              a.remove();
+              setTimeout(() => URL.revokeObjectURL(url), 1500);
+              toggleExportModal(false);
+              showToast(`Downloaded ${ext.toUpperCase()} (${outC.width}×${outC.height})`);
+            }, state.exportFormat, state.exportQuality);
+          } catch {
+            showToast('Export error: try lower resolution', true);
+          }
+        });
+
+        // document.getElementById('btnCopyClipboard').addEventListener('click', async () => {
+        //   if (!navigator.clipboard || !window.ClipboardItem) {
+        //     showToast('Clipboard copy not supported here', true);
+        //     return;
+        //   }
+        //   try {
+        //     const outC = renderHighResCanvas();
+        //     outC.toBlob(async (blob) => {
+        //       if (!blob) return showToast('Copy failed', true);
+        //       await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+        //       toggleExportModal(false);
+        //       showToast('Copied PNG to clipboard!');
+        //     }, 'image/png');
+        //   } catch {
+        //     showToast('Could not copy to clipboard', true);
+        //   }
+        // });
+      }
+
+      // ==========================================
+      // 11. BOOTSTRAP
+      // ==========================================
+      async function init() {
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('hd_theme') || 'dark'; } catch {}
+        applyTheme(savedTheme);
+
+        await loadCustomPresets();
+        initEvents();
+        syncControlsFromState();
+        renderPresetsGrid();
+        setSourceImage(generateDemoArtwork(0));
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

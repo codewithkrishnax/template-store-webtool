@@ -1,0 +1,1187 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#070a12" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>UPI QR Code Generator</title>
+  <style>
+    :root {
+      --bg-app: #070a12;
+      --bg-surface: #0f1422;
+      --bg-elevated: #171f33;
+      --border: #232d47;
+      --border-strong: #344368;
+      --text-main: #f3f6fc;
+      --text-muted: #8b9ab8;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-soft: rgba(16, 185, 129, 0.16);
+      --danger: #ef4444;
+      --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.55);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --radius-sm: 11px;
+      --radius-md: 16px;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f1f5f9;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f1f5f9;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --accent: #059669;
+      --accent-hover: #047857;
+      --accent-soft: rgba(5, 150, 105, 0.12);
+      --shadow-lg: 0 12px 28px rgba(15, 23, 42, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .tap:active {
+      transform: scale(0.96);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* App Shell */
+    .app-shell {
+      height: 100dvh;
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    /* Header */
+    .app-header {
+      flex-shrink: 0;
+      height: 56px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .icon-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    /* Tabs */
+    .tabs-wrap {
+      flex-shrink: 0;
+      padding: 10px 14px 0;
+    }
+
+    .tabs-track {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 4px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn {
+      padding: 8px 6px;
+      border-radius: 9px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.15s;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Main Scroll */
+    .main-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 12px 14px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scrollbar-width: none;
+    }
+
+    .main-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Input Card */
+    .card {
+      padding: 15px 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .field label {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    .input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-prefix {
+      position: absolute;
+      left: 13px;
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--accent);
+      pointer-events: none;
+    }
+
+    .text-input {
+      width: 100%;
+      height: 46px;
+      padding: 0 13px;
+      border-radius: 12px;
+      background: var(--bg-elevated);
+      border: 1.5px solid var(--border);
+      font-size: 15px;
+      font-weight: 700;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+      transition: border-color 0.15s;
+    }
+
+    .text-input.has-prefix {
+      padding-left: 32px;
+    }
+
+    .text-input:focus {
+      border-color: var(--accent);
+    }
+
+    .btn-primary {
+      width: 100%;
+      height: 46px;
+      border-radius: 12px;
+      background: var(--accent);
+      color: #04120d;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
+      transition: background 0.15s, transform 0.12s;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      color: #fff;
+    }
+
+    /* QR Display Card */
+    .qr-card {
+      padding: 18px 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .qr-frame {
+      padding: 14px;
+      border-radius: 18px;
+      background: #ffffff;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #qrCanvas {
+      display: block;
+      width: min(62vw, 236px);
+      height: min(62vw, 236px);
+      image-rendering: pixelated;
+    }
+
+    .qr-amount {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.1;
+    }
+
+    .qr-upi {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-main);
+      word-break: break-all;
+    }
+
+    .qr-time {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .qr-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn-secondary {
+      height: 40px;
+      border-radius: 11px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .empty-qr {
+      padding: 36px 16px;
+      border-radius: var(--radius-md);
+      border: 1.5px dashed var(--border-strong);
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    /* History Tab */
+    .history-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .hist-item {
+      padding: 12px;
+      border-radius: 14px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+
+    .hist-item.default-item {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .hist-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .hist-amt {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .default-badge {
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #04120d;
+      font-size: 9.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+
+    .hist-upi {
+      font-size: 12.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hist-time {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .hist-del {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      color: var(--danger);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(64px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -12px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--text-main);
+      color: var(--bg-app);
+      font-size: 12px;
+      font-weight: 800;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 80;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .toast.error {
+      background: var(--danger);
+      color: #fff;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <rect x="3" y="3" width="7" height="7" rx="1"/>
+            <rect x="14" y="3" width="7" height="7" rx="1"/>
+            <rect x="3" y="14" width="7" height="7" rx="1"/>
+            <path d="M14 14h3v3h-3zM20 14v3M14 20h7"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">UPI QR Generator</div>
+          <div class="brand-sub">Instant Payment QR & History</div>
+        </div>
+      </div>
+
+      <button id="btnTheme" class="icon-btn tap" title="Toggle Dark/Light Theme">
+        <svg id="iconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="5"/>
+          <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+          <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+          <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+          <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+        </svg>
+        <svg id="iconMoon" class="hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Tabs -->
+    <div class="tabs-wrap">
+      <div class="tabs-track">
+        <button data-tab="gen" class="tab-btn active">Generate QR</button>
+        <button data-tab="history" class="tab-btn">History (<span id="histCount">0</span>)</button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main-scroll">
+      <!-- TAB 1: GENERATOR -->
+      <div id="tab-gen" style="display:flex; flex-direction:column; gap:12px;">
+        <form id="qrForm" class="card" autocomplete="off">
+          <div class="field">
+            <label for="inpUpi">UPI ID</label>
+            <input id="inpUpi" type="text" class="text-input" placeholder="e.g. name@okicici" required />
+          </div>
+
+          <div class="field">
+            <label for="inpAmount">Amount (₹)</label>
+            <div class="input-wrap">
+              <span class="input-prefix">₹</span>
+              <input id="inpAmount" type="number" step="0.01" min="1" class="text-input has-prefix" placeholder="0.00" required />
+            </div>
+          </div>
+
+          <button type="submit" class="btn-primary tap">Generate & Set as Default</button>
+        </form>
+
+        <!-- Active QR Card -->
+        <section id="qrCard" class="qr-card hidden">
+          <div class="qr-frame">
+            <canvas id="qrCanvas"></canvas>
+          </div>
+          <div>
+            <div id="qrAmountText" class="qr-amount">₹0</div>
+            <div id="qrUpiText" class="qr-upi">upi@bank</div>
+            <div id="qrTimeText" class="qr-time">--</div>
+          </div>
+          <div class="qr-actions">
+            <button id="btnDownload" class="btn-secondary tap">Download PNG</button>
+            <button id="btnCopyUpi" class="btn-secondary tap">Copy UPI URI</button>
+          </div>
+        </section>
+
+        <div id="emptyQr" class="empty-qr">
+          Enter your <strong>UPI ID</strong> and <strong>Amount</strong> above to generate a QR code.<br />
+          It will automatically save to History and load as your default whenever you open this app.
+        </div>
+      </div>
+
+      <!-- TAB 2: HISTORY -->
+      <div id="tab-history" class="hidden" style="display:flex; flex-direction:column; gap:10px;">
+        <div class="history-head">
+          <span>Saved Locally (Date & Time)</span>
+          <button id="btnClearHist" style="color:var(--danger); font-size:11.5px; font-weight:800;">Clear All</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </div>
+    </main>
+  </div>
+
+  <div id="toast" class="toast">Ready</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================
+      // 1. PURE OFFLINE QR CODE ENCODER (ISO/IEC 18004, Byte, M)
+      //    Zero external libraries needed. Supports Versions 1–8.
+      // =========================================================
+      const QRCode = (() => {
+        const EXP = new Uint8Array(512);
+        const LOG = new Uint8Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          EXP[i] = x;
+          LOG[x] = i;
+          x <<= 1;
+          if (x & 0x100) x ^= 0x11d;
+        }
+        for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+        const gfMul = (a, b) => (a && b ? EXP[LOG[a] + LOG[b]] : 0);
+
+        function polyMul(p, q) {
+          const res = new Uint8Array(p.length + q.length - 1);
+          for (let i = 0; i < p.length; i++) {
+            for (let j = 0; j < q.length; j++) res[i + j] ^= gfMul(p[i], q[j]);
+          }
+          return res;
+        }
+
+        function rsGenerator(degree) {
+          let g = new Uint8Array([1]);
+          for (let i = 0; i < degree; i++) {
+            g = polyMul(g, new Uint8Array([1, EXP[i]]));
+          }
+          return g;
+        }
+
+        function rsEncode(data, ecLen) {
+          const gen = rsGenerator(ecLen);
+          const msg = new Uint8Array(data.length + ecLen);
+          msg.set(data);
+          for (let i = 0; i < data.length; i++) {
+            const coef = msg[i];
+            if (coef !== 0) {
+              for (let j = 0; j < gen.length; j++) msg[i + j] ^= gfMul(gen[j], coef);
+            }
+          }
+          return msg.slice(data.length);
+        }
+
+        // ECC Level M specs for Versions 1..8: [totalCodewords, ecPerBlock, blocks]
+        const VER_M = {
+          1: { cap: 14, total: 26,  ec: 10, g1: [1, 16], g2: [0, 0], align: [] },
+          2: { cap: 26, total: 44,  ec: 16, g1: [1, 28], g2: [0, 0], align: [6, 18] },
+          3: { cap: 42, total: 70,  ec: 26, g1: [1, 44], g2: [0, 0], align: [6, 22] },
+          4: { cap: 62, total: 100, ec: 18, g1: [2, 32], g2: [0, 0], align: [6, 26] },
+          5: { cap: 84, total: 134, ec: 24, g1: [2, 43], g2: [0, 0], align: [6, 30] },
+          6: { cap: 106, total: 172, ec: 16, g1: [4, 27], g2: [0, 0], align: [6, 34] },
+          7: { cap: 122, total: 196, ec: 18, g1: [4, 31], g2: [0, 0], align: [6, 22, 38] },
+          8: { cap: 152, total: 242, ec: 22, g1: [2, 38], g2: [2, 39], align: [6, 24, 42] },
+        };
+
+        function encodeData(text) {
+          const bytes = new TextEncoder().encode(text);
+          let ver = 1;
+          while (ver <= 8 && bytes.length > VER_M[ver].cap) ver++;
+          if (ver > 8) throw new Error('Text too long for QR');
+
+          const spec = VER_M[ver];
+          const dataCodewords = spec.total - spec.ec * (spec.g1[0] + spec.g2[0]);
+          const bits = [];
+          const pushBits = (val, len) => {
+            for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1);
+          };
+
+          // Mode: Byte (0100), Length (8 bits for v1-v9)
+          pushBits(0b0100, 4);
+          pushBits(bytes.length, 8);
+          for (const b of bytes) pushBits(b, 8);
+
+          // Terminator
+          const maxBits = dataCodewords * 8;
+          for (let i = 0; i < 4 && bits.length < maxBits; i++) bits.push(0);
+          while (bits.length % 8 !== 0) bits.push(0);
+
+          const data = new Uint8Array(dataCodewords);
+          for (let i = 0; i < bits.length / 8; i++) {
+            let v = 0;
+            for (let j = 0; j < 8; j++) v = (v << 1) | bits[i * 8 + j];
+            data[i] = v;
+          }
+          const pads = [0xec, 0x11];
+          for (let i = bits.length / 8, p = 0; i < dataCodewords; i++, p++) data[i] = pads[p & 1];
+
+          // Split into RS blocks
+          const dataBlocks = [];
+          const ecBlocks = [];
+          let offset = 0;
+          const addGroup = ([cnt, len]) => {
+            for (let i = 0; i < cnt; i++) {
+              const blk = data.slice(offset, offset + len);
+              offset += len;
+              dataBlocks.push(blk);
+              ecBlocks.push(rsEncode(blk, spec.ec));
+            }
+          };
+          addGroup(spec.g1);
+          addGroup(spec.g2);
+
+          // Interleave codewords
+          const out = [];
+          const maxDataLen = Math.max(...dataBlocks.map(b => b.length));
+          for (let i = 0; i < maxDataLen; i++) {
+            for (const b of dataBlocks) if (i < b.length) out.push(b[i]);
+          }
+          for (let i = 0; i < spec.ec; i++) {
+            for (const b of ecBlocks) out.push(b[i]);
+          }
+          return { ver, codewords: out, align: spec.align };
+        }
+
+        function formatBits(ecLevelBits, mask) {
+          const data = (ecLevelBits << 3) | mask;
+          let d = data << 10;
+          const g = 0x537;
+          for (let i = 14; i >= 10; i--) {
+            if ((d >>> i) & 1) d ^= g << (i - 10);
+          }
+          return ((data << 10) | d) ^ 0x5412;
+        }
+
+        function versionBits(ver) {
+          let d = ver << 12;
+          const g = 0x1f25;
+          for (let i = 17; i >= 12; i--) {
+            if ((d >>> i) & 1) d ^= g << (i - 12);
+          }
+          return (ver << 12) | d;
+        }
+
+        function buildMatrix(text) {
+          const { ver, codewords, align } = encodeData(text);
+          const size = ver * 4 + 17;
+          const mat = Array.from({ length: size }, () => new Int8Array(size).fill(-1));
+          const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+
+          const setFunc = (r, c, val) => {
+            if (r >= 0 && r < size && c >= 0 && c < size) {
+              mat[r][c] = val ? 1 : 0;
+              isFunc[r][c] = 1;
+            }
+          };
+
+          const placeFinder = (r0, c0) => {
+            for (let dr = -1; dr <= 7; dr++) {
+              for (let dc = -1; dc <= 7; dc++) {
+                const inOuter = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+                const onBorder = inOuter && (dr === 0 || dr === 6 || dc === 0 || dc === 6);
+                const inCenter = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+                setFunc(r0 + dr, c0 + dc, onBorder || inCenter);
+              }
+            }
+          };
+
+          placeFinder(0, 0);
+          placeFinder(0, size - 7);
+          placeFinder(size - 7, 0);
+
+          // Alignment patterns
+          for (let i = 0; i < align.length; i++) {
+            for (let j = 0; j < align.length; j++) {
+              const ar = align[i], ac = align[j];
+              if (isFunc[ar][ac]) continue;
+              for (let dr = -2; dr <= 2; dr++) {
+                for (let dc = -2; dc <= 2; dc++) {
+                  const dark = Math.max(Math.abs(dr), Math.abs(dc)) !== 1;
+                  setFunc(ar + dr, ac + dc, dark);
+                }
+              }
+            }
+          }
+
+          // Timing patterns
+          for (let i = 8; i < size - 8; i++) {
+            const dark = i % 2 === 0;
+            if (!isFunc[6][i]) setFunc(6, i, dark);
+            if (!isFunc[i][6]) setFunc(i, 6, dark);
+          }
+
+          // Dark module
+          setFunc(size - 8, 8, 1);
+
+          // Reserve format info cells
+          for (let i = 0; i <= 8; i++) {
+            if (i !== 6) {
+              if (!isFunc[8][i]) setFunc(8, i, 0);
+              if (!isFunc[i][8]) setFunc(i, 8, 0);
+            }
+          }
+          for (let i = 0; i < 8; i++) {
+            setFunc(8, size - 1 - i, 0);
+            if (i < 7) setFunc(size - 1 - i, 8, 0);
+          }
+
+          // Version info for v >= 7
+          if (ver >= 7) {
+            const vb = versionBits(ver);
+            for (let i = 0; i < 18; i++) {
+              const bit = (vb >>> i) & 1;
+              const r = Math.floor(i / 3);
+              const c = size - 11 + (i % 3);
+              setFunc(r, c, bit);
+              setFunc(c, r, bit);
+            }
+          }
+
+          // Place data bits in zig-zag
+          let bitIdx = 0;
+          const totalBits = codewords.length * 8;
+          let dirUp = true;
+          for (let col = size - 1; col > 0; col -= 2) {
+            if (col === 6) col--;
+            for (let step = 0; step < size; step++) {
+              const row = dirUp ? size - 1 - step : step;
+              for (let dx = 0; dx < 2; dx++) {
+                const c = col - dx;
+                if (isFunc[row][c]) continue;
+                let bit = 0;
+                if (bitIdx < totalBits) {
+                  bit = (codewords[bitIdx >>> 3] >>> (7 - (bitIdx & 7))) & 1;
+                  bitIdx++;
+                }
+                // Apply Mask 0: (row + col) % 2 === 0
+                mat[row][c] = bit ^ ((row + c) % 2 === 0 ? 1 : 0);
+              }
+            }
+            dirUp = !dirUp;
+          }
+
+          // Write format info (ECC M = 0b00, Mask 0 = 0b000)
+          const fb = formatBits(0b00, 0b000);
+          for (let i = 0; i <= 5; i++) setFunc(8, i, (fb >>> (14 - i)) & 1);
+          setFunc(8, 7, (fb >>> 8) & 1);
+          setFunc(8, 8, (fb >>> 7) & 1);
+          setFunc(7, 8, (fb >>> 6) & 1);
+          for (let i = 0; i <= 5; i++) setFunc(5 - i, 8, (fb >>> (5 - i)) & 1);
+
+          for (let i = 0; i < 8; i++) setFunc(8, size - 1 - i, (fb >>> i) & 1);
+          for (let i = 0; i < 7; i++) setFunc(size - 1 - i, 8, (fb >>> (14 - i)) & 1);
+
+          return mat;
+        }
+
+        return { buildMatrix };
+      })();
+
+      // =========================================================
+      // 2. INDEXEDDB STORAGE
+      // =========================================================
+      const DB_NAME = 'UpiQrGeneratorDB_v1';
+      const STORE_NAME = 'history';
+      let historyRecords = [];
+      let currentDefaultId = null;
+      let activeRecord = null;
+      let toastTimer = null;
+
+      function openDB() {
+        return new Promise((resolve, reject) => {
+          if (!window.indexedDB) return reject(new Error('IndexedDB unavailable'));
+          const req = indexedDB.open(DB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(STORE_NAME)) {
+              db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            }
+          };
+          req.onsuccess = () => resolve(req.result);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      async function loadHistoryDB() {
+        try {
+          const db = await openDB();
+          const tx = db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).getAll();
+          return new Promise((resolve) => {
+            req.onsuccess = () => {
+              historyRecords = (req.result || []).sort((a, b) => b.id - a.id);
+              document.getElementById('histCount').textContent = historyRecords.length;
+              resolve(historyRecords);
+            };
+            req.onerror = () => resolve([]);
+          });
+        } catch {
+          return [];
+        }
+      }
+
+      async function putHistoryDB(item) {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).put(item);
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function deleteHistoryDB(id) {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).delete(id);
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      async function clearHistoryDB() {
+        const db = await openDB();
+        const tx = db.transaction(STORE_NAME, 'readwrite');
+        tx.objectStore(STORE_NAME).clear();
+        return new Promise((resolve, reject) => {
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      // =========================================================
+      // 3. QR RENDERING & HELPERS
+      // =========================================================
+      function buildUpiUri(upiId, amount) {
+        const amt = Number(amount).toFixed(2);
+        return `upi://pay?pa=${encodeURIComponent(upiId)}&am=${encodeURIComponent(amt)}&cu=INR`;
+      }
+
+      function renderQrToCanvas(uri) {
+        const canvas = document.getElementById('qrCanvas');
+        const mat = QRCode.buildMatrix(uri);
+        const modules = mat.length;
+        const quiet = 4;
+        const total = modules + quiet * 2;
+        const scale = 10;
+        canvas.width = total * scale;
+        canvas.height = total * scale;
+
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.fillStyle = '#0f172a';
+
+        for (let r = 0; r < modules; r++) {
+          for (let c = 0; c < modules; c++) {
+            if (mat[r][c] === 1) {
+              ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+            }
+          }
+        }
+      }
+
+      function formatAmount(amt) {
+        const num = Number(amt);
+        return '₹' + num.toLocaleString('en-IN', { minimumFractionDigits: num % 1 === 0 ? 0 : 2, maximumFractionDigits: 2 });
+      }
+
+      function displayRecord(rec) {
+        if (!rec) {
+          document.getElementById('qrCard').classList.add('hidden');
+          document.getElementById('emptyQr').classList.remove('hidden');
+          activeRecord = null;
+          return;
+        }
+        try {
+          const uri = buildUpiUri(rec.upiId, rec.amount);
+          renderQrToCanvas(uri);
+          activeRecord = { ...rec, uri };
+
+          document.getElementById('inpUpi').value = rec.upiId;
+          document.getElementById('inpAmount').value = rec.amount;
+          document.getElementById('qrAmountText').textContent = formatAmount(rec.amount);
+          document.getElementById('qrUpiText').textContent = rec.upiId;
+          document.getElementById('qrTimeText').textContent = `Saved: ${rec.dateTimeStr}`;
+
+          document.getElementById('emptyQr').classList.add('hidden');
+          document.getElementById('qrCard').classList.remove('hidden');
+        } catch {
+          showToast('UPI ID is too long for QR code', true);
+        }
+      }
+
+      function renderHistoryList() {
+        const list = document.getElementById('historyList');
+        if (historyRecords.length === 0) {
+          list.innerHTML = `<div class="empty-qr">No saved UPI QR codes yet. Generate one to save it with date & time.</div>`;
+          return;
+        }
+
+        list.innerHTML = historyRecords.map(rec => {
+          const isDef = rec.id === currentDefaultId;
+          return `
+            <div data-load-id="${rec.id}" class="hist-item tap ${isDef ? 'default-item' : ''}">
+              <div class="hist-info">
+                <div class="hist-amt">
+                  <span>${formatAmount(rec.amount)}</span>
+                  ${isDef ? '<span class="default-badge">Default</span>' : ''}
+                </div>
+                <div class="hist-upi">${rec.upiId}</div>
+                <div class="hist-time">${rec.dateTimeStr}</div>
+              </div>
+              <button data-del-id="${rec.id}" class="hist-del tap" title="Delete">✕</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function showToast(msg, isError = false) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.className = `toast show ${isError ? 'error' : ''}`;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('iconSun').classList.toggle('hidden', theme === 'light');
+        document.getElementById('iconMoon').classList.toggle('hidden', theme === 'dark');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#070a12' : '#f1f5f9');
+      }
+
+      // =========================================================
+      // 4. EVENTS
+      // =========================================================
+      function initEvents() {
+        // Tabs
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+            document.getElementById('tab-gen').classList.toggle('hidden', tab !== 'gen');
+            document.getElementById('tab-history').classList.toggle('hidden', tab !== 'history');
+          });
+        });
+
+        // Generate & Save as Default
+        document.getElementById('qrForm').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const upiId = document.getElementById('inpUpi').value.trim();
+          const amountVal = parseFloat(document.getElementById('inpAmount').value);
+
+          if (!upiId || !upiId.includes('@')) {
+            showToast('Enter a valid UPI ID (e.g. name@bank)', true);
+            return;
+          }
+          if (isNaN(amountVal) || amountVal <= 0) {
+            showToast('Enter a valid amount greater than 0', true);
+            return;
+          }
+
+          const now = Date.now();
+          const dateTimeStr = new Date(now).toLocaleString('en-IN', {
+            day: '2-digit', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit', hour12: true,
+          });
+
+          const record = {
+            id: now,
+            upiId,
+            amount: Number(amountVal.toFixed(2)),
+            dateTimeStr,
+          };
+
+          try {
+            await putHistoryDB(record);
+            currentDefaultId = record.id;
+            localStorage.setItem('upi_default_id', String(record.id));
+            await loadHistoryDB();
+            displayRecord(record);
+            renderHistoryList();
+            showToast('QR generated & set as default!');
+          } catch {
+            displayRecord(record);
+            showToast('Generated (storage unavailable)', true);
+          }
+        });
+
+        // Download PNG
+        document.getElementById('btnDownload').addEventListener('click', () => {
+          if (!activeRecord) return;
+          const canvas = document.getElementById('qrCanvas');
+          canvas.toBlob((blob) => {
+            if (!blob) return showToast('Download failed', true);
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `upi-${activeRecord.amount}-${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 1500);
+            showToast('Downloaded QR PNG');
+          }, 'image/png');
+        });
+
+        // Copy UPI URI
+        document.getElementById('btnCopyUpi').addEventListener('click', async () => {
+          if (!activeRecord) return;
+          try {
+            await navigator.clipboard.writeText(activeRecord.uri);
+            showToast('Copied UPI link!');
+          } catch {
+            showToast('Clipboard not available', true);
+          }
+        });
+
+        // History Delegation
+        document.getElementById('historyList').addEventListener('click', async (e) => {
+          const delBtn = e.target.closest('[data-del-id]');
+          if (delBtn) {
+            e.stopPropagation();
+            const id = Number(delBtn.dataset.delId);
+            await deleteHistoryDB(id);
+            await loadHistoryDB();
+            if (currentDefaultId === id) {
+              const fallback = historyRecords[0] || null;
+              currentDefaultId = fallback ? fallback.id : null;
+              if (currentDefaultId) localStorage.setItem('upi_default_id', String(currentDefaultId));
+              else localStorage.removeItem('upi_default_id');
+              displayRecord(fallback);
+            }
+            renderHistoryList();
+            showToast('Entry deleted');
+            return;
+          }
+
+          const row = e.target.closest('[data-load-id]');
+          if (row) {
+            const id = Number(row.dataset.loadId);
+            const rec = historyRecords.find(r => r.id === id);
+            if (!rec) return;
+            currentDefaultId = rec.id;
+            localStorage.setItem('upi_default_id', String(rec.id));
+            displayRecord(rec);
+            renderHistoryList();
+            document.querySelector('[data-tab="gen"]').click();
+            showToast('Loaded & set as default!');
+          }
+        });
+
+        // Clear All History
+        document.getElementById('btnClearHist').addEventListener('click', async () => {
+          if (historyRecords.length === 0) return;
+          await clearHistoryDB();
+          historyRecords = [];
+          currentDefaultId = null;
+          localStorage.removeItem('upi_default_id');
+          document.getElementById('histCount').textContent = '0';
+          displayRecord(null);
+          renderHistoryList();
+          showToast('History cleared');
+        });
+
+        // Theme Toggle
+        document.getElementById('btnTheme').addEventListener('click', () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          try { localStorage.setItem('upi_theme', next); } catch {}
+        });
+      }
+
+      // =========================================================
+      // 5. BOOTSTRAP (AUTO-LOAD DEFAULT QR)
+      // =========================================================
+      async function init() {
+        let savedTheme = 'dark';
+        try {
+          savedTheme = localStorage.getItem('upi_theme') || 'dark';
+          const defId = localStorage.getItem('upi_default_id');
+          if (defId) currentDefaultId = Number(defId);
+        } catch {}
+
+        applyTheme(savedTheme);
+        initEvents();
+        await loadHistoryDB();
+
+        // Restore default QR automatically on open
+        let defaultRec = historyRecords.find(r => r.id === currentDefaultId) || historyRecords[0] || null;
+        if (defaultRec) {
+          currentDefaultId = defaultRec.id;
+          displayRecord(defaultRec);
+        }
+        renderHistoryList();
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

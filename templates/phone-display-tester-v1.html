@@ -1,0 +1,1072 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#09090b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Phone Display Tester</title>
+  <style>
+    :root {
+      --bg-app: #09090b;
+      --bg-surface: #121217;
+      --bg-elevated: #1c1c24;
+      --border: #272732;
+      --border-strong: #3f3f4e;
+      --text-main: #f4f4f6;
+      --text-muted: #a1a1b0;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-soft: rgba(59, 130, 246, 0.16);
+      --success: #10b981;
+      --success-soft: rgba(16, 185, 129, 0.16);
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.16);
+      --warning: #f59e0b;
+      --shadow-lg: 0 14px 36px rgba(0, 0, 0, 0.45);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+      --safe-left: env(safe-area-inset-left, 0px);
+      --safe-right: env(safe-area-inset-right, 0px);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+    }
+
+    [data-theme="light"] {
+      --bg-app: #f4f4f8;
+      --bg-surface: #ffffff;
+      --bg-elevated: #f1f1f6;
+      --border: #e2e2ec;
+      --border-strong: #cbcbe0;
+      --text-main: #18181b;
+      --text-muted: #646478;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --shadow-lg: 0 12px 28px rgba(0, 0, 0, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100dvh;
+      width: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.4;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      border: none;
+      background: none;
+      cursor: pointer;
+    }
+
+    .tap:active {
+      transform: scale(0.96);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* App Shell */
+    .app-shell {
+      height: 100dvh;
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+      padding-left: var(--safe-left);
+      padding-right: var(--safe-right);
+    }
+
+    /* Header */
+    .app-header {
+      flex-shrink: 0;
+      height: 58px;
+      padding: 0 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #3b82f6, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 3px 10px rgba(59, 130, 246, 0.3);
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .icon-btn {
+      height: 36px;
+      min-width: 36px;
+      padding: 0 10px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      transition: transform 0.12s, border-color 0.15s;
+    }
+
+    /* Scrollable Main */
+    .main-scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 14px 28px;
+      scrollbar-width: none;
+    }
+
+    .main-scroll::-webkit-scrollbar {
+      display: none;
+    }
+
+    /* Device Specs Banner */
+    .specs-card {
+      padding: 14px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .specs-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+
+    .specs-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    .hz-badge {
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--success-soft);
+      color: var(--success);
+      font-size: 11px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .specs-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .spec-item {
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+    }
+
+    .spec-label {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+    }
+
+    .spec-val {
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      margin-top: 2px;
+    }
+
+    /* Section Header */
+    .section-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 14px 2px 10px;
+    }
+
+    .section-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+    }
+
+    /* Diagnostic Test Cards */
+    .test-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .test-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 13px;
+      border-radius: var(--radius-md);
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      transition: transform 0.12s, border-color 0.15s;
+      text-align: left;
+    }
+
+    .test-card:hover {
+      border-color: var(--border-strong);
+    }
+
+    .test-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      color: #fff;
+    }
+
+    .test-body {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .test-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .test-desc {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .status-pill {
+      padding: 4px 9px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      flex-shrink: 0;
+      background: var(--bg-elevated);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .status-pill.pass {
+      background: var(--success-soft);
+      color: var(--success);
+      border-color: transparent;
+    }
+
+    .status-pill.fail {
+      background: var(--danger-soft);
+      color: var(--danger);
+      border-color: transparent;
+    }
+
+    /* Fullscreen Test Overlay */
+    .overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #000;
+      display: flex;
+      flex-direction: column;
+      touch-action: none;
+    }
+
+    .overlay-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .overlay-hud {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      left: 14px;
+      right: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      z-index: 110;
+      pointer-events: none;
+    }
+
+    .overlay-pill {
+      pointer-events: auto;
+      padding: 7px 12px;
+      border-radius: 999px;
+      background: rgba(15, 15, 20, 0.78);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .overlay-bottom {
+      position: fixed;
+      bottom: calc(18px + var(--safe-bottom));
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px;
+      border-radius: 16px;
+      background: rgba(15, 15, 20, 0.84);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      z-index: 110;
+    }
+
+    .ov-btn {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #fff;
+      background: rgba(255, 255, 255, 0.12);
+      white-space: nowrap;
+    }
+
+    .ov-btn.pass {
+      background: var(--success);
+    }
+
+    .ov-btn.fail {
+      background: var(--danger);
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(66px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -12px);
+      padding: 9px 16px;
+      border-radius: 999px;
+      background: var(--text-main);
+      color: var(--bg-app);
+      font-size: 12px;
+      font-weight: 700;
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 200;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+            <line x1="12" y1="18" x2="12.01" y2="18"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">Display Tester</div>
+          <div class="brand-sub">Screen & Touch Diagnostics</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="btnResetResults" class="icon-btn tap" title="Reset all test statuses">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+            <path d="M3 3v5h5"/>
+          </svg>
+        </button>
+
+        <button id="btnTheme" class="icon-btn tap" title="Toggle Dark/Light Theme">
+          <svg id="iconSun" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="12" cy="12" r="5"/>
+            <line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
+            <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
+          </svg>
+          <svg id="iconMoon" class="hidden" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="main-scroll">
+      <!-- Screen Hardware Specs -->
+      <section class="specs-card">
+        <div class="specs-head">
+          <span class="specs-title">Display Hardware Info</span>
+          <span id="liveHzBadge" class="hz-badge">-- Hz</span>
+        </div>
+        <div class="specs-grid">
+          <div class="spec-item">
+            <div class="spec-label">Physical Pixels</div>
+            <div id="specPhysical" class="spec-val">-- × --</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label">CSS Viewport</div>
+            <div id="specViewport" class="spec-val">-- × --</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label">Pixel Ratio (DPR)</div>
+            <div id="specDpr" class="spec-val">--x</div>
+          </div>
+          <div class="spec-item">
+            <div class="spec-label">Color / Touch</div>
+            <div id="specColor" class="spec-val">-- bit</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tests List -->
+      <div class="section-row">
+        <span class="section-label">Diagnostic Tests</span>
+        <span id="progressText" class="section-label" style="color:var(--accent);">0 / 6 Checked</span>
+      </div>
+
+      <div id="testGrid" class="test-grid"></div>
+    </main>
+  </div>
+
+  <!-- Fullscreen Interactive Test Overlay -->
+  <div id="testOverlay" class="overlay hidden">
+    <canvas id="testCanvas" class="overlay-canvas"></canvas>
+
+    <div id="overlayHud" class="overlay-hud">
+      <div id="overlayInfo" class="overlay-pill">Test Active</div>
+      <button id="btnExitOverlay" class="overlay-pill tap">✕ Exit</button>
+    </div>
+
+    <div id="overlayBottom" class="overlay-bottom">
+      <button id="btnTestAction" class="ov-btn tap hidden">Next</button>
+      <button id="btnMarkPass" class="ov-btn pass tap">✓ Pass</button>
+      <button id="btnMarkFail" class="ov-btn fail tap">✕ Issue</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast">Ready</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // ==========================================
+      // 1. TEST DEFINITIONS & STATE
+      // ==========================================
+      const TESTS = [
+        {
+          id: 'deadpixel',
+          name: 'Dead Pixel & Color Purity',
+          desc: 'Tap through solid RGB, Black, White & CMY screens to spot stuck pixels.',
+          gradient: 'linear-gradient(135deg, #ef4444, #3b82f6)',
+          icon: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/>'
+        },
+        {
+          id: 'touchgrid',
+          name: 'Touchscreen Dead-Zone Grid',
+          desc: 'Drag your finger across every tile to verify full-screen touch response.',
+          gradient: 'linear-gradient(135deg, #10b981, #06b6d4)',
+          icon: '<rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/>'
+        },
+        {
+          id: 'multitouch',
+          name: 'Multi-Touch Fingers',
+          desc: 'Place multiple fingers simultaneously to test max touch points & tracking.',
+          gradient: 'linear-gradient(135deg, #8b5cf6, #ec4899)',
+          icon: '<circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><circle cx="12" cy="16" r="3"/>'
+        },
+        {
+          id: 'gradient',
+          name: 'Gradient & Color Banding',
+          desc: 'Inspect smooth RGB & grayscale ramps for banding or color clipping.',
+          gradient: 'linear-gradient(135deg, #f59e0b, #ef4444)',
+          icon: '<rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/><line x1="15" y1="4" x2="15" y2="20"/>'
+        },
+        {
+          id: 'burnin',
+          name: 'OLED Burn-In & Uniformity',
+          desc: 'Low-brightness gray levels & checkerboard to reveal ghosting or tint.',
+          gradient: 'linear-gradient(135deg, #6366f1, #1e293b)',
+          icon: '<path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="9"/>'
+        },
+        {
+          id: 'motion',
+          name: 'Refresh Rate & Motion Blur',
+          desc: 'Live FPS counter with high-speed scrolling bars to check smoothness.',
+          gradient: 'linear-gradient(135deg, #0ea5e9, #6366f1)',
+          icon: '<polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>'
+        }
+      ];
+
+      const SOLID_COLORS = [
+        { name: 'Pure Red', hex: '#FF0000' },
+        { name: 'Pure Green', hex: '#00FF00' },
+        { name: 'Pure Blue', hex: '#0000FF' },
+        { name: 'Pure White', hex: '#FFFFFF' },
+        { name: 'Pure Black', hex: '#000000' },
+        { name: 'Yellow', hex: '#FFFF00' },
+        { name: 'Cyan', hex: '#00FFFF' },
+        { name: 'Magenta', hex: '#FF00FF' },
+        { name: '50% Gray', hex: '#808080' }
+      ];
+
+      const BURNIN_MODES = [
+        { name: '5% Dark Gray (OLED)', type: 'solid', hex: '#0d0d0d' },
+        { name: '15% Gray', type: 'solid', hex: '#262626' },
+        { name: '35% Gray', type: 'solid', hex: '#595959' },
+        { name: '50% Gray', type: 'solid', hex: '#808080' },
+        { name: 'Checkerboard Contrast', type: 'checker' }
+      ];
+
+      let results = {};
+      let activeTestId = null;
+      let subIndex = 0;
+      let hudVisible = true;
+      let animId = null;
+      let toastTimer = null;
+
+      // Touch Grid state
+      let gridCols = 8;
+      let gridRows = 14;
+      let touchedCells = new Set();
+
+      // Multi-touch state
+      let activePointers = new Map();
+      let maxTouchesSeen = 0;
+      const POINTER_COLORS = ['#3b82f6', '#ec4899', '#10b981', '#f59e0b', '#8b5cf6', '#06b6d4', '#ef4444', '#84cc16', '#f97316', '#14b8a6'];
+
+      // FPS tracker
+      let fpsFrames = 0;
+      let fpsLastTime = performance.now();
+      let currentFps = 60;
+      let motionX = 0;
+
+      // DOM
+      const testGrid = document.getElementById('testGrid');
+      const testOverlay = document.getElementById('testOverlay');
+      const testCanvas = document.getElementById('testCanvas');
+      const tCtx = testCanvas.getContext('2d');
+      const overlayHud = document.getElementById('overlayHud');
+      const overlayBottom = document.getElementById('overlayBottom');
+      const overlayInfo = document.getElementById('overlayInfo');
+      const btnTestAction = document.getElementById('btnTestAction');
+
+      // ==========================================
+      // 2. HARDWARE SPECS & LIVE HZ
+      // ==========================================
+      function updateSpecs() {
+        const dpr = window.devicePixelRatio || 1;
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        const pw = Math.round(screen.width * dpr);
+        const ph = Math.round(screen.height * dpr);
+        const touchPts = navigator.maxTouchPoints || 0;
+
+        document.getElementById('specPhysical').textContent = `${pw} × ${ph}`;
+        document.getElementById('specViewport').textContent = `${vw} × ${vh}`;
+        document.getElementById('specDpr').textContent = `${dpr.toFixed(2).replace(/\.00$/, '')}x`;
+        document.getElementById('specColor').textContent = `${screen.colorDepth}-bit • ${touchPts > 0 ? touchPts + 'pt' : 'Mouse'}`;
+      }
+
+      function trackRefreshRate(now) {
+        fpsFrames++;
+        const delta = now - fpsLastTime;
+        if (delta >= 600) {
+          currentFps = Math.round((fpsFrames * 1000) / delta);
+          document.getElementById('liveHzBadge').textContent = `${currentFps} Hz`;
+          fpsFrames = 0;
+          fpsLastTime = now;
+        }
+        requestAnimationFrame(trackRefreshRate);
+      }
+
+      // ==========================================
+      // 3. PERSISTENCE & LIST RENDER
+      // ==========================================
+      function loadResults() {
+        try {
+          results = JSON.parse(localStorage.getItem('display_tester_results') || '{}');
+        } catch {
+          results = {};
+        }
+      }
+
+      function saveResults() {
+        try {
+          localStorage.setItem('display_tester_results', JSON.stringify(results));
+        } catch {}
+      }
+
+      function renderTestCards() {
+        let checked = 0;
+        testGrid.innerHTML = TESTS.map(t => {
+          const st = results[t.id];
+          if (st) checked++;
+          const pillClass = st === 'pass' ? 'pass' : (st === 'fail' ? 'fail' : '');
+          const pillText = st === 'pass' ? 'Passed' : (st === 'fail' ? 'Issue' : 'Test');
+          return `
+            <button data-test="${t.id}" class="test-card tap">
+              <div class="test-icon" style="background:${t.gradient};">
+                <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  ${t.icon}
+                </svg>
+              </div>
+              <div class="test-body">
+                <div class="test-name">${t.name}</div>
+                <div class="test-desc">${t.desc}</div>
+              </div>
+              <span class="status-pill ${pillClass}">${pillText}</span>
+            </button>
+          `;
+        }).join('');
+        document.getElementById('progressText').textContent = `${checked} / ${TESTS.length} Checked`;
+      }
+
+      // ==========================================
+      // 4. FULLSCREEN TEST ENGINE
+      // ==========================================
+      function resizeOverlayCanvas() {
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        testCanvas.width = Math.max(1, Math.round(window.innerWidth * dpr));
+        testCanvas.height = Math.max(1, Math.round(window.innerHeight * dpr));
+        if (activeTestId) drawActiveTest();
+      }
+
+      function openTest(id) {
+        activeTestId = id;
+        subIndex = 0;
+        hudVisible = true;
+        touchedCells.clear();
+        activePointers.clear();
+        maxTouchesSeen = 0;
+
+        overlayHud.classList.remove('hidden');
+        overlayBottom.classList.remove('hidden');
+        testOverlay.classList.remove('hidden');
+
+        // Adjust grid density to screen aspect ratio
+        if (window.innerWidth > window.innerHeight) {
+          gridCols = 14; gridRows = 8;
+        } else {
+          gridCols = 8; gridRows = 14;
+        }
+
+        // Configure action button per test
+        if (id === 'deadpixel' || id === 'burnin' || id === 'gradient') {
+          btnTestAction.classList.remove('hidden');
+          btnTestAction.textContent = 'Next';
+        } else if (id === 'touchgrid') {
+          btnTestAction.classList.remove('hidden');
+          btnTestAction.textContent = 'Clear Grid';
+        } else {
+          btnTestAction.classList.add('hidden');
+        }
+
+        resizeOverlayCanvas();
+
+        if (id === 'motion') {
+          motionX = 0;
+          const loop = () => {
+            if (activeTestId !== 'motion') return;
+            drawActiveTest();
+            animId = requestAnimationFrame(loop);
+          };
+          animId = requestAnimationFrame(loop);
+        } else {
+          drawActiveTest();
+        }
+      }
+
+      function closeTest() {
+        activeTestId = null;
+        if (animId) cancelAnimationFrame(animId);
+        animId = null;
+        testOverlay.classList.add('hidden');
+      }
+
+      function drawActiveTest() {
+        const w = testCanvas.width;
+        const h = testCanvas.height;
+        tCtx.clearRect(0, 0, w, h);
+
+        if (activeTestId === 'deadpixel') {
+          const c = SOLID_COLORS[subIndex % SOLID_COLORS.length];
+          tCtx.fillStyle = c.hex;
+          tCtx.fillRect(0, 0, w, h);
+          overlayInfo.textContent = `${c.name} (${(subIndex % SOLID_COLORS.length) + 1}/${SOLID_COLORS.length}) • Tap to cycle`;
+        }
+
+        else if (activeTestId === 'touchgrid') {
+          tCtx.fillStyle = '#09090b';
+          tCtx.fillRect(0, 0, w, h);
+          const cw = w / gridCols;
+          const ch = h / gridRows;
+          for (let r = 0; r < gridRows; r++) {
+            for (let c = 0; c < gridCols; c++) {
+              const key = `${c},${r}`;
+              const hit = touchedCells.has(key);
+              tCtx.fillStyle = hit ? '#10b981' : '#18181f';
+              tCtx.fillRect(c * cw + 1, r * ch + 1, cw - 2, ch - 2);
+            }
+          }
+          const total = gridCols * gridRows;
+          const pct = Math.round((touchedCells.size / total) * 100);
+          overlayInfo.textContent = `Touch Grid: ${pct}% (${touchedCells.size}/${total})`;
+        }
+
+        else if (activeTestId === 'multitouch') {
+          tCtx.fillStyle = '#09090b';
+          tCtx.fillRect(0, 0, w, h);
+          const dpr = testCanvas.width / Math.max(1, window.innerWidth);
+
+          let idx = 0;
+          activePointers.forEach((pt) => {
+            const col = POINTER_COLORS[idx % POINTER_COLORS.length];
+            const px = pt.x * dpr;
+            const py = pt.y * dpr;
+
+            // Crosshair
+            tCtx.strokeStyle = 'rgba(255,255,255,0.22)';
+            tCtx.lineWidth = Math.max(1, dpr);
+            tCtx.beginPath();
+            tCtx.moveTo(0, py); tCtx.lineTo(w, py);
+            tCtx.moveTo(px, 0); tCtx.lineTo(px, h);
+            tCtx.stroke();
+
+            // Outer ring
+            tCtx.strokeStyle = col;
+            tCtx.lineWidth = 4 * dpr;
+            tCtx.beginPath();
+            tCtx.arc(px, py, 44 * dpr, 0, Math.PI * 2);
+            tCtx.stroke();
+
+            // Inner dot
+            tCtx.fillStyle = col;
+            tCtx.beginPath();
+            tCtx.arc(px, py, 12 * dpr, 0, Math.PI * 2);
+            tCtx.fill();
+
+            idx++;
+          });
+
+          if (activePointers.size === 0) {
+            tCtx.fillStyle = 'rgba(255,255,255,0.45)';
+            tCtx.font = `700 ${16 * dpr}px system-ui, sans-serif`;
+            tCtx.textAlign = 'center';
+            tCtx.fillText('Place 2 or more fingers on screen', w / 2, h / 2);
+          }
+
+          overlayInfo.textContent = `Active: ${activePointers.size} • Max Detected: ${maxTouchesSeen}`;
+        }
+
+        else if (activeTestId === 'gradient') {
+          const mode = subIndex % 4;
+          const labels = ['Full Spectrum RGB', 'Grayscale Ramp', 'Red / Green / Blue Bars', 'Vertical Smooth Shade'];
+          if (mode === 0) {
+            const g = tCtx.createLinearGradient(0, 0, w, 0);
+            g.addColorStop(0, '#ff0000');
+            g.addColorStop(0.2, '#ffff00');
+            g.addColorStop(0.4, '#00ff00');
+            g.addColorStop(0.6, '#00ffff');
+            g.addColorStop(0.8, '#0000ff');
+            g.addColorStop(1, '#ff00ff');
+            tCtx.fillStyle = g;
+            tCtx.fillRect(0, 0, w, h);
+          } else if (mode === 1) {
+            const g = tCtx.createLinearGradient(0, 0, w, 0);
+            g.addColorStop(0, '#000000');
+            g.addColorStop(1, '#ffffff');
+            tCtx.fillStyle = g;
+            tCtx.fillRect(0, 0, w, h);
+          } else if (mode === 2) {
+            const bands = ['#ff0000', '#00ff00', '#0000ff', '#ffffff'];
+            const bh = h / bands.length;
+            bands.forEach((hex, i) => {
+              const g = tCtx.createLinearGradient(0, 0, w, 0);
+              g.addColorStop(0, '#000000');
+              g.addColorStop(1, hex);
+              tCtx.fillStyle = g;
+              tCtx.fillRect(0, i * bh, w, bh + 1);
+            });
+          } else {
+            const g = tCtx.createLinearGradient(0, 0, 0, h);
+            g.addColorStop(0, '#000000');
+            g.addColorStop(0.5, '#3b82f6');
+            g.addColorStop(1, '#ffffff');
+            tCtx.fillStyle = g;
+            tCtx.fillRect(0, 0, w, h);
+          }
+          overlayInfo.textContent = `${labels[mode]} (${mode + 1}/4)`;
+        }
+
+        else if (activeTestId === 'burnin') {
+          const m = BURNIN_MODES[subIndex % BURNIN_MODES.length];
+          if (m.type === 'solid') {
+            tCtx.fillStyle = m.hex;
+            tCtx.fillRect(0, 0, w, h);
+          } else {
+            const sq = Math.max(24, Math.round(w / 10));
+            for (let y = 0; y < h; y += sq) {
+              for (let x = 0; x < w; x += sq) {
+                tCtx.fillStyle = ((x / sq + y / sq) % 2 === 0) ? '#ffffff' : '#000000';
+                tCtx.fillRect(x, y, sq, sq);
+              }
+            }
+          }
+          overlayInfo.textContent = `${m.name} (${(subIndex % BURNIN_MODES.length) + 1}/${BURNIN_MODES.length})`;
+        }
+
+        else if (activeTestId === 'motion') {
+          const dpr = testCanvas.width / Math.max(1, window.innerWidth);
+          tCtx.fillStyle = '#09090b';
+          tCtx.fillRect(0, 0, w, h);
+
+          motionX = (motionX + 8 * dpr) % w;
+          const rows = [
+            { y: h * 0.28, speed: 1, col: '#3b82f6', label: '1x Speed' },
+            { y: h * 0.50, speed: 2, col: '#10b981', label: '2x Speed' },
+            { y: h * 0.72, speed: 3, col: '#f59e0b', label: '3x Speed' }
+          ];
+
+          rows.forEach((row) => {
+            const x = (motionX * row.speed) % (w + 120 * dpr) - 60 * dpr;
+            tCtx.fillStyle = 'rgba(255,255,255,0.06)';
+            tCtx.fillRect(0, row.y - 34 * dpr, w, 68 * dpr);
+
+            tCtx.fillStyle = row.col;
+            tCtx.fillRect(x, row.y - 26 * dpr, 56 * dpr, 52 * dpr);
+          });
+
+          overlayInfo.textContent = `Live Refresh Rate: ${currentFps} FPS / Hz`;
+        }
+      }
+
+      // ==========================================
+      // 5. POINTER INTERACTIONS ON CANVAS
+      // ==========================================
+      function markGridCell(clientX, clientY) {
+        const col = Math.min(gridCols - 1, Math.max(0, Math.floor((clientX / window.innerWidth) * gridCols)));
+        const row = Math.min(gridRows - 1, Math.max(0, Math.floor((clientY / window.innerHeight) * gridRows)));
+        const key = `${col},${row}`;
+        if (!touchedCells.has(key)) {
+          touchedCells.add(key);
+          drawActiveTest();
+        }
+      }
+
+      testCanvas.addEventListener('pointerdown', (e) => {
+        if (!activeTestId) return;
+        testCanvas.setPointerCapture(e.pointerId);
+
+        if (activeTestId === 'deadpixel' || activeTestId === 'burnin' || activeTestId === 'gradient') {
+          subIndex++;
+          drawActiveTest();
+        } else if (activeTestId === 'touchgrid') {
+          markGridCell(e.clientX, e.clientY);
+        } else if (activeTestId === 'multitouch') {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (activePointers.size > maxTouchesSeen) maxTouchesSeen = activePointers.size;
+          drawActiveTest();
+        }
+      });
+
+      testCanvas.addEventListener('pointermove', (e) => {
+        if (!activeTestId) return;
+        if (activeTestId === 'touchgrid' && e.buttons > 0) {
+          markGridCell(e.clientX, e.clientY);
+        } else if (activeTestId === 'multitouch' && activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          drawActiveTest();
+        }
+      });
+
+      const endPointer = (e) => {
+        if (activeTestId === 'multitouch' && activePointers.has(e.pointerId)) {
+          activePointers.delete(e.pointerId);
+          drawActiveTest();
+        }
+      };
+      testCanvas.addEventListener('pointerup', endPointer);
+      testCanvas.addEventListener('pointercancel', endPointer);
+
+      // ==========================================
+      // 6. TOAST, THEME & EVENTS
+      // ==========================================
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+      }
+
+      function applyTheme(theme) {
+        document.documentElement.setAttribute('data-theme', theme);
+        document.getElementById('iconSun').classList.toggle('hidden', theme === 'light');
+        document.getElementById('iconMoon').classList.toggle('hidden', theme === 'dark');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', theme === 'dark' ? '#09090b' : '#f4f4f8');
+      }
+
+      function initEvents() {
+        window.addEventListener('resize', () => {
+          updateSpecs();
+          if (activeTestId) resizeOverlayCanvas();
+        });
+
+        testGrid.addEventListener('click', (e) => {
+          const card = e.target.closest('.test-card');
+          if (card) openTest(card.dataset.test);
+        });
+
+        document.getElementById('btnExitOverlay').addEventListener('click', closeTest);
+
+        btnTestAction.addEventListener('click', () => {
+          if (activeTestId === 'touchgrid') {
+            touchedCells.clear();
+            drawActiveTest();
+          } else {
+            subIndex++;
+            drawActiveTest();
+          }
+        });
+
+        document.getElementById('btnMarkPass').addEventListener('click', () => {
+          if (!activeTestId) return;
+          results[activeTestId] = 'pass';
+          saveResults();
+          renderTestCards();
+          closeTest();
+          showToast('Marked as Passed');
+        });
+
+        document.getElementById('btnMarkFail').addEventListener('click', () => {
+          if (!activeTestId) return;
+          results[activeTestId] = 'fail';
+          saveResults();
+          renderTestCards();
+          closeTest();
+          showToast('Marked with Issue');
+        });
+
+        document.getElementById('btnResetResults').addEventListener('click', () => {
+          results = {};
+          saveResults();
+          renderTestCards();
+          showToast('All test statuses reset');
+        });
+
+        document.getElementById('btnTheme').addEventListener('click', () => {
+          const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+          applyTheme(next);
+          try { localStorage.setItem('display_tester_theme', next); } catch {}
+        });
+      }
+
+      // ==========================================
+      // 7. BOOTSTRAP
+      // ==========================================
+      function init() {
+        let savedTheme = 'dark';
+        try { savedTheme = localStorage.getItem('display_tester_theme') || 'dark'; } catch {}
+        applyTheme(savedTheme);
+
+        loadResults();
+        updateSpecs();
+        renderTestCards();
+        initEvents();
+        requestAnimationFrame(trackRefreshRate);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>
